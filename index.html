@@ -2,232 +2,142 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hushfield — Ambient sounds for sleep and focus</title>
-<meta name="description" content="Hushfield is an ambient sound app for iPhone and Android. Atmospheres for sleep, focus, and masking noise — layer up to four sounds, then let them fade.">
-<meta name="theme-color" content="#111613">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hushfield · Ambient places for sleep and focus</title>
+<meta name="description" content="Hushfield is an ambient sound app for iPhone and Android. Step into a place for sleep, focus, or quiet, tune its sounds, and let a sleep timer fade it out. Try a one-minute preview here.">
+<meta name="theme-color" content="#0c1418">
 <link rel="canonical" href="https://hushfield.xyz/">
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" href="assets/brand/hushfield-icon-1024.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Hushfield — Ambient sounds for sleep and focus">
-<meta property="og:description" content="Choose a place, tune its sounds, and find quiet for sleep or focus.">
+<meta property="og:title" content="Hushfield · Ambient places for sleep and focus">
+<meta property="og:description" content="Step into a place, make it yours, and take it to bed.">
 <meta property="og:image" content="https://hushfield.xyz/assets/screenshots/corner-table-player.jpeg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/screenshots/corner-table-player.jpeg" fetchpriority="high">
-<link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="marketing.css?v=20261007c">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/hushfield-serif.woff2" crossorigin>
+<link rel="preload" as="image" href="assets/places/corner-table-rain-outside.webp">
+<link rel="stylesheet" href="home.css?v=20261129">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Hushfield","operatingSystem":"iOS, Android","applicationCategory":"HealthApplication","description":"Hushfield is an ambient sound app for iPhone and Android designed for sleep, focus, relaxation, and noise masking."}</script>
-<script src="site.js?v=20261007f" defer></script>
+<script src="assets/places/catalog.js?v=20261129" defer></script>
+<script src="listen.js?v=20261129" data-assets="assets/" defer></script>
+<script src="home.js?v=20261129" data-assets="assets/" defer></script>
+<script src="site.js?v=20261129" defer></script>
 </head>
 <body>
+<div class="amb" aria-hidden="true"></div><div class="amb" aria-hidden="true"></div>
+<p class="sr" aria-live="polite" data-live></p>
 
-<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="logo" href="/"><img src="assets/brand/hushfield-symbol.svg" alt="" width="34" height="34">hushfield</a>
+  <a class="head-link" href="#get">Get the app</a>
+</header>
 
-<!-- N5 · Floating pill — content-sized, detached, sits over the hero bloom -->
-<nav class="nav-pill" aria-label="Primary">
-  <a class="wordmark" href="/">
-    <img class="wordmark__mark" src="assets/brand/hushfield-symbol.svg" alt="" width="32" height="32">
-    <span>Hushfield</span>
-  </a>
-  <ul class="nav-pill__links">
-    <li><a href="#tour">Tour</a></li>
-    <li><a href="#library">Library</a></li>
-    <li><a data-link="privacy" href="/privacy/">Privacy</a></li>
-  </ul>
-  <a class="btn btn--fill" href="#download">Choose store</a>
-</nav>
-
-<main id="main">
-
-  <!-- ───────────────────────────── Hero ───────────────────────────── -->
-  <section class="hero">
-    <div class="hero__copy">
-      <p class="hero__kicker reveal" style="--i:0">Your room, somewhere quieter.</p>
-      <h1 class="reveal" style="--i:1">Sleep, focus,<br><span class="accent">or tune out noise.</span></h1>
-      <p class="lede reveal" style="--i:2">Hushfield is an ambient sound app for iPhone and Android. Choose a Place, adjust its sounds, and set a sleep timer.</p>
-      <div class="stores reveal" id="download" style="--i:3">
-        <a class="store" data-link="appStore" data-placement="hero" href="https://apps.apple.com/app/id6802781534" target="_blank" rel="noopener">
-          <svg class="store__glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16.4 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.3.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.8.8-3.6 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.3 1.2-2.4-.1 0-2.2-.9-2.2-3.2zM14.2 6.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z"/></svg>
-          <span><small>For iPhone</small>App&nbsp;Store</span>
-        </a>
-        <a class="store" data-link="googlePlay" data-placement="hero" href="https://play.google.com/store/apps/details?id=com.inethan18.hushfield" target="_blank" rel="noopener">
-          <svg class="store__glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4.3 2.6a1.4 1.4 0 0 0-.5 1.1v16.6c0 .45.18.84.5 1.09l8.9-9.4zM14.5 10.6 6.1 1.9l9.9 5.65zM17.9 12l2.9-1.65c.55-.32.55-1.38 0-1.7L17.9 7l-3.1 3.3zM6.1 22.1l8.4-8.7 1.5 1.6z"/></svg>
-          <span><small>For Android</small>Google&nbsp;Play</span>
-        </a>
+<main class="page">
+  <!-- Listen -->
+  <section class="hero" aria-labelledby="greet">
+    <div class="hero__art" style="background-image:url(assets/places/corner-table-rain-outside.webp)"></div>
+    <div class="hero__inner">
+      <div>
+        <h1 id="greet" class="reveal" style="--i:0" data-greet>Still awake?</h1>
+        <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ambient sound app with places you can step into for sleep, focus, or a quieter moment. Try one right here.</p>
+        <p class="hero__hint reveal" style="--i:2">A one-minute preview. Press play, then <a href="#choose">choose a place</a> and make it yours.</p>
       </div>
-      <p class="trust reveal" style="--i:4">Free to download · No account · No ads · Optional in-app purchases</p>
-      <a class="hero__jump" href="#library">Browse places</a>
-    </div>
-
-    <div class="hero__stage reveal" style="--i:3">
-      <figure class="device device--hero">
-        <div class="device__screen">
-          <img src="assets/screenshots/corner-table-player.jpeg" alt="Hushfield playing Corner Table, Rain Outside, with a volume slider and controls for the session and sound layers." width="946" height="2048" fetchpriority="high" decoding="async">
-        </div>
-        <span class="device__island" aria-hidden="true"></span>
-      </figure>
-    </div>
-    <div class="sound-preview reveal" style="--i:5">
-      <p>Hear a moment of café and rain</p>
-      <audio controls preload="metadata" aria-label="Play a 12-second Hushfield sound preview">
-        <source src="assets/audio/corner-table-preview.m4a" type="audio/mp4">
-        Your browser does not support audio playback.
-      </audio>
-      <small>12 seconds · Café murmur, night rain, and soft airflow from the app.</small>
-    </div>
-  </section>
-
-  <!-- ─────────────────── The tour · F4 step sequence ─────────────────── -->
-  <section id="tour" class="tour">
-    <div class="tour__head">
-      <h2>Find a place. Make it yours.</h2>
-      <p class="lede">Choose how you want to feel, then adjust the sound around you.</p>
-    </div>
-
-    <ol class="steps">
-
-      <li class="step">
-        <div class="step__text">
-          <span class="stage">1.0</span>
-          <h3>Choose what you need.</h3>
-          <p>Sleep, focus, relax, mask noise, or let Hushfield surprise you. Pick a direction and start listening.</p>
-        </div>
-        <figure class="step__figure">
-          <div class="device">
-            <div class="device__screen">
-              <img src="assets/screenshots/choose-purpose.jpeg" alt="Hushfield's Take me somewhere menu offers Sleep, Focus, Relax, Mask Noise, and Surprise Me." width="946" height="2048" loading="lazy" decoding="async">
-            </div>
-            <span class="device__island" aria-hidden="true"></span>
-          </div>
-          <figcaption class="notes">
-            <ul><li class="note">Five ways to find your next place.</li></ul>
-            <a href="assets/screenshots/choose-purpose.jpeg" target="_blank" rel="noopener" aria-label="View purpose screen full size in a new tab">View purpose screen full size</a>
-          </figcaption>
-        </figure>
-      </li>
-
-      <li class="step step--flip">
-        <div class="step__text">
-          <span class="stage">2.0</span>
-          <h3>Make it yours.</h3>
-          <p>Turn down the café or bring the rain closer. Make quick changes, adjust the sound levels, and save a version of the place you like.</p>
-        </div>
-        <figure class="step__figure">
-          <div class="device">
-            <div class="device__screen">
-              <img src="assets/screenshots/adjust-place.jpeg" alt="Hushfield's Adjust this place panel with quick changes and sliders for café presence and rain outside." width="946" height="2048" loading="lazy" decoding="async">
-            </div>
-            <span class="device__island" aria-hidden="true"></span>
-          </div>
-          <figcaption class="notes">
-            <ul><li class="note">Change the balance as you listen.</li></ul>
-            <a href="assets/screenshots/adjust-place.jpeg" target="_blank" rel="noopener" aria-label="View sound controls full size in a new tab">View sound controls full size</a>
-          </figcaption>
-        </figure>
-      </li>
-
-    </ol>
-    <div class="tour__cta">
-      <p>Ready for a quieter moment?</p>
-      <div class="stores">
-        <a class="store" data-link="appStore" data-placement="tour" href="https://apps.apple.com/app/id6802781534" target="_blank" rel="noopener" aria-label="Download Hushfield for iPhone on the App Store">App Store</a>
-        <a class="store" data-link="googlePlay" data-placement="tour" href="https://play.google.com/store/apps/details?id=com.inethan18.hushfield" target="_blank" rel="noopener" aria-label="Download Hushfield for Android on Google Play">Google Play</a>
+      <div class="dial reveal" style="--i:2">
+        <button class="dial__btn" data-toggle-play aria-pressed="false" aria-label="Play Corner Table, Rain Outside">
+          <span class="dial__halo"></span>
+          <svg class="dial__ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="49" pathLength="1"/><circle class="prog" cx="50" cy="50" r="49" pathLength="1"/></svg>
+          <span class="dial__core"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></span>
+        </button>
+        <p class="dial__label" data-dial-label><b>Corner Table, Rain Outside</b>Tap to listen</p>
       </div>
     </div>
   </section>
 
-  <!-- ───────────────────────── The library ───────────────────────── -->
-  <section id="library" class="library">
-    <figure class="device">
-      <div class="device__screen">
-        <img src="assets/screenshots/places-library.jpeg" alt="Hushfield's Places library lists curated places with Sleep, Focus, Relax, and Masking filters." width="946" height="2048" loading="lazy" decoding="async">
+  <!-- Choose -->
+  <section class="note" id="choose" aria-labelledby="choose-h">
+    <h2 id="choose-h">Tell it how you want to feel.</h2>
+    <p>No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits.</p>
+    <div class="ui sheet">
+      <p class="ui__title">Take me somewhere</p>
+      <p class="ui__sub">Let Hushfield choose a place for you.</p>
+      <div class="rows">
+        <button class="row" data-intent="sleep"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span><b>Sleep</b><small>Drift into restful, undisturbed quiet</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+        <button class="row" data-intent="focus"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span><b>Focus</b><small>Clear soundscapes for deep concentration</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+        <button class="row" data-intent="relax"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4C10 4 5 9 5 19"/><path d="M20 4c0 9-5 14-14 14"/><path d="M5 19l7-7"/></svg></span><span><b>Relax</b><small>Calm your mind and gently unwind</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+        <button class="row" data-intent="mask"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></span><span><b>Mask Noise</b><small>Shelter from background distractions</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+        <button class="row row--accent" data-intent=""><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2 2M15.5 15.5l2 2M6.5 17.5l2-2M15.5 8.5l2-2"/></svg></span><span><b>Surprise Me</b><small>Let Hushfield pick a serene escape</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
       </div>
-      <span class="device__island" aria-hidden="true"></span>
-    </figure>
-
-    <div class="library__body">
-      <h2>Places to be,<br>instead of here.</h2>
-      <p class="lede">Each atmosphere is a room someone has already been in. Filter by sleep, focus, relax, or masking, and press play.</p>
-      <dl class="atlas">
-        <div><dt>Apartment After Midnight</dt><dd>Rain on glass with ventilation</dd></div>
-        <div><dt>Top Floor in the Rain</dt><dd>Overhead rain with quiet ventilation</dd></div>
-        <div><dt>Room Above a Wet Street</dt><dd>Rainy street and gentle airflow</dd></div>
-        <div><dt>Empty Office, Rain Outside</dt><dd>Quiet office with night rain</dd></div>
-        <div><dt>Below the Falls</dt><dd>Distant waterfall with deep noise</dd></div>
-        <div><dt>Fireside, Rain on the Glass</dt><dd>Hearth fire and rainy window</dd></div>
-      </dl>
-      <p class="atlas__tail">More wait in the library, Three Metres Down among them.</p>
+      <p class="picked" data-picked></p>
     </div>
   </section>
 
-  <!-- ──────────────────────── Quiet by design ──────────────────────── -->
-  <section id="privacy" class="quiet">
-    <h2>Quiet should stay yours.</h2>
-    <dl class="pledges">
-      <div class="pledge">
-        <dt>No account</dt>
-        <dd>You don&rsquo;t need one to use Hushfield. There is no sign-up wall in front of the first sound.</dd>
+  <section class="note" aria-labelledby="places-h">
+    <h2 id="places-h">Or pick the room yourself.</h2>
+    <p>Each place is a few real recordings layered into a room. Tap one to step inside.</p>
+  </section>
+  <div class="places" role="region" aria-label="Places"><ul data-places></ul>
+  </div>
+
+  <!-- Tune -->
+  <section class="note" aria-labelledby="tune-h">
+    <h2 id="tune-h">Then make the room yours.</h2>
+    <p>Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
+    <div class="ui sheet">
+      <div class="mixer__head">
+        <div><p class="ui__title">Adjust this place</p><p class="ui__sub"><b data-mix-place>Corner Table, Rain Outside</b> · <span data-count>3 of 4 layers</span></p></div>
+        <button class="text-btn" data-reset>Reset</button>
       </div>
-      <div class="pledge">
-        <dt>No ads</dt>
-        <dd>No third-party advertising, and nothing interrupts an atmosphere once it is playing.</dd>
-      </div>
-      <div class="pledge">
-        <dt>Local first</dt>
-        <dd>Your listening history, saved mixes, and preferences stay on your device. We send limited pseudonymous usage events for product analytics.</dd>
-      </div>
-      <div class="pledge">
-        <dt>You&rsquo;re in control</dt>
-        <dd>You decide what plays, when it plays, and how long it lasts before the timer fades it out.</dd>
-      </div>
-    </dl>
-    <a class="link-typo" data-link="privacy" href="/privacy/">Read the privacy policy</a>
+      <ul class="layers" data-layers></ul>
+      <p class="ui__label">Add a layer</p>
+      <div class="add" data-add></div>
+      <p class="full" data-full hidden>Four layers maximum. Remove one to add another.</p>
+    </div>
   </section>
 
-  <!-- ───────────────────────────── Close ───────────────────────────── -->
-  <section class="close" id="close">
-    <h2>Find somewhere<br><span class="accent">quieter.</span></h2>
+  <!-- Get: the whole page leads here -->
+  <section class="get" id="get" aria-labelledby="get-h">
+    <h2 id="get-h">Take it to bed.</h2>
+    <p>This was a one-minute taste. In the app, <b data-get-place>Corner Table, Rain Outside</b> keeps playing for as long as you need it.</p>
+    <ul class="perks">
+      <li><b>A sleep timer that fades</b><span>Pick 15 minutes to 2 hours and the sound eases out on its own.</span></li>
+      <li><b>Every place</b><span>The full library for sleep, focus, relaxing, and masking noise, with more arriving.</span></li>
+      <li><b>Mixes you keep</b><span>Save the rooms you build and come back to them any night.</span></li>
+      <li><b>Places that live</b><span>Some places subtly change as you listen, so the room keeps feeling alive.</span></li>
+    </ul>
     <div class="stores">
-      <a class="store" data-link="appStore" data-placement="footer" href="https://apps.apple.com/app/id6802781534" target="_blank" rel="noopener">
-        <svg class="store__glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16.4 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.3.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.8.8-3.6 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.3 1.2-2.4-.1 0-2.2-.9-2.2-3.2zM14.2 6.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z"/></svg>
-        <span><small>For iPhone</small>App&nbsp;Store</span>
-      </a>
-      <a class="store" data-link="googlePlay" data-placement="footer" href="https://play.google.com/store/apps/details?id=com.inethan18.hushfield" target="_blank" rel="noopener">
-        <svg class="store__glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4.3 2.6a1.4 1.4 0 0 0-.5 1.1v16.6c0 .45.18.84.5 1.09l8.9-9.4zM14.5 10.6 6.1 1.9l9.9 5.65zM17.9 12l2.9-1.65c.55-.32.55-1.38 0-1.7L17.9 7l-3.1 3.3zM6.1 22.1l8.4-8.7 1.5 1.6z"/></svg>
-        <span><small>For Android</small>Google&nbsp;Play</span>
-      </a>
+      <a class="store" data-link="appStore" data-placement="get" href="https://apps.apple.com/app/id6802781534" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.3.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.8.8-3.6 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.3 1.2-2.4-.1 0-2.2-.9-2.2-3.2zM14.2 6.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z"/></svg><span><small>Download on the</small>App Store</span></a>
+      <a class="store" data-link="googlePlay" data-placement="get" href="https://play.google.com/store/apps/details?id=com.inethan18.hushfield" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.3 2.6a1.4 1.4 0 0 0-.5 1.1v16.6c0 .45.18.84.5 1.09l8.9-9.4zM14.5 10.6 6.1 1.9l9.9 5.65zM17.9 12l2.9-1.65c.55-.32.55-1.38 0-1.7L17.9 7l-3.1 3.3zM6.1 22.1l8.4-8.7 1.5 1.6z"/></svg><span><small>Get it on</small>Google Play</span></a>
     </div>
+    <p class="fineprint">Free to download · No account · Optional in-app purchases</p>
+    <p class="promise">Your listening history and saved mixes stay on your phone. <a data-link="privacy" href="/privacy/">Privacy policy</a></p>
   </section>
-
 </main>
 
-<!-- Ft5 · Statement -->
-<footer class="foot-stmt">
-  <p class="foot-stmt__line">Make room for quiet.</p>
-  <div class="foot-stmt__meta">
-    <a class="wordmark wordmark--sm" href="/">
-      <img class="wordmark__mark" src="assets/brand/hushfield-symbol.svg" alt="" width="26" height="26">
-      <span>Hushfield</span>
-    </a>
-    <nav class="foot-stmt__nav" aria-label="Legal">
-      <a data-link="privacy" href="/privacy/">Privacy</a>
-      <a data-link="terms" href="/terms/">Terms</a>
-      <a data-link="support" href="/support/">Support</a>
-    </nav>
-    <p class="muted">© 2026 Hushfield</p>
-  </div>
+<footer class="site-foot">
+  <a class="logo" href="/"><img src="assets/brand/hushfield-symbol.svg" alt="" width="34" height="34">hushfield</a>
+  <nav aria-label="Legal"><a data-link="privacy" href="/privacy/">Privacy</a><a data-link="terms" href="/terms/">Terms</a><a data-link="support" href="/support/">Support</a></nav>
+  <span>© 2026 Hushfield</span>
 </footer>
 
-<!-- C4 · Sticky bottom bar — appears once the tour is underway -->
-<aside class="cta-sticky" id="ctaSticky" hidden>
-  <p>Get Hushfield</p>
-  <a class="btn" data-link="appStore" data-placement="sticky" href="https://apps.apple.com/app/id6802781534" target="_blank" rel="noopener">App Store</a>
-  <a class="btn" data-link="googlePlay" data-placement="sticky" href="https://play.google.com/store/apps/details?id=com.inethan18.hushfield" target="_blank" rel="noopener">Google Play</a>
+<dialog class="cap" data-cap aria-labelledby="cap-h">
+  <img class="cap__art" data-cap-art src="assets/places/corner-table-rain-outside-sm.webp" alt="" width="480" height="600">
+  <div class="cap__body">
+    <h2 id="cap-h">That was your minute in <span data-cap-place>Corner Table, Rain Outside</span>.</h2>
+    <p>Keep listening in Hushfield, for as long as you need, with a sleep timer that fades it out.</p>
+    <div class="stores">
+      <a class="store" data-link="appStore" data-placement="preview-end" href="https://apps.apple.com/app/id6802781534" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.3.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.8.8-3.6 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.3 1.2-2.4-.1 0-2.2-.9-2.2-3.2zM14.2 6.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z"/></svg><span><small>Download on the</small>App Store</span></a>
+      <a class="store" data-link="googlePlay" data-placement="preview-end" href="https://play.google.com/store/apps/details?id=com.inethan18.hushfield" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.3 2.6a1.4 1.4 0 0 0-.5 1.1v16.6c0 .45.18.84.5 1.09l8.9-9.4zM14.5 10.6 6.1 1.9l9.9 5.65zM17.9 12l2.9-1.65c.55-.32.55-1.38 0-1.7L17.9 7l-3.1 3.3zM6.1 22.1l8.4-8.7 1.5 1.6z"/></svg><span><small>Get it on</small>Google Play</span></a>
+    </div>
+    <form method="dialog"><button class="text-btn">Not now</button></form>
+  </div>
+</dialog>
+<aside class="mini" aria-label="Now playing">
+  <img data-mini-art src="assets/places/corner-table-rain-outside-sm.webp" alt="">
+  <span><b data-mini-name>Corner Table, Rain Outside</b><small data-mini-sub></small></span>
+  <button class="mini__btn" data-toggle-play aria-pressed="false" aria-label="Play"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 </aside>
-
 </body>
 </html>
