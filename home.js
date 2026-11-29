@@ -71,7 +71,14 @@
     if (Math.abs(vel) < 60 || dist * vel <= 0) return springTo(to);
     tau = Math.min(0.9, Math.max(0.16, dist / vel)); target = to; v = vel; mode = 'glide';
   };
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(track.parentElement);
+  // A one-time hint: the strip nudges itself once when first seen, and the hint line fades after first use.
+  const placesEl = track.parentElement;
+  const used = () => placesEl.classList.add('is-used');
+  let nudged = false;
+  new IntersectionObserver(([e]) => {
+    inView = e.isIntersecting;
+    if (inView && !nudged && !reduce && e.intersectionRatio > 0.6) { nudged = true; placesEl.classList.add('is-seen'); springTo(x + 140); pauseFor(1200); } // eases in and out: "this moves"
+  }, { threshold: [0, 0.6] }).observe(placesEl);
 
   function frame(t) {
     const dt = Math.min(1 / 30, (t - last) / 1000 || 0); last = t;
@@ -98,7 +105,14 @@
 
   track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hold = true; });
   track.addEventListener('pointerleave', () => { hold = false; pauseFor(400); });
-  track.addEventListener('focusin', e => { hold = true; const li = e.target.closest('li'); if (li) springTo(li.offsetLeft - track.children[0].offsetLeft); });
+  // Keyboard only: bring a Tab-focused card into view. A mouse click also focuses the button,
+  // and must never move the strip; only a drag or flick does that.
+  track.addEventListener('focusin', e => {
+    if (!e.target.matches(':focus-visible')) return;
+    hold = true;
+    const li = e.target.closest('li'), box = track.parentElement.getBoundingClientRect(), r = li && li.getBoundingClientRect();
+    if (r && (r.left < box.left + 24 || r.right > box.right - 24)) springTo(li.offsetLeft - track.children[0].offsetLeft);
+  });
   track.addEventListener('focusout', () => { hold = false; pauseFor(1500); });
 
   track.addEventListener('pointerdown', e => {
@@ -123,7 +137,8 @@
     if (!drag) return;
     const h = drag.hist, wasDrag = dragged;
     drag = null; track.classList.remove('is-dragging');
-    if (!wasDrag) { mode = 'drift'; return; }                      // a tap: let the click through
+    used();
+    if (!wasDrag) { mode = 'drift'; driftV = 0; pauseFor(4000); return; } // a tap: the card stays put while it starts playing
     const [x1, t1] = h[0], [x2, t2] = h[h.length - 1];
     let vel = t2 > t1 ? -(x2 - x1) / (t2 - t1) * 1000 : 0;          // px/s, sign matches x
     if (e && e.timeStamp - t2 > 80) vel = 0;                        // finger held still before lifting
@@ -137,6 +152,7 @@
   track.parentElement.addEventListener('wheel', e => {
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
     e.preventDefault();
+    used();
     mode = 'free'; v = 0; driftV = 0; x += e.deltaX;
     clearTimeout(wheelT);
     wheelT = setTimeout(() => { springTo(nearest(x)); pauseFor(3000); }, 120);
