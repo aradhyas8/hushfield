@@ -49,6 +49,8 @@ document.querySelectorAll("[data-link]").forEach(a => {
     }));
   });
   document.querySelector(".sound-preview audio")?.addEventListener("play", () => capture("audio_preview_play"), { once: true });
+  document.addEventListener?.("hush:play", () => capture("audio_preview_play"), { once: true });
+  document.addEventListener?.("hush:capped", () => capture("preview_finished"), { once: true });
 })();
 
 /* Sticky bottom bar appears after the tour and hides at the close.

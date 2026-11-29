@@ -1,0 +1,350 @@
+/* Hushfield home page. Base system first, then the listening page layer. */
+/* Hallmark · genre: atmospheric (Lumen register) · theme: custom "night room, app-matched"
+ * paper oklch(16% 0.014 222) · accent oklch(58% 0.16 45) burnt orange · Newsreader + Geist
+ * axes: dark / classical-serif / warm · nav: N9 edge-aligned · shared by round-2 directions
+ */
+:root{
+  --color-paper:   oklch(16% 0.014 222);
+  --color-paper-2: oklch(20% 0.016 220);
+  --color-paper-3: oklch(24% 0.018 218);
+  --color-rule:    oklch(32% 0.016 218);
+  --color-ink:     oklch(94% 0.016 82);
+  --color-ink-2:   oklch(80% 0.012 200);
+  --color-ink-3:   oklch(64% 0.012 205);
+  --color-accent:  oklch(58% 0.16 45);
+  --color-accent-hi: oklch(66% 0.16 50);
+  --color-teal:    oklch(52% 0.07 170);
+  --color-teal-lo: oklch(30% 0.045 175);
+  --color-thumb:   oklch(90% 0.05 80);
+  --color-logo-tile: oklch(22% 0.03 168);
+  --color-scrim:   oklch(12% 0.012 222 / 0.82);
+  --color-focus:   oklch(76% 0.13 60);
+
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-body: "Geist", "Segoe UI", system-ui, sans-serif;
+
+  --text-xs: .78rem; --text-sm: .875rem; --text-base: 1rem; --text-md: 1.125rem;
+  --text-lg: clamp(1.35rem, 1rem + 1vw, 1.6rem);
+  --text-xl: clamp(1.9rem, 1.2rem + 2.4vw, 2.9rem);
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+
+  --space-2xs:.25rem; --space-xs:.5rem; --space-sm:.75rem; --space-md:1.25rem;
+  --space-lg:2rem; --space-xl:3.25rem; --space-2xl:5.25rem; --space-3xl:8.5rem;
+  --gutter: clamp(1rem, 5vw, 4rem);
+  --radius-sm: 10px; --radius-md: 18px; --radius-lg: 28px; --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-scene: 1600ms;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:clip}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-paper);color:var(--color-ink);font:400 var(--text-base)/1.6 var(--font-body);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;font-style:normal;line-height:1.02;letter-spacing:-.02em;margin:0;text-wrap:balance;overflow-wrap:anywhere;min-width:0}
+p{margin:0;text-wrap:pretty}
+:focus-visible{outline:2px solid var(--color-focus);outline-offset:3px;border-radius:6px}
+
+/* ---- Header · N9 edge-aligned: logo hard left, one link hard right ---- */
+.site-head{position:absolute;inset:0 0 auto 0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:var(--space-md) var(--gutter)}
+.logo{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;font:400 1.5rem/1 var(--font-display);letter-spacing:-.01em}
+.logo img{width:34px;height:34px;border-radius:9px}
+.head-link{display:inline-flex;align-items:center;min-height:44px;font:500 var(--text-sm) var(--font-body);text-decoration:none;color:var(--color-ink-2);padding:0 1rem;border-radius:var(--radius-pill);white-space:nowrap;transition:color var(--dur-micro) var(--ease-out)}
+.head-link:hover{color:var(--color-ink)}
+
+/* ---- Store buttons ---- */
+.stores{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.store{display:inline-flex;align-items:center;gap:.65rem;min-height:52px;padding:.55rem 1.15rem .55rem .95rem;border-radius:14px;background:var(--color-paper-2);border:1px solid var(--color-rule);text-decoration:none;color:var(--color-ink);white-space:nowrap;transition:transform var(--dur-micro) var(--ease-out),border-color var(--dur-short) var(--ease-out)}
+.store:hover{transform:translateY(-1px);border-color:var(--color-ink-3)}
+.store:active{transform:translateY(0)}
+.store svg{width:22px;height:22px;flex:none}
+.store span{display:flex;flex-direction:column;font:600 1rem/1.15 var(--font-body)}
+.store small{font:500 .7rem/1.2 var(--font-body);color:var(--color-ink-2);letter-spacing:.02em}
+.fineprint{font-size:var(--text-sm);color:var(--color-ink-3);margin-top:var(--space-md)}
+
+/* ---- Hero · "the room comes into focus" ---- */
+.hero{position:relative;min-height:100svh;display:grid;align-items:center;isolation:isolate;overflow:clip}
+.hero__art{position:absolute;inset:-6%;z-index:-2;background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(22px) brightness(.72) saturate(1.15);transform:scale(1.06);transition:filter var(--dur-scene) var(--ease-out),transform var(--dur-scene) var(--ease-out)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--color-scrim) 0%,transparent 70%),linear-gradient(0deg,var(--color-paper) 0%,transparent 28%);pointer-events:none}
+.is-playing .hero__art{filter:blur(0) brightness(.8) saturate(1.05);transform:scale(1)}
+.hero__inner{width:100%;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--space-xl);align-items:center;padding:var(--space-3xl) var(--gutter) var(--space-2xl)}
+.hero h1{font-size:var(--text-display)}
+.hero__lede{font-size:var(--text-md);color:var(--color-ink-2);max-width:34rem;margin-top:var(--space-md)}
+.hero .stores{margin-top:var(--space-lg)}
+
+/* The dial: one focal artefact. Progress ring is functional (12 s preview). */
+.dial{justify-self:center;display:grid;justify-items:center;gap:var(--space-md)}
+.dial__btn{position:relative;width:clamp(9rem,16vw,12.5rem);aspect-ratio:1;border-radius:50%;border:0;padding:0;background:transparent;color:var(--color-ink);cursor:pointer;display:grid;place-items:center}
+.dial__ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.dial__ring circle{fill:none;stroke-width:1.2}
+.dial__ring .track{stroke:oklch(94% 0.016 82 / .22)}
+.dial__ring .prog{stroke:var(--color-accent-hi);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;transition:stroke-dashoffset 250ms linear}
+.dial__halo{position:absolute;inset:-22%;border-radius:50%;border:1px solid oklch(94% 0.016 82 / .1)}
+.dial__core{position:relative;width:56%;aspect-ratio:1;border-radius:50%;background:var(--color-accent);display:grid;place-items:center;box-shadow:0 0 0 14px oklch(58% 0.16 45 / .16),0 18px 60px oklch(58% 0.16 45 / .35);transition:transform var(--dur-short) var(--ease-out),background var(--dur-short) var(--ease-out)}
+.dial__btn:hover .dial__core{transform:scale(1.04);background:var(--color-accent-hi)}
+.dial__btn:active .dial__core{transform:scale(.97)}
+.dial__core svg{width:32%;height:32%}
+.dial__core .i-pause{display:none}
+.is-playing .dial__core .i-play{display:none}
+.is-playing .dial__core .i-pause{display:block}
+.dial__label{font:500 var(--text-xs)/1.4 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-thumb);text-align:center;min-height:2.8em}
+.dial__label b{display:block;font:400 var(--text-md)/1.3 var(--font-display);letter-spacing:0;text-transform:none;color:var(--color-ink)}
+
+@media (max-width: 60rem){
+  .hero{align-items:end}
+  .hero__inner{grid-template-columns:minmax(0,1fr);padding-top:7.5rem;gap:var(--space-lg)}
+  .hero::after{background:linear-gradient(0deg,var(--color-paper) 8%,oklch(16% 0.014 222 / .55) 60%,transparent)}
+  .dial{order:-1;justify-self:start;grid-auto-flow:column;align-items:center;gap:var(--space-md)}
+  .dial__btn{width:7.5rem}
+  .dial__halo{display:none}
+  .dial__label{text-align:left}
+}
+
+/* ---- App UI replicas (crisp HTML instead of compressed screenshots) ---- */
+.ui{font-family:var(--font-body);color:var(--color-ink);background:var(--color-paper-2);border:1px solid var(--color-rule);border-radius:var(--radius-lg);padding:var(--space-lg)}
+.ui__title{font:600 1.15rem/1.3 var(--font-body);letter-spacing:-.01em}
+.ui__sub{font-size:var(--text-sm);color:var(--color-ink-3);margin-top:.15rem}
+.ui__label{font:600 .72rem var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-ink-2);margin:var(--space-lg) 0 var(--space-sm)}
+.slider{margin-top:var(--space-md)}
+.slider__name{font-size:var(--text-sm);color:var(--color-ink);margin-bottom:.6rem;display:flex;justify-content:space-between}
+.slider__name em{font-style:normal;color:var(--color-ink-3)}
+.slider input{width:100%;appearance:none;-webkit-appearance:none;height:28px;background:transparent;margin:0;cursor:pointer;--v:50%}
+.slider input::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--color-teal) var(--v),var(--color-paper-3) var(--v))}
+.slider input::-moz-range-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--color-teal) var(--v),var(--color-paper-3) var(--v))}
+.slider input::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:26px;border-radius:99px;background:var(--color-thumb);margin-top:-10.5px;box-shadow:0 2px 10px oklch(10% 0.01 222 / .5)}
+.slider input::-moz-range-thumb{width:40px;height:26px;border:0;border-radius:99px;background:var(--color-thumb)}
+.slider__scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--color-ink-3);margin-top:.15rem}
+.chip-row{display:flex;flex-wrap:wrap;gap:var(--space-xs)}
+.chip{display:inline-flex;align-items:center;gap:.45rem;min-height:40px;padding:.45rem .95rem;border-radius:var(--radius-pill);border:1px solid var(--color-rule);background:transparent;color:var(--color-ink-2);font:500 var(--text-sm) var(--font-body);cursor:pointer;white-space:nowrap;transition:background var(--dur-short) var(--ease-out),color var(--dur-short) var(--ease-out),border-color var(--dur-short) var(--ease-out)}
+.chip:hover{border-color:var(--color-ink-3);color:var(--color-ink)}
+.chip[aria-pressed="true"]{background:var(--color-teal-lo);border-color:var(--color-teal);color:var(--color-ink)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-md);align-items:center;padding:var(--space-md);border-radius:var(--radius-md);border:1px solid var(--color-rule);background:var(--color-paper)}
+.row + .row{margin-top:var(--space-sm)}
+.row__icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--color-rule);color:var(--color-thumb)}
+.row__icon svg{width:20px;height:20px}
+.row b{display:block;font-weight:600}
+.row small{display:block;color:var(--color-ink-3);font-size:var(--text-sm)}
+.cta-pill{display:flex;justify-content:center;align-items:center;gap:.5rem;min-height:52px;border-radius:var(--radius-pill);background:var(--color-accent);color:var(--color-ink);font:600 var(--text-base) var(--font-body);margin-top:var(--space-lg)}
+
+/* ---- Frameless app capture ---- */
+.capture{margin:0;border-radius:clamp(22px,3vw,38px);overflow:hidden;border:1px solid var(--color-rule);box-shadow:0 40px 90px oklch(8% 0.01 222 / .65)}
+.capture img{width:100%;height:auto}
+
+/* ---- Footer · single line ---- */
+.site-foot{display:flex;flex-wrap:wrap;gap:var(--space-sm) var(--space-lg);align-items:center;justify-content:space-between;padding:var(--space-lg) var(--gutter);border-top:1px solid var(--color-rule);font-size:var(--text-sm);color:var(--color-ink-3)}
+.site-foot nav{display:flex;gap:var(--space-lg)}
+.site-foot a{text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
+.site-foot a:hover{color:var(--color-ink)}
+
+/* ---- Reveal ---- */
+.reveal{opacity:0;transform:translateY(10px);animation:reveal var(--dur-long) var(--ease-out) forwards;animation-delay:calc(var(--i,0) * 80ms)}
+@keyframes reveal{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:150ms!important;animation-delay:0ms!important;transition-duration:150ms!important}
+  .reveal{transform:none}
+  .hero__art{transform:none!important}
+}
+
+/* Hallmark · genre: atmospheric · macrostructure: Letter + Workbench (listen, choose, tune, fade, get)
+ * theme: custom app-matched · display: Fraunces (the app's own face) · body: Geist · nav: N9 · footer: Ft2
+ * No divider lines: sections separate by space and light, never by rules.
+ */
+:root{
+  --font-display: "Hushfield Serif", Georgia, serif;
+  --text-display: clamp(2.5rem, 4.2vw + 1rem, 4.6rem);
+  --text-xl: clamp(1.7rem, 1.1rem + 1.9vw, 2.45rem);
+  --col: 42rem;
+  --amb-opacity: .32;
+}
+/* The wordmark's own face: DejaVu Serif, tracked tight like the logo (-8 at 256px = -0.03em) */
+@font-face{font-family:"Hushfield Serif";src:url("assets/fonts/hushfield-serif.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+h1,h2,h3{font-weight:400;letter-spacing:-0.035em;line-height:1.06}
+.logo{letter-spacing:-0.03em}
+
+/* Faint fixed wash of the current place behind the whole page */
+.amb{position:fixed;inset:-10%;z-index:-3;background-size:cover;background-position:center;filter:blur(60px) saturate(1.3);opacity:0;transition:opacity 1.6s var(--ease-out)}
+.amb.is-on{opacity:var(--amb-opacity)}
+body{background:var(--color-paper)}
+.page{position:relative;isolation:isolate}
+
+/* Hero overrides: no store buttons up here, the dial carries it */
+.hero__lede{max-width:30rem}
+.dial__label{min-height:3.2em}
+.dial__halo{transition:opacity 300ms linear;will-change:transform}
+.is-loading .dial__core{opacity:.75}
+.is-loading .dial__ring .track{stroke-dasharray:.12 .88;animation:spin 1.1s linear infinite;transform-origin:50% 50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero__hint{margin-top:var(--space-lg);font-size:var(--text-sm);color:var(--color-ink-3)}
+.hero__hint a{color:var(--color-ink-2)}
+
+/* Letter column */
+.note{max-width:var(--col);margin:0 auto;padding:var(--space-3xl) var(--gutter) 0}
+.note h2{font-size:var(--text-xl)}
+.note > p{color:var(--color-ink-2);font-size:var(--text-md);margin-top:var(--space-md);max-width:34rem}
+.note .ui{margin-top:var(--space-xl)}
+.sheet{position:relative;padding-top:var(--space-xl);background:color-mix(in oklch,var(--color-paper-2) 92%,transparent);backdrop-filter:none;box-shadow:0 30px 80px oklch(8% 0.01 222 / .45)}
+.sheet::before{content:"";position:absolute;top:12px;left:50%;width:38px;height:4px;border-radius:99px;background:var(--color-rule);transform:translateX(-50%)}
+
+/* Take me somewhere rows are real buttons */
+.rows{list-style:none;margin:var(--space-lg) 0 0;padding:0;display:grid;gap:var(--space-sm)}
+button.row{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color var(--dur-short) var(--ease-out),background var(--dur-short) var(--ease-out),transform var(--dur-micro) var(--ease-out)}
+button.row + button.row{margin-top:0}
+button.row:hover{border-color:var(--color-ink-3);background:var(--color-paper-3)}
+button.row:active{transform:scale(.99)}
+.row--accent{border-color:var(--color-teal);background:var(--color-teal-lo)}
+.row__go{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--color-ink-3);transition:color var(--dur-short) var(--ease-out)}
+button.row:hover .row__go{color:var(--color-accent-hi)}
+.row__go svg{width:16px;height:16px}
+
+/* Places carousel: full-bleed, slow seamless drift (transform), drag/flick to browse */
+.places{margin-top:var(--space-xl)}
+.places{overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.places ul{list-style:none;margin:0;padding:var(--space-xs) var(--gutter) var(--space-lg);display:grid;grid-auto-flow:column;grid-auto-columns:clamp(13rem,22vw,17rem);gap:var(--space-md);width:max-content;will-change:transform;touch-action:pan-y;cursor:grab}
+.places ul.is-dragging{cursor:grabbing;user-select:none}
+.places ul.is-dragging .place{pointer-events:none}
+.place img{-webkit-user-drag:none;user-select:none}
+.place{position:relative;display:block;width:100%;padding:0;border:0;background:var(--color-paper-2);border-radius:var(--radius-md);overflow:hidden;cursor:pointer;color:var(--color-ink);text-align:left;box-shadow:0 0 0 1px var(--color-rule);transition:transform var(--dur-short) var(--ease-out),box-shadow var(--dur-short) var(--ease-out)}
+.place:hover{transform:translateY(-3px)}
+.place:active{transform:scale(.98);transition-duration:100ms}
+@media (hover: none){.place:hover{transform:none}}
+.place[aria-pressed="true"]{box-shadow:0 0 0 2px var(--color-accent-hi),0 20px 50px oklch(58% 0.16 45 / .25)}
+.place img{width:100%;aspect-ratio:4/5;object-fit:cover;transition:transform 900ms var(--ease-out)}
+.place:hover img{transform:scale(1.04)}
+.place__meta{position:absolute;inset:auto 0 0 0;padding:var(--space-xl) var(--space-md) var(--space-md);background:linear-gradient(0deg,oklch(10% 0.012 222 / .92),transparent)}
+.place__meta b{display:block;font:400 1.15rem/1.2 var(--font-display);letter-spacing:-0.02em}
+.place__meta small{display:block;color:var(--color-ink-2);font-size:.8rem;margin-top:.2rem}
+/* Now-playing bars: functional state, only on the active card while audio plays */
+.eq{position:absolute;top:var(--space-sm);right:var(--space-sm);display:none;gap:3px;align-items:end;height:18px;padding:8px;box-sizing:content-box;border-radius:99px;background:oklch(10% 0.012 222 / .7)}
+.eq i{width:3px;height:100%;border-radius:2px;background:var(--color-accent-hi);transform-origin:bottom;animation:eq 900ms var(--ease-in-out) infinite alternate}
+.eq i:nth-child(2){animation-duration:700ms;animation-delay:-200ms}
+.eq i:nth-child(3){animation-duration:1100ms;animation-delay:-400ms}
+@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.is-live [aria-pressed="true"] .eq{display:flex}
+
+/* Mixer */
+.mixer__head{display:flex;justify-content:space-between;align-items:start;gap:var(--space-md)}
+.mixer__head .ui__sub b{color:var(--color-ink);font-weight:500}
+.text-btn{background:none;border:0;color:var(--color-ink-2);font:500 var(--text-sm) var(--font-body);cursor:pointer;min-height:44px;padding:0 .25rem;white-space:nowrap}
+.text-btn:hover{color:var(--color-ink)}
+.layers{list-style:none;margin:var(--space-lg) 0 0;padding:0;display:grid;gap:var(--space-md)}
+.layer{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--space-md);align-items:center}
+.layer img{width:44px;height:44px;border-radius:12px;object-fit:cover}
+.layer__name{display:block;font-size:var(--text-sm);margin-bottom:.15rem}
+.layer input{width:100%;appearance:none;-webkit-appearance:none;height:28px;background:transparent;margin:0;cursor:pointer;--v:50%}
+.layer input::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--color-teal) var(--v),var(--color-paper-3) var(--v))}
+.layer input::-moz-range-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--color-teal) var(--v),var(--color-paper-3) var(--v))}
+.layer input::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:26px;border-radius:99px;background:var(--color-thumb);margin-top:-10.5px;box-shadow:0 2px 10px oklch(10% 0.01 222 / .5)}
+.layer input::-moz-range-thumb{width:40px;height:26px;border:0;border-radius:99px;background:var(--color-thumb)}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--color-rule);background:transparent;color:var(--color-ink-2);display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover:not(:disabled){color:var(--color-ink);border-color:var(--color-ink-3)}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
+.icon-btn svg{width:18px;height:18px}
+.add{display:flex;flex-wrap:wrap;gap:var(--space-xs)}
+.add .chip img{width:22px;height:22px;border-radius:50%;object-fit:cover;margin-left:-.35rem}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.chip{min-height:44px}
+.full{font-size:var(--text-sm);color:var(--color-ink-3);margin-top:var(--space-sm)}
+
+
+
+/* Get the app: the page's destination */
+.perks{list-style:none;padding:0;margin:var(--space-xl) 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-md);text-align:left}
+.perks li{padding:var(--space-md) var(--space-lg);border-radius:var(--radius-md);background:color-mix(in oklch,var(--color-paper-2) 88%,transparent)}
+.perks b{display:block;font:400 var(--text-md)/1.3 var(--font-display);letter-spacing:-0.02em}
+.perks span{display:block;color:var(--color-ink-3);font-size:var(--text-sm);margin-top:.25rem}
+.get .promise{margin-top:var(--space-xl);font-size:var(--text-sm);color:var(--color-ink-3)}
+.get .promise a{color:var(--color-ink-2)}
+/* Preview finished */
+.is-capped .dial__core{background:var(--color-paper-3);box-shadow:none}
+.dial__label a{color:var(--color-thumb);text-transform:none;letter-spacing:0;font-size:var(--text-sm)}
+.cap{width:min(30rem,calc(100% - 2rem));padding:0;border:0;border-radius:var(--radius-lg);background:var(--color-paper-2);color:var(--color-ink);overflow:hidden;box-shadow:0 0 0 1px var(--color-rule),0 40px 120px oklch(5% 0.01 222 / .7)}
+.cap::backdrop{background:oklch(10% 0.012 222 / .72)}
+.cap[open]{animation:cap-in var(--dur-long) var(--ease-out)}
+@keyframes cap-in{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.cap__art{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:50% 60%}
+.cap__body{padding:var(--space-lg);text-align:center}
+.cap h2{font-size:var(--text-lg);line-height:1.2}
+.cap p{color:var(--color-ink-2);margin-top:var(--space-sm)}
+.cap .stores{justify-content:center;margin-top:var(--space-lg)}
+.cap form{margin-top:var(--space-sm)}
+
+/* Get the app */
+.get{max-width:var(--col);margin:0 auto;padding:var(--space-3xl) var(--gutter) var(--space-3xl);text-align:center}
+.get h2{font-size:var(--text-display)}
+.get p{color:var(--color-ink-2);font-size:var(--text-md);margin:var(--space-md) auto 0;max-width:30rem}
+.get p b{color:var(--color-ink);font-weight:500}
+.get .stores{justify-content:center;margin-top:var(--space-xl)}
+.site-foot{border-top:0;padding-bottom:calc(var(--space-lg) + 5rem)}
+
+/* Mini player: appears after the first play, follows you down the page */
+.mini{position:fixed;left:50%;bottom:max(var(--space-md),env(safe-area-inset-bottom));z-index:20;width:min(30rem,calc(100% - 2rem));display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:var(--space-sm);align-items:center;padding:.5rem .5rem .5rem .5rem;border-radius:var(--radius-pill);background:oklch(20% 0.016 220 / .92);box-shadow:0 0 0 1px var(--color-rule),0 20px 60px oklch(6% 0.01 222 / .6);transform:translate(-50%,140%);opacity:0;transition:transform var(--dur-long) var(--ease-out),opacity var(--dur-long) var(--ease-out)}
+.show-mini .mini{transform:translate(-50%,0);opacity:1}
+.mini img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.mini b{display:block;font:400 1rem/1.25 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini small{display:block;font-size:.75rem;color:var(--color-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini__btn{width:48px;height:48px;border-radius:50%;border:0;background:var(--color-accent);color:var(--color-ink);display:grid;place-items:center;cursor:pointer}
+.mini__btn:hover{background:var(--color-accent-hi)}
+.mini__btn svg{width:18px;height:18px}
+.mini__btn .i-pause{display:none}
+.is-playing .mini__btn .i-play{display:none}
+.is-playing .mini__btn .i-pause{display:block}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width: 40rem){
+  .perks{grid-template-columns:minmax(0,1fr)}
+  .ui{padding:var(--space-md)}
+  .sheet{padding-top:var(--space-xl)}
+  .row{gap:var(--space-sm);padding:var(--space-sm) var(--space-md)}
+  .places ul{grid-auto-columns:min(72vw,17rem)}
+  /* Add-a-layer shelf scrolls sideways instead of stacking into a list */
+  .add{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--space-md) * -1);padding:0 var(--space-md) var(--space-xs);scroll-snap-type:x proximity}
+  .add::-webkit-scrollbar{display:none}
+  .add .chip{scroll-snap-align:start}
+  .dial__btn{width:8.5rem}
+  .layer{gap:var(--space-sm)}
+}
+@media (prefers-reduced-motion: reduce){
+  .eq i{animation:none;transform:scaleY(.7)}
+  .is-loading .dial__ring .track{animation:none}
+}
+
+/* ---- Motion polish (find-animation-opportunities pass) ---- */
+/* Hero room crossfades when the place changes */
+.hero__art{transition:filter var(--dur-scene) var(--ease-out),transform var(--dur-scene) var(--ease-out),opacity 700ms var(--ease-out)}
+.hero__art.is-entering{opacity:0}
+/* New mixer rows arrive instead of appearing in one frame */
+.layer.is-new{animation:layer-in 260ms var(--ease-out) both}
+@keyframes layer-in{from{opacity:0;transform:translateY(6px) scale(.985)}}
+/* Press feedback on everything tappable */
+.chip,.icon-btn,.mini__btn,.text-btn{transition:background var(--dur-short) var(--ease-out),color var(--dur-short) var(--ease-out),border-color var(--dur-short) var(--ease-out),transform 140ms var(--ease-out)}
+.chip:active:not(:disabled),.icon-btn:active:not(:disabled),.mini__btn:active,.text-btn:active,.store:active{transform:scale(.97)}
+.layer input::-webkit-slider-thumb{transition:transform 140ms var(--ease-out)}
+.layer input:active::-webkit-slider-thumb{transform:scale(1.08)}
+/* Confirms which place "Take me somewhere" chose */
+.picked{min-height:1.6em;margin-top:var(--space-md);font-size:var(--text-sm);color:var(--color-ink-2);opacity:0;transform:translateY(4px);transition:opacity var(--dur-short) var(--ease-out),transform var(--dur-short) var(--ease-out)}
+.picked.is-on{opacity:1;transform:none}
+.picked b{color:var(--color-ink);font-weight:500}
+.picked a{color:var(--color-thumb)}
+@media (prefers-reduced-motion: reduce){.layer.is-new{animation:none}.picked{transform:none}}
+
+/* ---- Type colour + links (final pass) ----
+ * Greys lean warm toward the cream ink instead of the cool blue-grey they had,
+ * so body copy belongs to the same light as the headings. Links carry colour and
+ * weight, never underlines.
+ */
+:root{
+  --color-ink:   oklch(95% 0.018 82);
+  --color-ink-2: oklch(84% 0.02 78);
+  --color-ink-3: oklch(70% 0.018 72);
+  --color-link:  oklch(84% 0.085 68);
+}
+a{text-decoration:none}
+.hero__hint a,.dial__label a,.get .promise a,.picked a{color:var(--color-link);font-weight:500;text-decoration:none;transition:color var(--dur-short) var(--ease-out)}
+.hero__hint a:hover,.dial__label a:hover,.get .promise a:hover,.picked a:hover{color:var(--color-ink)}
+.hero__lede,.note > p{color:var(--color-ink-2)}
+.dial__label{color:var(--color-link)}
