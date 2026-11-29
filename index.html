@@ -19,11 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/hushfield-serif.woff2" crossorigin>
 <link rel="preload" as="image" href="assets/places/corner-table-rain-outside.webp">
-<link rel="stylesheet" href="home.css?v=20261129">
+<link rel="stylesheet" href="home.css?v=20261129c">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Hushfield","operatingSystem":"iOS, Android","applicationCategory":"HealthApplication","description":"Hushfield is an ambient sound app for iPhone and Android designed for sleep, focus, relaxation, and noise masking."}</script>
 <script src="assets/places/catalog.js?v=20261129" defer></script>
 <script src="listen.js?v=20261129" data-assets="assets/" defer></script>
-<script src="home.js?v=20261129" data-assets="assets/" defer></script>
+<script src="home.js?v=20261129c" data-assets="assets/" defer></script>
 <script src="site.js?v=20261129" defer></script>
 </head>
 <body>
@@ -79,6 +79,7 @@
     <p>Each place is a few real recordings layered into a room. Tap one to step inside.</p>
   </section>
   <div class="places" role="region" aria-label="Places"><ul data-places></ul>
+    <p class="places__hint" aria-hidden="true"><span class="places__hint-arrow">←&nbsp;→</span><span class="hint-fine">Drag to browse, click a place to step inside</span><span class="hint-touch">Swipe to browse, tap a place to step inside</span></p>
   </div>
 
   <!-- Tune -->
