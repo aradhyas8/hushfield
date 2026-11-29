@@ -226,3 +226,66 @@ footer.site-footer {
   nav.site-nav li:has(> a[href="../"]), nav.site-nav li:has(> a[href="./"]:not(.active)) { display: none; }
   .toc-box { padding: 1.25rem; }
 }
+
+/* ---- Same frame as the homepage ---- */
+/* The top of every page opens on the blurred Corner Table room, like the homepage hero before play */
+.site-wrapper { position: relative; isolation: isolate; }
+.site-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: min(78vh, 46rem);
+  z-index: -1;
+  background:
+    linear-gradient(180deg, transparent 0%, color-mix(in oklch, var(--color-paper) 55%, transparent) 55%, var(--color-paper) 100%),
+    url("assets/places/corner-table-rain-outside.webp") center 40% / cover no-repeat;
+  filter: blur(22px) brightness(.62) saturate(1.1);
+  transform: scale(1.06);
+  pointer-events: none;
+}
+.head-link, .head-link:visited {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  color: var(--color-ink-2);
+  font-size: .875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.head-link:hover { color: var(--color-ink); }
+
+/* Store section, as on the homepage close */
+.get-app {
+  width: 100%;
+  max-width: calc(36rem + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 2rem var(--gutter) 5rem;
+  text-align: center;
+}
+.get-app h2 { margin: 0; font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem); line-height: 1.08; }
+.get-app p { margin: 1rem auto 0; max-width: 30rem; color: var(--color-ink-2); }
+.stores { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2rem; }
+.store, .store:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 52px;
+  padding: .55rem 1.15rem .55rem .95rem;
+  border-radius: 14px;
+  background: var(--color-paper-2);
+  box-shadow: 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  white-space: nowrap;
+  transition: transform .14s var(--ease-out), box-shadow .2s var(--ease-out);
+}
+.store:hover { color: var(--color-ink); transform: translateY(-1px); box-shadow: 0 0 0 1px var(--color-ink-3); }
+.store:active { transform: scale(.97); }
+.store svg { width: 22px; height: 22px; flex: none; }
+.store span { display: flex; flex-direction: column; font: 600 1rem/1.15 var(--font-body); }
+.store small { font: 500 .7rem/1.2 var(--font-body); color: var(--color-ink-2); letter-spacing: .02em; }
+main.site-main { padding-bottom: 3rem; }
+@media (max-width: 30rem) {
+  header.site-header { flex-wrap: nowrap; }
+}
