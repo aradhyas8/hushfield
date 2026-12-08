@@ -56,4 +56,9 @@ test("build outputs valid robots.txt, sitemap.xml, 404.html, and core pages", ()
   for (const comp of ["calm-alternative", "noisli-alternative", "portal-alternative"]) {
     assert.ok(fs.existsSync(path.join(DIST, "compare", comp, "index.html")), `Missing /compare/${comp}/`);
   }
+
+  // PR 3: Interactive tools
+  for (const tool of ["noise-generator", "focus-timer", "mix", "embed"]) {
+    assert.ok(fs.existsSync(path.join(DIST, tool, "index.html")), `Missing /${tool}/`);
+  }
 });

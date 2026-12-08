@@ -4,6 +4,7 @@ import { SITE } from "../src/data/site.mjs";
 import { getClientCatalog } from "../src/data/catalog.mjs";
 import { build404Page, buildHomePage, buildLegalPages } from "../src/pages/core.mjs";
 import { buildAcquisitionPages } from "../src/pages/acquisition.mjs";
+import { buildToolPages } from "../src/pages/tools.mjs";
 
 const DIST = path.resolve("dist");
 
@@ -88,6 +89,6 @@ export async function buildSite({ loadModules = [] } = {}) {
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` || process.argv[1]?.endsWith("build.mjs")) {
-  const { routes } = await buildSite({ loadModules: [buildAcquisitionPages] });
+  const { routes } = await buildSite({ loadModules: [buildAcquisitionPages, buildToolPages] });
   console.log(`Built ${routes.length} sitemap routes into dist/`);
 }
