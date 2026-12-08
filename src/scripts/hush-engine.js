@@ -1,4 +1,4 @@
-// Hushfield Shared Web Audio Engine (centralized preview caps, crossfades, and noise synthesis).
+// Hushfield Shared Web Audio Engine (centralized preview caps, focus session enforcement, crossfades, and noise synthesis).
 (() => {
   const CAT = window.HUSH_CATALOG || { places: [], sounds: {} };
   const scriptEl = document.currentScript;
@@ -6,10 +6,15 @@
   const MAX_LAYERS = 4;
   const XFADE = 1.4;
   const DEFAULT_PREVIEW = 150; // 2.5-minute web preview
-  const FADE_OUT = 6;          // 6-second gentle fade-out at end
+  const FADE_OUT = 6;
   const DAY_MS = 864e5;
   const KEY = "hushfield.preview";
 
+  const FOCUS_DURATIONS = [5, 10, 15, 20, 25, 30];
+  const FOCUS_MAX_MS = 30 * 60 * 1000;
+  const FOCUS_SESSION_KEY = "hushfield.focus_session";
+
+  const focusOnly = document.body?.dataset?.focusSessionOnly === "true";
   const previewLimit = Number(document.body?.dataset?.previewLimit) || DEFAULT_PREVIEW;
   const storageKey = document.body?.dataset?.previewKey || KEY;
 
@@ -25,7 +30,6 @@
   let master = null;
   let analyser = null;
   let bus = null;
-  let timerEndAt = 0;
 
   const defaultPlaceId =
     (scriptEl && scriptEl.dataset.defaultPlace) ||
@@ -51,12 +55,14 @@
     limit: previewLimit,
     capped: false,
     fading: false,
-    timerEndsAt: 0,
+    focusOnly,
+    focusActive: false,
+    focusEndAt: 0,
+    focusDurationMin: 25,
     toneHz: 18000
   };
 
-  // Persist preview usage across pages & reloads (24h window)
-  function readSaved(key) {
+  function readSavedPreview(key) {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "null");
       if (saved && Date.now() - saved.at < DAY_MS) return Number(saved.used) || 0;
@@ -64,12 +70,45 @@
     return 0;
   }
 
-  state.used = readSaved(storageKey);
-  state.capped = state.used >= state.limit;
+  function readSavedFocusSession() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOCUS_SESSION_KEY) || "null");
+      if (!saved) return null;
+      const now = Date.now();
+      const dur = FOCUS_DURATIONS.includes(Number(saved.durationMin)) ? Number(saved.durationMin) : 25;
+      const maxAllowedEnd = now + FOCUS_MAX_MS;
+      const endAt = Math.min(Number(saved.endAt) || 0, maxAllowedEnd);
+      if (endAt > now) return { endAt, durationMin: dur };
+    } catch {}
+    return null;
+  }
+
+  if (focusOnly) {
+    const active = readSavedFocusSession();
+    if (active) {
+      state.focusActive = true;
+      state.focusEndAt = active.endAt;
+      state.focusDurationMin = active.durationMin;
+    }
+  } else {
+    state.used = readSavedPreview(storageKey);
+    state.capped = state.used >= state.limit;
+  }
 
   function persist() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ used: state.used, at: Date.now() }));
+      if (focusOnly) {
+        if (state.focusActive && state.focusEndAt > Date.now()) {
+          localStorage.setItem(
+            FOCUS_SESSION_KEY,
+            JSON.stringify({ endAt: state.focusEndAt, durationMin: state.focusDurationMin })
+          );
+        } else {
+          localStorage.removeItem(FOCUS_SESSION_KEY);
+        }
+      } else {
+        localStorage.setItem(storageKey, JSON.stringify({ used: state.used, at: Date.now() }));
+      }
     } catch {}
   }
 
@@ -215,6 +254,7 @@
       );
     }
     state.loading = false;
+    state.playing = true;
     emit();
   }
 
@@ -222,12 +262,34 @@
     clearInterval(clock);
     lastT = performance.now();
     clock = setInterval(() => {
-      const now = performance.now();
+      const nowMs = Date.now();
+      const nowPerf = performance.now();
+
+      if (focusOnly) {
+        if (!state.focusActive || nowMs >= state.focusEndAt) {
+          state.focusActive = false;
+          state.focusEndAt = 0;
+          persist();
+          api.pause(1.0);
+          document.dispatchEvent(new CustomEvent("hush:focus-end", { detail: api.state }));
+          return;
+        }
+        const leftSec = (state.focusEndAt - nowMs) / 1000;
+        if (leftSec <= 4 && !state.fading && state.playing) {
+          state.fading = true;
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+          master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, leftSec));
+        }
+        emit("hush:tick");
+        return;
+      }
+
       if (!state.loading && state.playing) {
-        state.used = Math.min(state.limit, state.used + (now - lastT) / 1000);
+        state.used = Math.min(state.limit, state.used + (nowPerf - lastT) / 1000);
         persist();
       }
-      lastT = now;
+      lastT = nowPerf;
 
       const left = state.limit - state.used;
       if (left <= FADE_OUT && !state.fading && state.playing) {
@@ -246,13 +308,6 @@
         return;
       }
 
-      if (timerEndAt && Date.now() >= timerEndAt) {
-        timerEndAt = 0;
-        state.timerEndsAt = 0;
-        api.pause(1.8);
-        document.dispatchEvent(new CustomEvent("hush:timer-end"));
-      }
-
       emit("hush:tick");
     }, 250);
   }
@@ -262,6 +317,7 @@
     synthDefs: SYNTH_DEFS,
     MAX_LAYERS,
     PREVIEW: state.limit,
+    FOCUS_DURATIONS,
     getSoundMeta(id) {
       return SYNTH_DEFS[id] || CAT.sounds[id] || { name: id, short: "" };
     },
@@ -282,8 +338,29 @@
       }
       return Math.min(1, Math.sqrt(s / a.length) * 4);
     },
+    async startFocusSession(minutes) {
+      const valid = FOCUS_DURATIONS.includes(Number(minutes)) ? Number(minutes) : 25;
+      state.focusDurationMin = valid;
+      state.focusActive = true;
+      state.focusEndAt = Math.min(Date.now() + valid * 60000, Date.now() + FOCUS_MAX_MS);
+      persist();
+      return api.play();
+    },
+    endFocusSession() {
+      state.focusActive = false;
+      state.focusEndAt = 0;
+      persist();
+      api.pause(0.25);
+    },
     async play(placeId, customMix) {
-      if (state.capped) {
+      if (focusOnly && (!state.focusActive || Date.now() >= state.focusEndAt)) {
+        state.focusActive = false;
+        state.focusEndAt = 0;
+        persist();
+        document.dispatchEvent(new CustomEvent("hush:focus-required", { detail: api.state }));
+        return;
+      }
+      if (!focusOnly && state.capped) {
         document.dispatchEvent(new CustomEvent("hush:capped", { detail: api.state }));
         return;
       }
@@ -299,18 +376,22 @@
       }
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
-      state.playing = true;
       state.fading = false;
       state.hasPlayed = true;
       startClock();
       document.dispatchEvent(new CustomEvent("hush:play", { detail: api.state }));
-      if (switching || !bus) await enter(state.mix);
-      else emit();
+      if (switching || !bus) {
+        await enter(state.mix);
+      } else {
+        state.playing = true;
+        emit();
+      }
     },
     pause(fadeSec = 0.14) {
-      if (!ctx || !state.playing) return;
+      if (!ctx || (!state.playing && !state.loading)) return;
       master.gain.setTargetAtTime(0, ctx.currentTime, fadeSec);
       state.playing = false;
+      state.loading = false;
       state.fading = false;
       clearInterval(clock);
       persist();
@@ -373,17 +454,6 @@
         }
       });
       state.mix = orig;
-      emit();
-    },
-    setSleepTimer(minutes) {
-      if (!minutes || minutes <= 0) {
-        timerEndAt = 0;
-        state.timerEndsAt = 0;
-        emit();
-        return;
-      }
-      timerEndAt = Date.now() + minutes * 60000;
-      state.timerEndsAt = timerEndAt;
       emit();
     },
     exportMixUrl(basePath = "/mix/") {

@@ -1,11 +1,12 @@
-// Hushfield Interactive Tools: Noise Lab Demo, 5-Min Focus Timer Demo, Room Card & Embed Builder
+// Hushfield Interactive Tools: Noise Lab, Watch-Style Focus Timer (5–30m), Room Card & Embed Builder
 (() => {
   const H = window.Hush;
   if (!H) return;
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => [...root.querySelectorAll(s)];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 1. Noise Lab Demo (/noise-generator/)
+  // 1. Noise Lab (/noise-generator/)
   const noiseRoot = q("[data-noise-lab]");
   if (noiseRoot) {
     let activeColor = "synth:brown";
@@ -25,49 +26,166 @@
     const toneSlider = q("[data-tone-slider]");
     const toneVal = q("[data-tone-val]");
     if (toneSlider) {
-      toneSlider.addEventListener("input", () => {
+      const updateTone = () => {
         const hz = Number(toneSlider.value);
+        const pct = ((hz - 350) / 17650) * 100;
+        toneSlider.style.setProperty("--v", `${pct}%`);
         H.setTone(hz);
         if (toneVal) toneVal.textContent = hz >= 16000 ? "Open" : `${hz} Hz`;
-      });
+      };
+      toneSlider.addEventListener("input", updateTone);
+      updateTone();
     }
   }
 
-  // 2. 5-Minute Focus Timer Demo (/focus-timer/)
+  // 2. Focus Timer (/focus-timer/) — 5–30m Watch-Style Wheel Picker + Central Session Enforcement
   const timerRoot = q("[data-focus-timer]");
   if (timerRoot) {
-    const DEMO_SEC = 300;
-    let remainingSec = Math.max(0, Math.round(DEMO_SEC - H.state.used));
-    let running = false;
-    let iv = null;
+    const wheel = q("[data-wheel-listbox]");
+    const options = wheel ? qa("[role='option']", wheel) : [];
+    const ITEM_H = 44;
+    let selectedMin = H.state.focusDurationMin || 25;
+    let selectedIdx = Math.max(0, options.findIndex((o) => Number(o.dataset.value) === selectedMin));
 
     const displayEl = q("[data-timer-display]");
     const modeEl = q("[data-timer-mode]");
     const startBtn = q("[data-timer-start]");
-    const resetBtn = q("[data-timer-reset]");
+    const endBtn = q("[data-timer-end]");
     const doneBox = q("[data-focus-demo-done]");
+    const wheelGroup = q("[data-wheel-group]");
+    const placeSelect = q("[data-focus-place]");
 
     const fmt = (sec) => {
-      const m = String(Math.floor(sec / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      return `${m}:${s}`;
+      const s = Math.max(0, Math.ceil(sec));
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${m}:${r}`;
     };
 
-    const renderTimer = () => {
-      if (displayEl) displayEl.textContent = fmt(remainingSec);
-      if (H.state.capped || remainingSec <= 0) {
-        if (modeEl) modeEl.textContent = "Demo finished";
-        if (startBtn) startBtn.disabled = true;
-        if (doneBox) doneBox.hidden = false;
-      } else {
-        if (modeEl) modeEl.textContent = "5-minute demonstration";
-        if (startBtn) {
-          startBtn.disabled = false;
-          startBtn.textContent = running ? "Pause demo" : "Start 5m demo";
+    const updateWheelVisuals = () => {
+      if (!wheel || !options.length) return;
+      const exact = wheel.scrollTop / ITEM_H;
+      options.forEach((opt, idx) => {
+        if (reduce) {
+          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.45");
+          return;
         }
-        if (doneBox) doneBox.hidden = true;
+        const dist = Math.abs(idx - exact);
+        const opacity = Math.max(0.42, 1 - dist * 0.24);
+        const scale = Math.max(0.86, 1 - dist * 0.06);
+        const tilt = Math.max(-20, Math.min(20, (idx - exact) * -9));
+        opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
+        opt.style.setProperty("--opt-scale", scale.toFixed(3));
+        opt.style.setProperty("--opt-tilt", `${tilt.toFixed(1)}deg`);
+      });
+    };
+
+    let sessionCompleted = false;
+    const renderTimer = () => {
+      const s = H.state;
+      const active = s.focusActive && s.focusEndAt > Date.now();
+      const remainingSec = active ? (s.focusEndAt - Date.now()) / 1000 : selectedMin * 60;
+
+      if (displayEl) displayEl.textContent = fmt(remainingSec);
+      if (wheelGroup) wheelGroup.hidden = active;
+      if (displayEl) displayEl.hidden = !active;
+      if (endBtn) endBtn.hidden = !active;
+      if (doneBox) doneBox.hidden = active || !sessionCompleted;
+
+      if (active) {
+        if (modeEl) modeEl.textContent = s.playing ? "Focus session active" : "Session paused";
+        if (startBtn) startBtn.textContent = s.playing ? "Pause audio" : "Resume audio";
+      } else {
+        if (modeEl) modeEl.textContent = sessionCompleted ? "Session complete" : "Select duration";
+        if (startBtn) startBtn.textContent = sessionCompleted ? `Start ${selectedMin}m again` : `Start ${selectedMin}m session`;
       }
     };
+
+    const commitIndex = (idx, scroll = false) => {
+      if (!options.length) return;
+      selectedIdx = Math.max(0, Math.min(options.length - 1, idx));
+      selectedMin = Number(options[selectedIdx].dataset.value) || 25;
+      options.forEach((o, i) => o.setAttribute("aria-selected", String(i === selectedIdx)));
+      wheel.setAttribute("aria-activedescendant", options[selectedIdx].id);
+      if (scroll) {
+        wheel.scrollTo({ top: selectedIdx * ITEM_H, behavior: reduce ? "auto" : "smooth" });
+      }
+      updateWheelVisuals();
+      renderTimer();
+    };
+
+    if (wheel && options.length) {
+      let wheelRaf = null;
+      let settleTimer = null;
+      let drag = null;
+      let moved = false;
+
+      // Initialize wheel position
+      wheel.scrollTop = selectedIdx * ITEM_H;
+      commitIndex(selectedIdx, false);
+
+      wheel.addEventListener("scroll", () => {
+        if (!wheelRaf) {
+          wheelRaf = requestAnimationFrame(() => {
+            wheelRaf = null;
+            updateWheelVisuals();
+          });
+        }
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          const settled = Math.round(wheel.scrollTop / ITEM_H);
+          if (settled !== selectedIdx) commitIndex(settled, false);
+        }, 90);
+      });
+
+      wheel.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch" || e.button !== 0) return;
+        drag = { id: e.pointerId, y0: e.clientY, top0: wheel.scrollTop };
+        moved = false;
+      });
+      wheel.addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dy = e.clientY - drag.y0;
+        if (!moved && Math.abs(dy) > 4) {
+          moved = true;
+          wheel.classList.add("is-dragging");
+          try { wheel.setPointerCapture(e.pointerId); } catch {}
+        }
+        if (moved) wheel.scrollTop = drag.top0 - dy;
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        drag = null;
+        wheel.classList.remove("is-dragging");
+        if (moved) commitIndex(Math.round(wheel.scrollTop / ITEM_H), true);
+      };
+      wheel.addEventListener("pointerup", endDrag);
+      wheel.addEventListener("pointercancel", endDrag);
+
+      wheel.addEventListener(
+        "wheel",
+        (e) => {
+          if (Math.abs(e.deltaY) >= 40 || e.deltaMode === 1) {
+            e.preventDefault();
+            commitIndex(selectedIdx + Math.sign(e.deltaY), true);
+          }
+        },
+        { passive: false }
+      );
+
+      wheel.addEventListener("click", (e) => {
+        if (moved) { moved = false; return; }
+        const opt = e.target.closest("[role='option']");
+        if (opt) commitIndex(options.indexOf(opt), true);
+      });
+
+      wheel.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") { e.preventDefault(); commitIndex(selectedIdx + 1, true); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); commitIndex(selectedIdx - 1, true); }
+        else if (e.key === "Home") { e.preventDefault(); commitIndex(0, true); }
+        else if (e.key === "End") { e.preventDefault(); commitIndex(options.length - 1, true); }
+      });
+    }
 
     const playChime = () => {
       try {
@@ -85,52 +203,56 @@
       } catch {}
     };
 
+    const applySoundChoice = (val, autoplay) => {
+      if (!val) return;
+      if (val.startsWith("place:")) {
+        const pid = val.slice(6);
+        const placeObj = H.catalog.places.find((p) => p.id === pid);
+        if (placeObj) {
+          if (autoplay && H.state.focusActive) H.play(pid);
+          else H.setVirtualPlace(placeObj.id, placeObj.name, placeObj.layers, placeObj.id);
+        }
+      } else if (val.startsWith("sound:")) {
+        const sid = val.slice(6);
+        const meta = H.getSoundMeta(sid);
+        if (autoplay && H.state.focusActive) H.play(null, [[sid, 0.65]]);
+        else H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[sid, 0.65]], H.state.place.artId || "empty-office-rain-outside");
+      }
+    };
+
+    if (placeSelect) {
+      placeSelect.addEventListener("change", () => applySoundChoice(placeSelect.value, H.state.focusActive));
+    }
+
     if (startBtn) {
       startBtn.addEventListener("click", () => {
-        if (H.state.capped) return;
-        if (running) {
-          running = false;
-          clearInterval(iv);
-          H.pause();
+        const s = H.state;
+        if (s.focusActive && s.focusEndAt > Date.now()) {
+          H.toggle();
         } else {
-          running = true;
-          if (!H.state.playing) H.play();
-          window.HushTrack?.("tool_used", { tool: "focus_timer_demo" });
-          iv = setInterval(() => {
-            remainingSec = Math.max(0, Math.round(DEMO_SEC - H.state.used));
-            if (remainingSec <= 0 || H.state.capped) {
-              running = false;
-              clearInterval(iv);
-              playChime();
-            }
-            renderTimer();
-          }, 500);
+          sessionCompleted = false;
+          if (placeSelect) applySoundChoice(placeSelect.value, false);
+          H.startFocusSession(selectedMin);
+          window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: selectedMin });
         }
         renderTimer();
       });
     }
 
-    if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        running = false;
-        clearInterval(iv);
-        H.pause();
-        remainingSec = Math.max(0, Math.round(DEMO_SEC - H.state.used));
+    if (endBtn) {
+      endBtn.addEventListener("click", () => {
+        H.endFocusSession();
         renderTimer();
       });
     }
 
-    document.addEventListener("hush:capped", () => {
-      running = false;
-      clearInterval(iv);
-      remainingSec = 0;
+    document.addEventListener("hush:tick", renderTimer);
+    document.addEventListener("hush:change", renderTimer);
+    document.addEventListener("hush:focus-end", () => {
+      sessionCompleted = true;
+      playChime();
       renderTimer();
     });
-
-    const placeSelect = q("[data-focus-place]");
-    if (placeSelect) {
-      placeSelect.addEventListener("change", () => H.play(placeSelect.value));
-    }
 
     renderTimer();
   }
@@ -174,7 +296,7 @@
       try {
         const img = new Image();
         img.crossOrigin = "anonymous";
-        img.src = `/assets/places/${s.place.id}.webp`;
+        img.src = `/assets/places/${s.place.artId || s.place.id}.webp`;
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
         c.globalAlpha = 0.45;
         c.drawImage(img, 0, 0, 1080, 1080);

@@ -36,20 +36,31 @@ a {
   text-decoration: none;
 }
 
-button {
+button,
+select {
   font: inherit;
   color: inherit;
 }
 
 h1,
-h2,
-h3,
-h4 {
+h2 {
   font-family: var(--font-display);
   font-weight: 400;
   font-style: normal;
-  line-height: 1.06;
-  letter-spacing: -0.035em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+h3,
+h4 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   margin: 0;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -74,6 +85,10 @@ p {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* Faint fixed wash of the current place behind the whole page */

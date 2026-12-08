@@ -55,8 +55,13 @@ function buildPlacePages() {
         const s = SOUNDS[soundId];
         return `<a class="card" href="/sounds/${soundId}/">
           <div class="card__body">
-            <span class="eyebrow">${Math.round(vol * 100)}% default level</span>
-            <h3>${escapeHtml(s.name)}</h3>
+            <div class="card__row">
+              <img class="card__thumb" src="/assets/sounds/${soundId}.webp" alt="" width="40" height="40">
+              <div>
+                <span class="eyebrow">${Math.round(vol * 100)}% default level</span>
+                <h3>${escapeHtml(s.name)}</h3>
+              </div>
+            </div>
             <p>${escapeHtml(s.short)}</p>
           </div>
         </a>`;
@@ -210,6 +215,7 @@ function buildSoundPages() {
 
     const content = `<main>
       <section class="hero hero--compact" aria-labelledby="sound-h">
+        <div class="hero__art" style="background-image:url(/assets/places/${defaultPlace}.webp)"></div>
         <div class="hero__inner">
           <div>
             ${renderBreadcrumbs([

@@ -1,4 +1,4 @@
-import { PLACES } from "../data/catalog.mjs";
+import { PLACES, SOUNDS } from "../data/catalog.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import {
@@ -12,6 +12,7 @@ import {
 function buildNoiseGeneratorPage() {
   const content = `<main data-noise-lab>
     <section class="hero hero--compact" aria-labelledby="nl-h">
+      <div class="hero__art" style="background-image:url(/assets/places/below-the-falls.webp)"></div>
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
@@ -52,7 +53,7 @@ function buildNoiseGeneratorPage() {
           </div>
           <div class="layer" style="grid-template-columns:1fr;margin-top:1rem">
             <div class="layer__top"><b>Warmth (Low-pass filter)</b><span data-tone-val>Open</span></div>
-            <input type="range" min="350" max="18000" value="18000" step="50" style="--v:100%" data-tone-slider aria-label="Tone warmth filter" oninput="this.style.setProperty('--v', ((this.value - 350) / 17650 * 100) + '%')">
+            <input type="range" min="350" max="18000" value="18000" step="50" style="--v:100%" data-tone-slider aria-label="Tone warmth filter">
           </div>
         </div>
       </div>
@@ -90,29 +91,46 @@ function buildNoiseGeneratorPage() {
 }
 
 function buildFocusTimerPage() {
-  const options = PLACES.map(
-    (p) => `<option value="${p.id}"${p.id === "empty-office-rain-outside" ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.intent)})</option>`
+  const placeOpts = PLACES.map(
+    (p) => `<option value="place:${p.id}"${p.id === "empty-office-rain-outside" ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.intent)})</option>`
   ).join("");
+  const soundOpts = Object.entries(SOUNDS)
+    .map(([id, s]) => `<option value="sound:${id}">${escapeHtml(s.name)}</option>`)
+    .join("");
+  const wheelOpts = [5, 10, 15, 20, 25, 30]
+    .map(
+      (m) =>
+        `<div class="wheel-option" role="option" id="dur-opt-${m}" data-value="${m}" aria-selected="${m === 25 ? "true" : "false"}">${m} min</div>`
+    )
+    .join("");
 
   const content = `<main data-focus-timer>
     <section class="hero hero--compact" aria-labelledby="ft-h">
+      <div class="hero__art" style="background-image:url(/assets/places/empty-office-rain-outside.webp)"></div>
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Focus Timer" }])}
-          <h1 id="ft-h">Focus Timer Demo</h1>
-          <p class="hero__lede">Try an interactive 5-minute focus session paired with a Hushfield room preview. Download Hushfield on iOS and Android for full work sessions with your screen off.</p>
+          <h1 id="ft-h">Focus Timer</h1>
+          <p class="hero__lede">Run focused 5 to 30 minute work blocks paired with any Hushfield Place or sound. Audio stops gently when your session ends—start another anytime, or get Hushfield on iOS and Android for screen-off sessions.</p>
           <div class="hero__ctas">${renderStoreButtons("focus_timer_hero")}</div>
         </div>
         <div class="ui sheet" style="text-align:center">
-          <p class="eyebrow" data-timer-mode>5-minute demonstration</p>
-          <div class="timer-display" data-timer-display style="margin:.5rem 0">05:00</div>
-          <p class="ui__sub" data-timer-sub>Audio pauses gently when the 5-minute demo finishes.</p>
+          <p class="eyebrow" data-timer-mode>Select duration</p>
+          <div class="wheel-group" data-wheel-group role="group" aria-label="Focus session duration">
+            <div class="wheel-frame">
+              <div class="wheel-highlight" aria-hidden="true"></div>
+              <div class="wheel-listbox" data-wheel-listbox role="listbox" aria-label="Duration in minutes" tabindex="0" aria-activedescendant="dur-opt-25">
+                ${wheelOpts}
+              </div>
+            </div>
+          </div>
+          <div class="timer-display" data-timer-display hidden style="margin:.75rem 0">25:00</div>
           <div style="display:flex;justify-content:center;gap:.5rem;margin-top:1.25rem">
-            <button class="btn btn--accent" type="button" data-timer-start>Start 5m demo</button>
-            <button class="btn" type="button" data-timer-reset>Reset</button>
+            <button class="btn btn--accent" type="button" data-timer-start>Start 25m session</button>
+            <button class="btn" type="button" data-timer-end hidden>End session</button>
           </div>
           <div data-focus-demo-done hidden style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--color-rule)">
-            <p class="ui__sub" style="color:var(--color-ink);margin-bottom:.75rem">5-minute Focus Demo complete. Continue full sessions screen-off in Hushfield.</p>
+            <p class="ui__sub" style="color:var(--color-ink);margin-bottom:.75rem">Focus session complete. Start another block above, or take Hushfield offline on your phone.</p>
             ${renderStoreButtons("focus_timer_demo_end")}
           </div>
         </div>
@@ -122,11 +140,17 @@ function buildFocusTimerPage() {
     <section class="section" aria-labelledby="ft-room-h">
       <div class="section__inner tool-panel">
         <div class="section__head">
-          <h2 id="ft-room-h">Choose a focus room to preview</h2>
+          <h2 id="ft-room-h">Choose a focus room or sound</h2>
         </div>
-        <label style="display:grid;gap:.35rem;max-width:24rem">
-          <span class="ui__label" style="margin:0">Active Place</span>
-          <select data-focus-place style="padding:.65rem .85rem;border-radius:10px;background:var(--color-paper-2);color:var(--color-ink);border:1px solid var(--color-rule)">${options}</select>
+        <label style="display:grid;gap:.35rem;max-width:var(--col)">
+          <span class="ui__label" style="margin:0">Active Place or Sound</span>
+          <span class="select-wrap">
+            <select class="select" data-focus-place>
+              <optgroup label="Places">${placeOpts}</optgroup>
+              <optgroup label="Individual Sounds">${soundOpts}</optgroup>
+            </select>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
         </label>
         ${renderMixerSheet("Empty Office, Rain Outside", 2, true)}
       </div>
@@ -142,13 +166,13 @@ function buildFocusTimerPage() {
   return {
     path: "/focus-timer/",
     html: renderLayout({
-      title: "Interactive Focus Timer Demo · Ambient Rain & Brown Noise",
+      title: "Focus Timer · Ambient Rain & Brown Noise (5–30 min)",
       description:
-        "Try Hushfield's 5-minute interactive focus timer demo paired with ambient Place previews and a 4-layer sound mixer. Get the full app on iOS and Android.",
+        "Run 5 to 30 minute focus sessions with any Hushfield Place or ambient sound. Audio stops gently when your block ends.",
       path: "/focus-timer/",
       hasPlayer: true,
       defaultPlace: "empty-office-rain-outside",
-      bodyAttrs: 'data-preview-limit="300" data-preview-key="hushfield.focus_demo"',
+      bodyAttrs: 'data-focus-session-only="true"',
       extraScripts: ["/scripts/tools.js"],
       content
     })
@@ -216,6 +240,10 @@ function buildEmbedPage() {
   <title>Hushfield Interactive Preview Embed</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/hushfield-serif.woff2" crossorigin>
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/base.css">
   <link rel="stylesheet" href="/styles/components.css">
@@ -233,7 +261,7 @@ function buildEmbedPage() {
           <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
         </button>
         <div style="min-width:0">
-          <b data-mix-place style="display:block;font-family:var(--font-display);font-size:1.2rem;line-height:1.15">Corner Table, Rain Outside</b>
+          <b data-mix-place style="display:block;line-height:1.2">Corner Table, Rain Outside</b>
           <span class="eyebrow" data-embed-status style="text-transform:none;letter-spacing:0;margin-top:.2rem">Tap to preview · Hushfield</span>
         </div>
       </div>

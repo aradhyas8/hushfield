@@ -12,6 +12,23 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const body = document.body;
 
+  // Close Explore dropdown on outside click, Escape, or link click
+  const navMenu = $("details.nav-menu");
+  if (navMenu) {
+    document.addEventListener("click", (e) => {
+      if (navMenu.open && !navMenu.contains(e.target)) navMenu.open = false;
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && navMenu.open) {
+        navMenu.open = false;
+        navMenu.querySelector("summary")?.focus();
+      }
+    });
+    navMenu.addEventListener("click", (e) => {
+      if (e.target.closest("a")) navMenu.open = false;
+    });
+  }
+
   // Hydrate from URL (?p=...&m=...) if present
   if (location.search.includes("p=") || location.search.includes("m=")) {
     H.importFromQuery(location.search);
@@ -125,7 +142,6 @@
 
     const placesEl = track.parentElement;
     const used = () => placesEl.classList.add("is-used");
-    let nudged = false;
     let rafId = null;
 
     function frame(t) {
@@ -153,7 +169,7 @@
           driftV = 0;
         }
       } else if (mode === "drift") {
-        const want = inView && !hold && t > resumeAt && !reduce ? DRIFT : 0;
+        const want = inView && !hold && !H.state.playing && t > resumeAt && !reduce ? DRIFT : 0;
         driftV += (want - driftV) * (1 - Math.exp(-dt / 0.6));
         x += driftV * dt;
       }
@@ -176,16 +192,21 @@
     new IntersectionObserver(
       ([e]) => {
         inView = e.isIntersecting;
-        if (inView && !nudged && !reduce && e.intersectionRatio > 0.6) {
-          nudged = true;
-          placesEl.classList.add("is-seen");
-          springTo(x + 140);
-          pauseFor(1200);
-        }
         ensureCarouselLoop();
       },
-      { threshold: [0, 0.6] }
+      { threshold: [0, 0.25] }
     ).observe(placesEl);
+
+    $("[data-places-prev]")?.addEventListener("click", () => {
+      used();
+      springTo(nearest(x - step));
+      pauseFor(4000);
+    });
+    $("[data-places-next]")?.addEventListener("click", () => {
+      used();
+      springTo(nearest(x + step));
+      pauseFor(4000);
+    });
 
     document.addEventListener("visibilitychange", ensureCarouselLoop);
 
@@ -337,6 +358,8 @@
       if (e.target.matches("input[type=range]")) {
         H.setVolume(e.target.dataset.id, e.target.value / 100);
         paint(e.target);
+        const pctEl = e.target.closest(".layer")?.querySelector("[data-pct]");
+        if (pctEl) pctEl.textContent = `${e.target.value}%`;
       }
     });
     layersEl.addEventListener("change", (e) => {
@@ -399,16 +422,21 @@
     mixKey = key;
     const fresh = (id) => (prevIds.length && !prevIds.includes(id) ? " is-new" : "");
 
+    const SYNTH_SVG = `<span class="layer__synth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12h2m3-5v10m3-13v16m3-11v6m3-4v2m2-1h1"/></svg></span>`;
+
     layersEl.innerHTML = s.mix
       .map((l) => {
-        const iconSrc = l.id.startsWith("synth:")
-          ? `${BASE}brand/hushfield-symbol.svg`
-          : `${BASE}sounds/${l.id}.webp`;
+        const pct = Math.round(l.vol * 100);
+        const thumb = l.id.startsWith("synth:")
+          ? SYNTH_SVG
+          : `<img src="${BASE}sounds/${l.id}.webp" alt="" width="44" height="44">`;
         return `
       <li class="layer${samePlace ? fresh(l.id) : " is-new"}">
-        <img src="${iconSrc}" alt="" width="44" height="44">
-        <label class="layer__body"><span class="layer__name">${sname(l.id)}</span>
-          <input type="range" min="0" max="100" value="${Math.round(l.vol * 100)}" data-id="${l.id}" aria-label="${sname(l.id)} volume"></label>
+        ${thumb}
+        <label class="layer__body">
+          <span class="layer__top"><span class="layer__name">${sname(l.id)}</span><span data-pct>${pct}%</span></span>
+          <input type="range" min="0" max="100" value="${pct}" data-id="${l.id}" aria-label="${sname(l.id)} volume">
+        </label>
         <button class="icon-btn" type="button" data-remove="${l.id}" aria-label="Remove ${sname(l.id)}" ${s.mix.length <= 1 ? "disabled" : ""}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </li>`;
@@ -425,7 +453,7 @@
         .slice(0, 8)
         .map(
           (id) =>
-            `<button class="chip" type="button" data-addid="${id}" ${full ? "disabled" : ""}><img src="${BASE}sounds/${id}.webp" alt="" width="22" height="22">${sname(id)}</button>`
+            `<button class="chip" type="button" data-addid="${id}" ${full ? "disabled" : ""}><img src="${BASE}sounds/${id}.webp" alt="" width="22" height="22"><span>+ ${sname(id)}</span></button>`
         )
         .join("");
     }
@@ -512,8 +540,8 @@
         : s.loading
           ? `<b>${s.place.name}</b>Opening the room…`
           : s.playing
-            ? `<b>${s.place.name}</b>${fmtLeft(left)} left in preview`
-            : `<b>${s.place.name}</b>${s.used > 0 ? `Paused · ${fmtLeft(left)} left` : "Tap to preview"}`;
+            ? `<b>${s.place.name}</b>${s.focusOnly ? "Focus session active" : `${fmtLeft(left)} left in preview`}`
+            : `<b>${s.place.name}</b>${s.used > 0 && !s.focusOnly ? `Paused · ${fmtLeft(left)} left` : "Tap to preview"}`;
     }
 
     $$("[data-toggle-play]").forEach((b) => {
@@ -535,7 +563,11 @@
     if (miniName) miniName.textContent = s.place.name;
     const miniSub = $("[data-mini-sub]");
     if (miniSub) {
-      miniSub.textContent = s.playing ? `${fmtLeft(left)} left in preview` : s.mix.map((l) => sname(l.id)).join(" · ");
+      miniSub.textContent = s.playing
+        ? s.focusOnly
+          ? "Focus session active"
+          : `${fmtLeft(left)} left in preview`
+        : s.mix.map((l) => sname(l.id)).join(" · ");
     }
     const miniArt = $("[data-mini-art]");
     if (miniArt && artId !== "custom") miniArt.src = art(artId, true);

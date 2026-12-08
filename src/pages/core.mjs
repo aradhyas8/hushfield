@@ -73,7 +73,11 @@ export function buildHomePage() {
       <p>Each place is a few real recordings layered into a room. Tap one to step inside.</p>
     </section>
     <div class="places" role="region" aria-label="Places"><ul data-places></ul>
-      <p class="places__hint" aria-hidden="true"><span class="places__hint-arrow">←&nbsp;→</span><span class="hint-fine">Drag to browse, click a place to step inside</span><span class="hint-touch">Swipe to browse, tap a place to step inside</span></p>
+      <div class="places__controls">
+        <button class="icon-btn" type="button" data-places-prev aria-label="Previous place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <p class="places__hint" aria-hidden="true"><span class="hint-fine">Drag or browse places</span><span class="hint-touch">Swipe or tap a place</span></p>
+        <button class="icon-btn" type="button" data-places-next aria-label="Next place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
     </div>
 
     <section class="note" aria-labelledby="tune-h">

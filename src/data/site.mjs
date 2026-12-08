@@ -30,7 +30,7 @@ export const SITE = Object.freeze({
     {
       src: "/assets/screenshots/adjust-place.jpeg",
       alt: "Adjust up to four sound layers and save on-device in Hushfield",
-      caption: "Quick Changes & save on-device"
+      caption: "Quick Changes & saved mixes"
     },
     {
       src: "/assets/screenshots/corner-table-detail.jpeg",

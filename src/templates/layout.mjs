@@ -104,7 +104,7 @@ export function renderLayout({
     <a class="logo" href="/"><img src="/assets/brand/hushfield-symbol.svg" alt="" width="34" height="34">hushfield</a>
     <div class="head-actions">
       <details class="nav-menu">
-        <summary class="head-link">Explore <span aria-hidden="true">▾</span></summary>
+        <summary class="head-link">Explore <svg class="nav-menu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <nav class="nav-panel" aria-label="Explore Hushfield">
           <div class="nav-group">
             <span>Rooms &amp; Sounds</span>
@@ -115,14 +115,13 @@ export function renderLayout({
             <a href="/for/noise-masking/">Noise Masking</a>
           </div>
           <div class="nav-group">
-            <span>Interactive Demos</span>
+            <span>Demonstrations</span>
             <a href="/noise-generator/">Noise Lab</a>
             <a href="/focus-timer/">Focus Timer</a>
             <a href="/mix/">Custom Room</a>
-            <span style="margin-top:.65rem">Compare</span>
+            <span>Compare</span>
             <a href="/compare/calm-alternative/">vs Calm</a>
             <a href="/compare/noisli-alternative/">vs Noisli</a>
-            <a href="/compare/portal-alternative/">vs Portal</a>
           </div>
         </nav>
       </details>
