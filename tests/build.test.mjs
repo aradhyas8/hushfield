@@ -42,4 +42,18 @@ test("build outputs valid robots.txt, sitemap.xml, 404.html, and core pages", ()
   const home = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
   assert.ok(home.includes('data-placement="hero"'), "Home must have above-the-fold store CTAs");
   assert.ok(home.includes("/assets/screenshots/corner-table-player.jpeg"), "Home must include app screenshots");
+
+  // PR 2: 12 places + /places/ + 19 sounds + /sounds/ + 5 use-cases + 3 comparisons
+  for (const p of PLACES) {
+    assert.ok(fs.existsSync(path.join(DIST, "places", p.id, "index.html")), `Missing /places/${p.id}/`);
+  }
+  for (const s of Object.keys(SOUNDS)) {
+    assert.ok(fs.existsSync(path.join(DIST, "sounds", s, "index.html")), `Missing /sounds/${s}/`);
+  }
+  for (const uc of ["sleep", "focus", "relax", "noise-masking", "concentration"]) {
+    assert.ok(fs.existsSync(path.join(DIST, "for", uc, "index.html")), `Missing /for/${uc}/`);
+  }
+  for (const comp of ["calm-alternative", "noisli-alternative", "portal-alternative"]) {
+    assert.ok(fs.existsSync(path.join(DIST, "compare", comp, "index.html")), `Missing /compare/${comp}/`);
+  }
 });
