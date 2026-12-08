@@ -12,23 +12,6 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const body = document.body;
 
-  // Close Explore dropdown on outside click, Escape, or link click
-  const navMenu = $("details.nav-menu");
-  if (navMenu) {
-    document.addEventListener("click", (e) => {
-      if (navMenu.open && !navMenu.contains(e.target)) navMenu.open = false;
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && navMenu.open) {
-        navMenu.open = false;
-        navMenu.querySelector("summary")?.focus();
-      }
-    });
-    navMenu.addEventListener("click", (e) => {
-      if (e.target.closest("a")) navMenu.open = false;
-    });
-  }
-
   // Hydrate from URL (?p=...&m=...) if present
   if (location.search.includes("p=") || location.search.includes("m=")) {
     H.importFromQuery(location.search);

@@ -173,9 +173,16 @@ function buildPlacePages() {
       ...(placeIntents.includes("mask") ? [{ href: "/noise-generator/", label: "Noise Lab" }] : [])
     ];
 
-    const related = PLACES.filter(
+    const primaryRelated = PLACES.filter(
       (other) => other.id !== p.id && (other.intent === p.intent || other.also.includes(p.intent))
-    )
+    );
+    const secondaryRelated = PLACES.filter(
+      (other) =>
+        other.id !== p.id &&
+        !primaryRelated.includes(other) &&
+        p.also.some((a) => other.intent === a || other.also.includes(a))
+    );
+    const related = [...primaryRelated, ...secondaryRelated]
       .slice(0, 3)
       .map((other) => renderPlaceCard(other))
       .join("");
@@ -183,7 +190,7 @@ function buildPlacePages() {
     const jsonLd = graphSchema(
       {
         "@type": "AudioObject",
-        name: `${p.name} — Hushfield`,
+        name: `${p.name} · Hushfield`,
         description: p.desc,
         url: `${SITE.domain}/places/${p.id}/`,
         thumbnailUrl: `${SITE.domain}/assets/places/${p.id}.webp`,
@@ -250,7 +257,7 @@ function buildPlacePages() {
       ${renderGetBand({
         mode: p.intent === "focus" ? "focus" : "sleep",
         heading: p.intent === "focus" ? `Work inside ${p.name}.` : `Take ${p.name} to bed.`,
-        lede: `Keep ${p.name} playing ad-free with your phone screen off, download it for offline travel, or set a 15m–2h fade-out timer in Hushfield.`,
+        lede: `Keep ${p.name} playing ad-free with your phone screen off, download it for offline travel, or set a 15m to 2h fade-out timer in Hushfield.`,
         placement: `place_bottom_${p.id}`
       })}
     </main>`;
@@ -334,7 +341,7 @@ function buildSoundsIndex() {
   </main>${renderGetBand({ placement: "sounds_index" })}`;
 
   const description =
-    "Preview 19 loop-trimmed ambient sound layers—rain, brown noise, firelight, and ocean surf—in your browser, or mix them screen-off in the Hushfield app.";
+    "Preview 19 loop-trimmed ambient sound layers (rain, brown noise, firelight, and ocean surf) in your browser, or mix them screen-off in the Hushfield app.";
   const jsonLd = graphSchema(
     {
       "@type": "CollectionPage",
@@ -470,7 +477,7 @@ function buildSoundPages() {
 
       ${renderGetBand({
         heading: `Keep ${s.name} playing, screen off.`,
-        lede: `Preview ${s.name} ad-free in your browser, or download it for offline playback, 4-layer saving, and a 15m–2h fade-out timer in Hushfield.`,
+        lede: `Preview ${s.name} ad-free in your browser, or download it for offline playback, 4-layer saving, and a 15m to 2h fade-out timer in Hushfield.`,
         placement: `sound_bottom_${id}`
       })}
     </main>`;
@@ -478,7 +485,7 @@ function buildSoundPages() {
     const jsonLd = graphSchema(
       {
         "@type": "AudioObject",
-        name: `${s.name} — Hushfield`,
+        name: `${s.name} · Hushfield`,
         description: `${s.short}. ${s.character}`,
         url: `${SITE.domain}/sounds/${id}/`,
         thumbnailUrl: `${SITE.domain}/assets/sounds/${id}.webp`,
@@ -582,7 +589,7 @@ function buildUseCasePages() {
             [
               { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer", btn: true },
               ...(uc.slug === "focus" || uc.slug === "concentration"
-                ? [{ href: "/focus-timer/", label: "Open 5–30m Focus Timer", btn: true }]
+                ? [{ href: "/focus-timer/", label: "Open 5 to 30m Focus Timer", btn: true }]
                 : [{ href: "/noise-generator/", label: "Open Noise Lab", btn: true }]),
               { href: "/places/", label: "Browse all Places" },
               { href: "/sounds/", label: "Browse all Sounds" }

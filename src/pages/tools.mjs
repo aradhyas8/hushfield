@@ -20,7 +20,7 @@ function buildNoiseGeneratorPage() {
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
           <p class="eyebrow">Noise Lab</p>
           <h1 id="nl-h">Brown, Pink &amp; White Noise Generator</h1>
-          <p class="hero__lede">An interactive 2:30 ad-free browser preview of brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below—and play screen-off on iOS and Android.</p>
+          <p class="hero__lede">An interactive 2:30 ad-free browser preview of brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below, and play screen-off on iOS and Android.</p>
           <div class="hero__ctas">${renderStoreButtons("noise_lab")}</div>
         </div>
         ${renderPlayDial("Synthesized Brown Noise", "Preview Brown Noise")}
@@ -39,7 +39,7 @@ function buildNoiseGeneratorPage() {
           </button>
           <button class="noise-card" type="button" data-noise-color="synth:pink">
             <b>Pink Noise</b>
-            <p style="font-size:var(--text-sm);color:var(--color-ink-2);margin-top:.35rem">Balanced natural spectrum—warmer than white noise, lighter than brown.</p>
+            <p style="font-size:var(--text-sm);color:var(--color-ink-2);margin-top:.35rem">Balanced natural spectrum, warmer than white noise, lighter than brown.</p>
           </button>
           <button class="noise-card" type="button" data-noise-color="synth:white">
             <b>White Noise</b>
@@ -51,7 +51,7 @@ function buildNoiseGeneratorPage() {
           <div class="mixer__head">
             <div>
               <p class="ui__title">Tone &amp; Preview</p>
-              <p class="ui__sub">2:30 interactive browser preview · <a href="#get" style="color:var(--color-link)">15m–2h sleep timer in app →</a></p>
+              <p class="ui__sub">2:30 interactive browser preview · <a href="#get" style="color:var(--color-link)">15m to 2h sleep timer in app →</a></p>
             </div>
             <div class="mixer__actions" style="align-items:center">
               <span class="eyebrow" data-lab-status style="margin:0;letter-spacing:.04em">Ready · 2:30 preview</span>
@@ -65,14 +65,12 @@ function buildNoiseGeneratorPage() {
         </div>
         ${renderLinkRow(
           [
-            { href: "/focus-timer/", label: "Focus Timer" },
-            { href: "/noise-generator/", label: "Noise Lab" },
-            { href: "/places/", label: "Browse Places" },
-            { href: "/sounds/", label: "Browse Sounds" },
             { href: "/for/sleep/", label: "For Sleep" },
-            { href: "/for/focus/", label: "For Focus" }
+            { href: "/for/focus/", label: "For Focus" },
+            { href: "/for/noise-masking/", label: "For Noise Masking" },
+            { href: "/for/concentration/", label: "For Studying" }
           ],
-          "Explore more rooms and tools"
+          "Explore by mood"
         )}
       </div>
     </section>
@@ -81,7 +79,7 @@ function buildNoiseGeneratorPage() {
       <div class="section__inner tool-panel">
         <div class="section__head">
           <h2 id="nl-mix-h">Preview real recordings on top</h2>
-          <p>Blend up to three Hushfield stems—like Rain on the Window or Soft Wind—in this interactive demo, then save mixes on-device in the mobile app.</p>
+          <p>Blend up to three Hushfield stems, like Rain on the Window or Soft Wind, in this interactive demo, then save mixes on-device in the mobile app.</p>
         </div>
         ${renderMixerSheet("Noise Lab", 1, true).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
         ${renderLinkRow(
@@ -89,9 +87,7 @@ function buildNoiseGeneratorPage() {
             { href: "/focus-timer/", label: "Focus Timer" },
             { href: "/mix/", label: "Custom Sound Mixer" },
             { href: "/places/", label: "Browse Places" },
-            { href: "/sounds/", label: "Browse Sounds" },
-            { href: "/for/noise-masking/", label: "For Noise Masking" },
-            { href: "/for/sleep/", label: "For Sleep" }
+            { href: "/sounds/", label: "Browse Sounds" }
           ],
           "Explore more rooms and tools"
         )}
@@ -264,7 +260,7 @@ function buildFocusTimerPage() {
           <a class="ft-room-jump" href="#ft-sound-panel">
             <img data-ft-room-thumb src="/assets/places/${DEFAULT_PLACE}-sm.webp" alt="" width="28" height="28">
             <span class="ft-room-jump__text"><strong data-ft-room>${escapeHtml(defaultPlaceObj.name)}</strong></span>
-            <span class="ft-room-jump__action">Room &amp; Mix ↓</span>
+            <span class="ft-room-jump__action">Room &amp; Mix <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="m6 9 6 6 6-6"/></svg></span>
           </a>
 
           <div class="ft-done" data-focus-demo-done hidden>
@@ -332,7 +328,7 @@ function buildFocusTimerPage() {
       <div class="ft-get__card">
         <div class="ft-get__copy">
           <h2 id="get-h">Keep your focus room running screen-off.</h2>
-          <p>Browser sessions run 5–30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
+          <p>Browser sessions run 5 to 30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
           ${renderLinkRow(
             [
               { href: "/noise-generator/", label: "Noise Lab" },
@@ -351,9 +347,9 @@ function buildFocusTimerPage() {
     </section>
   </main>`;
 
-  const title = "Ambient Focus Timer (5–30 min) · Rain & Noise";
+  const title = "Ambient Focus Timer (5 to 30 min) · Rain & Noise";
   const description =
-    "Free 5 to 30 minute ambient focus timer with rain, café murmur, and brown noise. No account or ads—audio fades gently when your study block ends.";
+    "Free 5 to 30 minute ambient focus timer with rain, café murmur, and brown noise. No account or ads. Audio fades gently when your study block ends.";
   const jsonLd = graphSchema(
     {
       "@type": "WebApplication",
@@ -461,7 +457,7 @@ function buildMixPage() {
 
   const title = "Custom Ambient Sound Mixer (4 Layers)";
   const description =
-    "Mix up to 4 ambient sound layers—rain, fire, wind, and brown noise—in a 2:30 ad-free browser preview. Save custom mixes on-device in Hushfield.";
+    "Mix up to 4 ambient sound layers (rain, fire, wind, and brown noise) in a 2:30 ad-free browser preview. Save custom mixes on-device in Hushfield.";
   const jsonLd = graphSchema(
     {
       "@type": "WebApplication",

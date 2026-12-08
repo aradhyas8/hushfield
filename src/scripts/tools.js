@@ -75,6 +75,10 @@
         }
       };
       toneSlider.addEventListener("input", updateTone);
+      toneSlider.addEventListener("change", () => {
+        const val = Math.max(0, Math.min(100, Number(toneSlider.value)));
+        window.HushTrack?.("tool_used", { tool: "noise_lab_tone", warmth: val });
+      });
       updateTone();
 
       q("[data-reset]")?.addEventListener("click", () => {
@@ -410,7 +414,7 @@
       } catch {}
     };
 
-    const applySoundChoice = (val, autoplay) => {
+    const applySoundChoice = (val, autoplay, userTriggered = false) => {
       if (!val) return;
       if (val.startsWith("place:")) {
         const pid = val.slice(6);
@@ -427,19 +431,22 @@
         H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[sid, 0.65]], artId);
         if (autoplay) H.play(null, [[sid, 0.65]]);
       }
+      if (userTriggered) {
+        window.HushTrack?.("focus_room_changed", { target: val });
+      }
     };
 
     if (placeSelect) {
       placeSelect.addEventListener("change", () => {
         const livePlay = H.state.focusActive && !H.state.focusPaused;
-        applySoundChoice(placeSelect.value, livePlay);
+        applySoundChoice(placeSelect.value, livePlay, true);
       });
     }
 
     quickPlaceBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const livePlay = H.state.focusActive && !H.state.focusPaused;
-        applySoundChoice(`place:${btn.dataset.quickPlace}`, livePlay);
+        applySoundChoice(`place:${btn.dataset.quickPlace}`, livePlay, true);
       });
     });
 
@@ -472,9 +479,13 @@
     }
 
     const setFocusMode = (on) => {
+      const was = document.body.classList.contains("is-focus-mode");
       document.body.classList.toggle("is-focus-mode", on);
       if (focusToggleBtn) focusToggleBtn.setAttribute("aria-pressed", String(on));
       if (focusModeLabel) focusModeLabel.textContent = on ? "Exit focus" : "Focus view";
+      if (was !== Boolean(on)) {
+        window.HushTrack?.("focus_view_toggled", { active: Boolean(on) });
+      }
     };
 
     if (focusToggleBtn) {
@@ -568,7 +579,10 @@
   const mixPreset = q("[data-mix-preset]");
   if (mixPreset) {
     mixPreset.addEventListener("change", () => {
-      if (mixPreset.value) H.play(mixPreset.value);
+      if (mixPreset.value) {
+        H.play(mixPreset.value);
+        window.HushTrack?.("tool_used", { tool: "custom_mix_preset", place_id: mixPreset.value });
+      }
     });
     const syncPreset = () => {
       const pid = H.state.place.id;

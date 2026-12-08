@@ -62,6 +62,7 @@
     focusRemainingMs: 0,
     focusEndAt: 0,
     focusDurationMin: 25,
+    focusElapsedSec: 0,
     toneHz: 18000
   };
 
@@ -304,6 +305,7 @@
           return;
         }
         const leftSec = (state.focusEndAt - nowMs) / 1000;
+        state.focusElapsedSec = Math.max(0, state.focusDurationMin * 60 - leftSec);
         if (leftSec <= 4 && !state.fading && state.playing) {
           state.fading = true;
           master.gain.cancelScheduledValues(ctx.currentTime);

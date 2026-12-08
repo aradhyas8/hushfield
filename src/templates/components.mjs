@@ -92,7 +92,7 @@ export function renderGetBand({
   const finalLede =
     lede ||
     (isFocus
-      ? "Browser previews pause at the time limit. Keep your ambient room running all workday—ad-free, screen off, offline, and saved on-device in Hushfield."
+      ? "Browser previews pause at the time limit. Keep your ambient room running all workday, ad-free, screen off, offline, and saved on-device in Hushfield."
       : isMix
         ? "This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield."
         : "Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.");

@@ -70,7 +70,7 @@ export const USE_CASES = Object.freeze([
     cardSummary: "Hearth firelight, woodland streams, and coastal surf.",
     h1: "Relaxing soundscapes to unwind quietly.",
     metaDesc:
-      "Preview relaxing nature and fireside soundscapes—hearth fire, woodland streams, and coastal surf. Ad-free 2:30 web preview and offline mobile playback.",
+      "Preview relaxing nature and fireside soundscapes: hearth fire, woodland streams, and coastal surf. Ad-free 2:30 web preview and offline mobile playback.",
     defaultPlace: "fireside-rain-on-the-glass",
     intents: ["relax"],
     mode: "sleep",
@@ -124,7 +124,7 @@ export const USE_CASES = Object.freeze([
     cardSummary: "Rain, café ambience, and soft brown noise for study sessions.",
     h1: "Background noise for studying that holds focus.",
     metaDesc:
-      "Preview ad-free background noise for studying—rain, café ambience, and soft brown noise—plus a 5 to 30 minute focus timer. No account required.",
+      "Preview ad-free background noise for studying (rain, café ambience, and soft brown noise) plus a 5 to 30 minute focus timer. No account required.",
     defaultPlace: "corner-table-rain-outside",
     intents: ["focus"],
     mode: "focus",
@@ -172,7 +172,7 @@ export const COMPARISONS = Object.freeze([
     cardSummary: "Illustrated ambient Places and an all-night mobile fade timer.",
     h1: "A calmer Noisli alternative for mobile and web.",
     metaDesc:
-      "Compare Hushfield vs Noisli. Step into illustrated ambient Places, blend 4 sound layers, and use a 15m–2h mobile fade-out timer with screen-off playback.",
+      "Compare Hushfield vs Noisli. Step into illustrated ambient Places, blend 4 sound layers, and use a 15m to 2h mobile fade-out timer with screen-off playback.",
     defaultPlace: "corner-table-rain-outside",
     mode: "focus",
     summary:

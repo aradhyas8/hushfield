@@ -59,9 +59,10 @@ export function buildHomePage() {
       <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
       <div class="hero__inner">
         <div>
-          <h1 id="greet" class="reveal" style="--i:0" data-greet="auto">Ambient soundscapes for sleep, focus, and quiet.</h1>
-          <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
-          <div class="reveal" style="--i:2">
+          <p class="eyebrow reveal" style="--i:0" data-greet="auto">Still awake?</p>
+          <h1 id="greet" class="reveal" style="--i:1">Ambient soundscapes for sleep, focus, and quiet.</h1>
+          <p class="hero__lede reveal" style="--i:2">Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
+          <div class="reveal" style="--i:3">
             ${renderStoreButtons("hero")}
             <p class="hero__hint">2:30 browser preview · No account, no third-party ads. Press play, or <a href="#choose">choose a place</a>.</p>
           </div>
@@ -240,6 +241,7 @@ export function build404Page() {
     title: "Page not found",
     description: "Page not found on Hushfield.",
     path: "/404.html",
+    bodyAttrs: 'data-is-404="true"',
     noindex: true,
     content
   });
