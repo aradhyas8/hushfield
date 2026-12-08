@@ -204,7 +204,7 @@ function buildSoundsIndex() {
       ([id, s]) => `<a class="card" href="/sounds/${id}/" data-category="${escapeHtml(s.category)}">
       <div class="card__body">
         <div class="card__row">
-          <img class="card__thumb" src="/assets/sounds/${id}.webp" alt="" width="40" height="40" loading="lazy">
+          <img class="card__thumb" src="/assets/sounds/${id}.webp" alt="" width="40" height="40">
           <div>
             <span class="eyebrow">${escapeHtml(s.category)}</span>
             <h2>${escapeHtml(s.name)}</h2>
@@ -256,7 +256,7 @@ function buildSoundPages() {
         ([oid, os]) => `<a class="card" href="/sounds/${oid}/">
         <div class="card__body">
           <div class="card__row">
-            <img class="card__thumb" src="/assets/sounds/${oid}.webp" alt="" width="40" height="40" loading="lazy">
+            <img class="card__thumb" src="/assets/sounds/${oid}.webp" alt="" width="40" height="40">
             <div>
               <span class="eyebrow">${escapeHtml(os.category)}</span>
               <h3>${escapeHtml(os.name)}</h3>

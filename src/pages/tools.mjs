@@ -130,14 +130,14 @@ function buildFocusTimerPage() {
               </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.35rem">
-              <button class="chip" type="button" data-dur-step="-1" aria-label="Decrease duration">−</button>
+              <button class="chip" type="button" data-dur-step="-1" aria-label="Decrease duration" style="min-height:36px;padding:0 .65rem">−</button>
               ${[5, 15, 20, 25, 30]
                 .map(
                   (m) =>
-                    `<button class="chip" type="button" data-dur-pill="${m}" aria-pressed="${m === 25 ? "true" : "false"}">${m}m</button>`
+                    `<button class="chip" type="button" data-dur-pill="${m}" aria-pressed="${m === 25 ? "true" : "false"}" style="min-height:36px;padding:0 .65rem">${m}m</button>`
                 )
                 .join("")}
-              <button class="chip" type="button" data-dur-step="1" aria-label="Increase duration">+</button>
+              <button class="chip" type="button" data-dur-step="1" aria-label="Increase duration" style="min-height:36px;padding:0 .65rem">+</button>
             </div>
           </div>
           <div class="timer-display" data-timer-display hidden style="margin:.75rem 0">25:00</div>
@@ -161,7 +161,7 @@ function buildFocusTimerPage() {
         <div class="section__head">
           <h2 id="ft-room-h">Choose a focus room or sound</h2>
         </div>
-        <div class="tool-split" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr)">
+        <div class="tool-split tool-split--rev">
           <div class="ui sheet ui--wide">
             <p class="ui__title">Room or sound</p>
             <p class="ui__sub" style="margin-bottom:1rem">Pair your focus block with any Hushfield Place or individual stem.</p>
@@ -232,25 +232,25 @@ function buildMixPage() {
       <div class="section__inner tool-panel">
         <h2 id="mix-ctrl-h" class="sr">Customize layers</h2>
         <div class="tool-split">
+          ${renderMixerSheet("Corner Table, Rain Outside", 3, false).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
           <div style="display:grid;gap:var(--space-md)">
-            <label style="display:grid;gap:.35rem">
-              <span class="ui__label" style="margin:0">Starter room preset</span>
+            <div class="ui sheet ui--wide">
+              <p class="ui__title">Starter room preset</p>
+              <p class="ui__sub" style="margin-bottom:.75rem">Switch the starting Place before customizing layers.</p>
               <span class="select-wrap">
-                <select class="select" data-mix-preset>
+                <select class="select" data-mix-preset aria-label="Starter room preset">
                   ${presetOpts}
                 </select>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
               </span>
-            </label>
-            ${renderMixerSheet("Corner Table, Rain Outside", 3, false).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
-          </div>
-
-          <div class="ui sheet ui--wide">
-            <p class="ui__title">Embed this preview</p>
-            <p class="ui__sub">Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
-            <textarea data-embed-code aria-label="Embed code" readonly rows="3" style="width:100%;margin-top:.75rem;padding:.75rem;border-radius:10px;background:var(--color-paper);color:var(--color-ink-2);border:1px solid var(--color-rule);font-family:monospace;font-size:.82rem"></textarea>
-            <div style="margin-top:.75rem">
-              <button class="btn" type="button" data-copy-embed>Copy embed code</button>
+            </div>
+            <div class="ui sheet ui--wide">
+              <p class="ui__title">Embed this preview</p>
+              <p class="ui__sub">Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
+              <textarea data-embed-code aria-label="Embed code" readonly rows="3" style="width:100%;margin-top:.75rem;padding:.75rem;border-radius:10px;background:var(--color-paper);color:var(--color-ink-2);border:1px solid var(--color-rule);font-family:monospace;font-size:.82rem"></textarea>
+              <div style="margin-top:.75rem">
+                <button class="btn" type="button" data-copy-embed>Copy embed code</button>
+              </div>
             </div>
           </div>
         </div>
