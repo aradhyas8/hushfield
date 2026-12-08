@@ -1,6 +1,7 @@
 import { PLACES, SOUNDS } from "../data/catalog.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
+import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import {
   renderBreadcrumbs,
   renderGetBand,
@@ -81,16 +82,40 @@ function buildNoiseGeneratorPage() {
     })}
   </main>`;
 
+  const title = "Brown, Pink & White Noise Generator";
+  const description =
+    "Interactive 2:30 brown, pink, and white noise generator with a warmth filter and rain layering. Play ad-free in browser or screen-off in Hushfield.";
+  const jsonLd = graphSchema(
+    {
+      "@type": "WebApplication",
+      name: title,
+      url: `${SITE.domain}/noise-generator/`,
+      description,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript and Web Audio API",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD"
+      }
+    },
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Noise Lab", path: "/noise-generator/" }
+    ])
+  );
+
   return {
     path: "/noise-generator/",
     html: renderLayout({
-      title: "Brown, Pink & White Noise Generator",
-      description:
-        "Interactive 2:30 brown, pink, and white noise generator with a warmth filter and rain layering. Play ad-free in browser or screen-off in Hushfield.",
+      title,
+      description,
       path: "/noise-generator/",
       overlayHeader: true,
       hasPlayer: true,
       extraScripts: ["/scripts/tools.js"],
+      jsonLd,
       content
     })
   };
@@ -292,12 +317,35 @@ function buildFocusTimerPage() {
     </section>
   </main>`;
 
+  const title = "Ambient Focus Timer (5–30 min) · Rain & Noise";
+  const description =
+    "Free 5 to 30 minute ambient focus timer with rain, café murmur, and brown noise. No account or ads—audio fades gently when your study block ends.";
+  const jsonLd = graphSchema(
+    {
+      "@type": "WebApplication",
+      name: "Ambient Focus Timer",
+      url: `${SITE.domain}/focus-timer/`,
+      description,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript and Web Audio API",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD"
+      }
+    },
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Focus Timer", path: "/focus-timer/" }
+    ])
+  );
+
   return {
     path: "/focus-timer/",
     html: renderLayout({
-      title: "Ambient Focus Timer (5–30 min) · Rain & Noise",
-      description:
-        "Free 5 to 30 minute ambient focus timer with rain, café murmur, and brown noise. No account or ads—audio fades gently when your study block ends.",
+      title,
+      description,
       path: "/focus-timer/",
       overlayHeader: true,
       hasPlayer: true,
@@ -305,6 +353,7 @@ function buildFocusTimerPage() {
       bodyAttrs: 'data-focus-session-only="true"',
       extraStyles: ["/styles/focus-timer.css"],
       extraScripts: ["/scripts/tools.js"],
+      jsonLd,
       content
     })
   };
@@ -365,16 +414,40 @@ function buildMixPage() {
     ${renderGetBand({ mode: "mix", placement: "mix_bottom" })}
   </main>`;
 
+  const title = "Custom Ambient Sound Mixer (4 Layers)";
+  const description =
+    "Mix up to 4 ambient sound layers—rain, fire, wind, and brown noise—in a 2:30 ad-free browser preview. Save custom mixes on-device in Hushfield.";
+  const jsonLd = graphSchema(
+    {
+      "@type": "WebApplication",
+      name: "Custom Ambient Sound Mixer",
+      url: `${SITE.domain}/mix/`,
+      description,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript and Web Audio API",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD"
+      }
+    },
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Sound Mixer", path: "/mix/" }
+    ])
+  );
+
   return {
     path: "/mix/",
     html: renderLayout({
-      title: "Custom Ambient Sound Mixer (4 Layers)",
-      description:
-        "Mix up to 4 ambient sound layers—rain, fire, wind, and brown noise—in a 2:30 ad-free browser preview. Save custom mixes on-device in Hushfield.",
+      title,
+      description,
       path: "/mix/",
       overlayHeader: true,
       hasPlayer: true,
       extraScripts: ["/scripts/tools.js"],
+      jsonLd,
       content
     })
   };

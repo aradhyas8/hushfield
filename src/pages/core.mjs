@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SITE } from "../data/site.mjs";
 import { renderLayout } from "../templates/layout.mjs";
+import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import {
   renderAppShowcase,
   renderGetBand,
@@ -18,22 +19,39 @@ function extractMain(relPath) {
 }
 
 export function buildHomePage() {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: SITE.name,
-    url: `${SITE.domain}/`,
-    operatingSystem: "iOS, Android",
-    applicationCategory: "HealthApplication",
-    image: SITE.ogImage,
-    downloadUrl: [SITE.links.appStore, SITE.links.googlePlay],
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD"
+  const orgId = `${SITE.domain}/#organization`;
+  const jsonLd = graphSchema(
+    {
+      "@type": "Organization",
+      "@id": orgId,
+      name: SITE.name,
+      url: `${SITE.domain}/`,
+      logo: `${SITE.domain}/assets/brand/hushfield-icon-1024.png`,
+      email: SITE.email
     },
-    description: SITE.description
-  };
+    {
+      "@type": "WebSite",
+      "@id": `${SITE.domain}/#website`,
+      name: SITE.name,
+      url: `${SITE.domain}/`,
+      publisher: { "@id": orgId }
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: SITE.name,
+      url: `${SITE.domain}/`,
+      operatingSystem: "iOS, Android",
+      applicationCategory: "HealthApplication",
+      image: SITE.ogImage,
+      downloadUrl: [SITE.links.appStore, SITE.links.googlePlay],
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD"
+      },
+      description: SITE.description
+    }
+  );
 
   const content = `<main class="page">
     <section class="hero hero--home" aria-labelledby="greet">
@@ -105,6 +123,7 @@ export function buildLegalPages() {
   const pages = [
     {
       path: "/privacy/",
+      breadcrumb: "Privacy Policy",
       title: "Privacy Policy · On-Device Data",
       description:
         "Read the Hushfield privacy policy. Learn how listening history, saved mixes, and preferences stay on-device with no account and no third-party ads.",
@@ -112,6 +131,7 @@ export function buildLegalPages() {
     },
     {
       path: "/terms/",
+      breadcrumb: "Terms of Use",
       title: "Terms of Use · App & Subscriptions",
       description:
         "Read the Hushfield Terms of Use covering the iOS and Android ambient sound app, optional Pro Access subscriptions, and the hushfield.xyz website.",
@@ -119,6 +139,7 @@ export function buildLegalPages() {
     },
     {
       path: "/support/",
+      breadcrumb: "Help & Support",
       title: "Help & Support · App & Subscriptions",
       description:
         "Get Hushfield help and support, contact our team, or learn how to manage on-device listening data and optional Pro Access subscriptions on iOS and Android.",
@@ -134,12 +155,25 @@ export function buildLegalPages() {
       lede: "Step into an ambient place for sleep, focus, or a quieter moment. Ad-free, screen-off playback with no account needed.",
       placement: "legal"
     })}`;
+    const jsonLd = graphSchema(
+      {
+        "@type": "WebPage",
+        name: p.title,
+        description: p.description,
+        url: `${SITE.domain}${p.path}`
+      },
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: p.breadcrumb, path: p.path }
+      ])
+    );
     return {
       path: p.path,
       html: renderLayout({
         title: p.title,
         description: p.description,
         path: p.path,
+        jsonLd,
         content
       })
     };

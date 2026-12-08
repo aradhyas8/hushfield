@@ -29,7 +29,7 @@ export function renderLayout({
   const fullTitle = title.includes(SITE.name) ? title : `${title} · ${SITE.name}`;
 
   const ldScript = jsonLd
-    ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`
+    ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`
     : "";
 
   const playerScripts = hasPlayer

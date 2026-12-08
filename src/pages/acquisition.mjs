@@ -2,6 +2,7 @@ import { PLACES, SOUNDS, INTENTS } from "../data/catalog.mjs";
 import { USE_CASES, COMPARISONS } from "../data/acquisition.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
+import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import {
   renderBreadcrumbs,
   renderGetBand,
@@ -70,12 +71,28 @@ function buildPlacesIndex() {
     </div>
   </main>${renderGetBand({ placement: "places_index" })}`;
 
+  const description =
+    "Preview 12 ad-free ambient soundscapes and virtual rooms in your browser with no account. Download Hushfield on iOS and Android for screen-off play.";
+  const jsonLd = graphSchema(
+    {
+      "@type": "CollectionPage",
+      name: "Ambient Soundscapes & Virtual Rooms",
+      description,
+      url: `${SITE.domain}/places/`
+    },
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Places", path: "/places/" }
+    ])
+  );
+
   return {
     path: "/places/",
     html: renderLayout({
       title: "Ambient Soundscapes & Virtual Rooms",
-      description: "Preview 12 ad-free ambient soundscapes and virtual rooms in your browser with no account. Download Hushfield on iOS and Android for screen-off play.",
+      description,
       path: "/places/",
+      jsonLd,
       content
     })
   };
@@ -108,13 +125,21 @@ function buildPlacePages() {
       .map((other) => renderPlaceCard(other))
       .join("");
 
-    const jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "AudioObject",
-      name: `${p.name} — Hushfield`,
-      description: p.desc,
-      url: `${SITE.domain}/places/${p.id}/`
-    };
+    const jsonLd = graphSchema(
+      {
+        "@type": "AudioObject",
+        name: `${p.name} — Hushfield`,
+        description: p.desc,
+        url: `${SITE.domain}/places/${p.id}/`,
+        thumbnailUrl: `${SITE.domain}/assets/places/${p.id}.webp`,
+        encodingFormat: "audio/mp4"
+      },
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Places", path: "/places/" },
+        { name: p.name, path: `/places/${p.id}/` }
+      ])
+    );
 
     const content = `<main>
       <section class="hero hero--compact" aria-labelledby="place-h">
@@ -236,13 +261,29 @@ function buildSoundsIndex() {
     </div>
   </main>${renderGetBand({ placement: "sounds_index" })}`;
 
+  const description =
+    "Preview 19 loop-trimmed ambient sound layers—rain, brown noise, firelight, and ocean surf—in your browser, or mix them screen-off in the Hushfield app.";
+  const jsonLd = graphSchema(
+    {
+      "@type": "CollectionPage",
+      name: "Ambient Sound Layers & Noise Stems",
+      description,
+      url: `${SITE.domain}/sounds/`
+    },
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Sounds", path: "/sounds/" }
+    ])
+  );
+
   return {
     path: "/sounds/",
     html: renderLayout({
       title: "Ambient Sound Layers & Noise Stems",
-      description: "Preview 19 loop-trimmed ambient sound layers—rain, brown noise, firelight, and ocean surf—in your browser, or mix them screen-off in the Hushfield app.",
+      description,
       path: "/sounds/",
       bodyAttrs: 'data-atmosphere="sleep"',
+      jsonLd,
       content
     })
   };
@@ -345,6 +386,23 @@ function buildSoundPages() {
       })}
     </main>`;
 
+    const jsonLd = graphSchema(
+      {
+        "@type": "AudioObject",
+        name: `${s.name} — Hushfield`,
+        description: `${s.short}. ${s.character}`,
+        url: `${SITE.domain}/sounds/${id}/`,
+        thumbnailUrl: `${SITE.domain}/assets/sounds/${id}.webp`,
+        contentUrl: `${SITE.domain}/assets/sounds/${id}.m4a`,
+        encodingFormat: "audio/mp4"
+      },
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Sounds", path: "/sounds/" },
+        { name: s.name, path: `/sounds/${id}/` }
+      ])
+    );
+
     // Preload this single sound via inline script hydration once Hush loads
     return {
       path: `/sounds/${id}/`,
@@ -357,6 +415,7 @@ function buildSoundPages() {
         defaultPlace,
         bodyAttrs: `data-default-sound="${escapeHtml(id)}" data-atmosphere="${escapeHtml(atmosphere)}"`,
         extraScripts: ["/scripts/sound-init.js"],
+        jsonLd,
         content
       })
     };
@@ -450,6 +509,30 @@ function buildUseCasePages() {
       ${renderGetBand({ mode: uc.mode || "sleep", placement: `for_bottom_${uc.slug}` })}
     </main>`;
 
+    const jsonLd = graphSchema(
+      {
+        "@type": "WebPage",
+        name: uc.title,
+        description: uc.metaDesc,
+        url: `${SITE.domain}/for/${uc.slug}/`
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: uc.faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: f.a
+          }
+        }))
+      },
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: uc.title, path: `/for/${uc.slug}/` }
+      ])
+    );
+
     return {
       path: `/for/${uc.slug}/`,
       html: renderLayout({
@@ -461,6 +544,7 @@ function buildUseCasePages() {
         hasPlayer: true,
         defaultPlace: defaultP.id,
         bodyAttrs: `data-atmosphere="${escapeHtml(uc.intents[0] || "sleep")}"`,
+        jsonLd,
         content
       })
     };
@@ -546,6 +630,19 @@ function buildComparisonPages() {
       ${renderGetBand({ mode: c.mode || "sleep", placement: `compare_bottom_${c.slug}` })}
     </main>`;
 
+    const jsonLd = graphSchema(
+      {
+        "@type": "WebPage",
+        name: c.title,
+        description: c.metaDesc,
+        url: `${SITE.domain}/compare/${c.slug}/`
+      },
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: `vs ${c.competitor}`, path: `/compare/${c.slug}/` }
+      ])
+    );
+
     return {
       path: `/compare/${c.slug}/`,
       html: renderLayout({
@@ -557,6 +654,7 @@ function buildComparisonPages() {
         hasPlayer: true,
         defaultPlace: defaultP.id,
         bodyAttrs: `data-atmosphere="${escapeHtml(c.slug === "noisli-alternative" ? "focus" : defaultP.intent)}"`,
+        jsonLd,
         content
       })
     };
