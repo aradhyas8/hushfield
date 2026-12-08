@@ -426,10 +426,11 @@
       } else if (val.startsWith("sound:")) {
         const sid = val.slice(6);
         const meta = H.getSoundMeta(sid);
+        const layerId = meta.synth || sid;
         const matched = H.catalog.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
         const artId = matched ? matched.id : "empty-office-rain-outside";
-        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[sid, 0.65]], artId);
-        if (autoplay) H.play(null, [[sid, 0.65]]);
+        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[layerId, 0.65]], artId);
+        if (autoplay) H.play(null, [[layerId, 0.65]]);
       }
       if (userTriggered) {
         window.HushTrack?.("focus_room_changed", { target: val });

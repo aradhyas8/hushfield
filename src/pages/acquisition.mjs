@@ -25,10 +25,11 @@ const COMPLEMENTARY_SOUNDS = {
 };
 
 function renderSoundCard(id, s) {
+  const thumb = s.thumb || `/assets/sounds/${id}.webp`;
   return `<a class="card" href="/sounds/${id}/">
     <div class="card__body">
       <div class="card__row">
-        <img class="card__thumb" src="/assets/sounds/${id}.webp" alt="" width="40" height="40">
+        <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="40" height="40">
         <div>
           <span class="eyebrow">${escapeHtml(s.category)}</span>
           <h3>${escapeHtml(s.name)}</h3>
@@ -100,7 +101,7 @@ function buildPlacesIndex() {
         <span class="eyebrow">Explore more</span>
         ${renderLinkRow(
           [
-            { href: "/sounds/", label: "Browse 19 Sound Layers" },
+            { href: "/sounds/", label: `Browse ${Object.keys(SOUNDS).length} Sound Layers` },
             { href: "/mix/", label: "Custom Sound Mixer" },
             { href: "/focus-timer/", label: "Focus Timer" },
             { href: "/noise-generator/", label: "Noise Lab" },
@@ -291,10 +292,12 @@ function buildSoundsIndex() {
     .join("");
   const cards = entries
     .map(
-      ([id, s]) => `<a class="card" href="/sounds/${id}/" data-category="${escapeHtml(s.category)}">
+      ([id, s]) => {
+        const thumb = s.thumb || `/assets/sounds/${id}.webp`;
+        return `<a class="card" href="/sounds/${id}/" data-category="${escapeHtml(s.category)}">
       <div class="card__body">
         <div class="card__row">
-          <img class="card__thumb" src="/assets/sounds/${id}.webp" alt="" width="40" height="40">
+          <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="40" height="40">
           <div>
             <span class="eyebrow">${escapeHtml(s.category)}</span>
             <h2>${escapeHtml(s.name)}</h2>
@@ -302,10 +305,12 @@ function buildSoundsIndex() {
         </div>
         <p>${escapeHtml(s.short)}</p>
       </div>
-    </a>`
+    </a>`;
+      }
     )
     .join("");
 
+  const soundCount = entries.length;
   const content = `<main class="section page-with-backdrop">
     <div class="page-backdrop" style="--backdrop-art:url(/assets/places/top-floor-in-the-rain.webp)" aria-hidden="true"><div class="page-backdrop__art"></div></div>
     <div class="section__inner">
@@ -313,7 +318,7 @@ function buildSoundsIndex() {
       <div class="section__head">
         <span class="eyebrow">Sound Layers</span>
         <h1>Ambient Sound Layers &amp; Noise Stems</h1>
-        <p>Every Hushfield Place is built from real, loop-trimmed recordings. Preview 19 individual stems ad-free in your browser, or install the app for screen-off mixes.</p>
+        <p>Every Hushfield Place is built from real, loop-trimmed recordings alongside synthesized color noise. Preview all ${soundCount} sounds ad-free in your browser, or install the app for screen-off mixes.</p>
       </div>
       <div class="filter-row" role="group" aria-label="Filter sounds by category" data-filter-group="sounds">
         <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
@@ -341,7 +346,7 @@ function buildSoundsIndex() {
   </main>${renderGetBand({ placement: "sounds_index" })}`;
 
   const description =
-    "Preview 19 loop-trimmed ambient sound layers (rain, brown noise, firelight, and ocean surf) in your browser, or mix them screen-off in the Hushfield app.";
+    `Preview ${soundCount} ambient sound layers and synthesized color noise profiles (rain, pink, white & brown noise, firelight, and ocean surf) in your browser, or mix screen-off in Hushfield.`;
   const jsonLd = graphSchema(
     {
       "@type": "CollectionPage",
@@ -372,7 +377,8 @@ function buildSoundPages() {
   const entries = Object.entries(SOUNDS);
   return entries.map(([id, s]) => {
     const featuredIn = PLACES.filter((p) => p.layers.some(([lid]) => lid === id));
-    const defaultPlace = featuredIn[0]?.id || "corner-table-rain-outside";
+    const defaultPlace =
+      featuredIn[0]?.id || (s.category === "Color Noise" ? "below-the-falls" : "corner-table-rain-outside");
     const atmosphere =
       featuredIn[0]?.intent ||
       (s.category === "Fire & Warmth"
@@ -401,7 +407,8 @@ function buildSoundPages() {
         : []),
       ...(atmosphere === "focus" ? [{ href: "/focus-timer/", label: "Focus Timer", btn: true }] : []),
       soundUseCase,
-      ...(atmosphere !== "sleep" ? [INTENT_USE_CASE.sleep] : [INTENT_USE_CASE.mask])
+      ...(atmosphere !== "sleep" ? [INTENT_USE_CASE.sleep] : [INTENT_USE_CASE.mask]),
+      ...(s.synth ? [INTENT_USE_CASE.focus] : [])
     ];
 
     const fallbackPlaces = featuredIn.length
@@ -454,7 +461,7 @@ function buildSoundPages() {
                 <div class="section__head">
                   <span class="eyebrow">Layer it anywhere</span>
                   <h2 id="places-in-h">Where to use ${escapeHtml(s.name)}</h2>
-                  <p>${escapeHtml(s.name)} is a standalone layer you can add to any room in the <a href="/mix/?p=sound-${id}" style="color:var(--color-link)">Sound Mixer</a>${s.category === "Color Noise" ? ` or <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a>` : ""}, or layer over these Places.</p>
+                  <p>${escapeHtml(s.name)} is a standalone ${s.synth ? "synthesized Web Audio profile" : "layer"} with a 2:30 ad-free browser preview. Blend it into any room in the <a href="/mix/?p=sound-${id}" style="color:var(--color-link)">Sound Mixer</a>${s.category === "Color Noise" ? ` or shape it with the warmth filter in <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a>` : ""}, or layer over these Places.</p>
                 </div>
                 <div class="card-grid">${fallbackPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
               </div>
@@ -482,16 +489,20 @@ function buildSoundPages() {
       })}
     </main>`;
 
+    const thumbPath = s.thumb || `/assets/sounds/${id}.webp`;
+    const audioNode = {
+      "@type": "AudioObject",
+      name: `${s.name} · Hushfield`,
+      description: `${s.short}. ${s.character}`,
+      url: `${SITE.domain}/sounds/${id}/`,
+      thumbnailUrl: `${SITE.domain}${thumbPath}`
+    };
+    if (!s.synth) {
+      audioNode.contentUrl = `${SITE.domain}/assets/sounds/${id}.m4a`;
+      audioNode.encodingFormat = "audio/mp4";
+    }
     const jsonLd = graphSchema(
-      {
-        "@type": "AudioObject",
-        name: `${s.name} · Hushfield`,
-        description: `${s.short}. ${s.character}`,
-        url: `${SITE.domain}/sounds/${id}/`,
-        thumbnailUrl: `${SITE.domain}/assets/sounds/${id}.webp`,
-        contentUrl: `${SITE.domain}/assets/sounds/${id}.m4a`,
-        encodingFormat: "audio/mp4"
-      },
+      audioNode,
       breadcrumbSchema([
         { name: "Home", path: "/" },
         { name: "Sounds", path: "/sounds/" },

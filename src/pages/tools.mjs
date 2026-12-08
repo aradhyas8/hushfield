@@ -65,12 +65,15 @@ function buildNoiseGeneratorPage() {
         </div>
         ${renderLinkRow(
           [
+            { href: "/sounds/pink-noise/", label: "Pink Noise" },
+            { href: "/sounds/white-noise/", label: "White Noise" },
+            { href: "/sounds/deep-brown-noise/", label: "Deep Brown Noise" },
             { href: "/for/sleep/", label: "For Sleep" },
             { href: "/for/focus/", label: "For Focus" },
             { href: "/for/noise-masking/", label: "For Noise Masking" },
             { href: "/for/concentration/", label: "For Studying" }
           ],
-          "Explore by mood"
+          "Explore color noise & mood"
         )}
       </div>
     </section>

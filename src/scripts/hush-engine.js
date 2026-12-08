@@ -594,6 +594,7 @@
         if (has(CAT.sounds, sid) || has(SYNTH_DEFS, sid)) {
           const matched = CAT.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
           const meta = api.getSoundMeta(sid);
+          const layerId = meta.synth || sid;
           state.place = {
             id: p,
             artId: matched ? matched.id : initialPlace.id,
@@ -601,7 +602,7 @@
             short: meta.short || "",
             intent: matched ? matched.intent : "relax",
             also: [],
-            layers: [[sid, 0.65]]
+            layers: [[layerId, 0.65]]
           };
           state.mix = state.place.layers.map(([id, vol]) => ({ id, vol }));
         }
@@ -614,8 +615,9 @@
             const id = lastColon > 0 ? pair.slice(0, lastColon) : pair;
             const pct = lastColon > 0 ? pair.slice(lastColon + 1) : "50";
             if (!id || (!has(CAT.sounds, id) && !has(SYNTH_DEFS, id))) return null;
+            const resolvedId = (has(CAT.sounds, id) && CAT.sounds[id].synth) || id;
             const vol = Math.max(0.05, Math.min(1, (Number(pct) || 50) / 100));
-            return { id, vol };
+            return { id: resolvedId, vol };
           })
           .filter(Boolean)
           .slice(0, MAX_LAYERS);

@@ -252,6 +252,30 @@ export const SOUNDS = Object.freeze({
     category: "Color Noise",
     character: "A lighter, breathable brown noise curve that softens harsh room silence without feeling heavy."
   },
+  "pink-noise": {
+    name: "Pink Noise",
+    seoTitle: "Pink Noise · Balanced Sleep & Focus Sound",
+    metaDesc:
+      "Balanced, natural pink noise with softer highs than white noise for sleep, studying, and masking distractions. Preview ad-free for 2:30 or mix 4 layers.",
+    short: "Balanced full-spectrum noise with gentle highs",
+    category: "Color Noise",
+    character:
+      "A natural 1/f spectrum where every octave carries equal energy—warmer and softer than white noise, lighter than brown noise.",
+    synth: "synth:pink",
+    thumb: "/assets/sounds/soft-brown-noise.webp"
+  },
+  "white-noise": {
+    name: "White Noise",
+    seoTitle: "White Noise · Full-Spectrum Masking Sound",
+    metaDesc:
+      "Crisp, even full-spectrum white noise for masking sudden voices, street noise, and sharp household sounds. Preview ad-free for 2:30 or shape warmth in Noise Lab.",
+    short: "Even full-spectrum sound for crisp masking",
+    category: "Color Noise",
+    character:
+      "Equal energy across every audible frequency, creating a steady acoustic curtain against sudden voices, doorbells, and sharp household distractions.",
+    synth: "synth:white",
+    thumb: "/assets/sounds/deep-brown-noise.webp"
+  },
   "city-rain-night": {
     name: "Midnight City Rain",
     seoTitle: "Midnight City Rain Sound · Nocturnal Rain",
@@ -402,7 +426,15 @@ export function getClientCatalog() {
   return {
     places: PLACES,
     sounds: Object.fromEntries(
-      Object.entries(SOUNDS).map(([id, s]) => [id, { name: s.name, short: s.short }])
+      Object.entries(SOUNDS).map(([id, s]) => [
+        id,
+        {
+          name: s.name,
+          short: s.short,
+          ...(s.synth ? { synth: s.synth } : {}),
+          ...(s.thumb ? { thumb: s.thumb } : {})
+        }
+      ])
     )
   };
 }
