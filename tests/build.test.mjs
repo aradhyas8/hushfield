@@ -66,6 +66,10 @@ test("build outputs valid robots.txt, sitemap.xml, 404.html, and core pages", ()
   for (const tool of ["noise-generator", "focus-timer", "mix", "embed"]) {
     assert.ok(fs.existsSync(path.join(DIST, tool, "index.html")), `Missing /${tool}/`);
   }
+  assert.ok(
+    fs.existsSync(path.join(DIST, "embed", "focus-timer", "index.html")),
+    "Missing /embed/focus-timer/"
+  );
 });
 
 test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and valid JSON-LD", () => {
@@ -79,6 +83,7 @@ test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and v
   assert.equal(locMatches.length, 50, `Expected 50 sitemap URLs, got ${locMatches.length}`);
   assert.ok(!sitemap.includes("/404.html"), "sitemap.xml must exclude /404.html");
   assert.ok(!sitemap.includes("/embed/"), "sitemap.xml must exclude /embed/");
+  assert.ok(!sitemap.includes("/embed/focus-timer/"), "sitemap.xml must exclude /embed/focus-timer/");
 
   const titles = new Map();
   const descriptions = new Map();
@@ -161,8 +166,8 @@ test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and v
     }
   }
 
-  // Non-indexable pages: /404.html and /embed/
-  for (const rel of ["404.html", path.join("embed", "index.html")]) {
+  // Non-indexable pages: /404.html, /embed/, and /embed/focus-timer/
+  for (const rel of ["404.html", path.join("embed", "index.html"), path.join("embed", "focus-timer", "index.html")]) {
     const html = fs.readFileSync(path.join(DIST, rel), "utf8");
     assert.ok(/<meta\s+name="robots"\s+content="noindex">/i.test(html), `Missing noindex on ${rel}`);
     assert.ok(!/<link\s+rel="canonical"/i.test(html), `Unexpected canonical on ${rel}`);

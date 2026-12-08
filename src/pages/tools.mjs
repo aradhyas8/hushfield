@@ -207,6 +207,11 @@ function buildFocusTimerPage() {
             </button>
           </div>
 
+          <div class="ft-mode-switch" role="group" aria-label="Timer mode" data-mode-switch>
+            <button class="ft-mode-btn is-active" type="button" data-timer-mode-btn="single" aria-pressed="true">Single</button>
+            <button class="ft-mode-btn" type="button" data-timer-mode-btn="pomodoro" aria-pressed="false">Pomodoro 25/5</button>
+          </div>
+
           <div class="ft-clock" data-clock-wrap>
             <span class="ft-clock__halo" aria-hidden="true"></span>
             <svg class="ft-clock__ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -253,6 +258,9 @@ function buildFocusTimerPage() {
               <svg class="ft-btn-ico ft-btn-ico--play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
               <svg class="ft-btn-ico ft-btn-ico--pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
               <span data-timer-start-label>Start 25m session</span>
+            </button>
+            <button class="btn ft-btn-reset" type="button" data-timer-skip-break hidden>
+              <span>Skip break</span>
             </button>
             <button class="btn ft-btn-reset" type="button" data-timer-end hidden>
               <svg class="ft-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
@@ -323,6 +331,20 @@ function buildFocusTimerPage() {
               </div>
             </details>
           </div>
+
+          <details class="ft-add-drawer ft-embed-drawer" data-ft-embed-drawer>
+            <summary class="ft-add-summary">
+              <span>Embed this timer</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="ft-add-body">
+              <p class="ft-embed-note">Add this focus room and countdown to Notion, Obsidian, or your site.</p>
+              <textarea class="ft-embed-code" data-ft-embed-code readonly rows="3" aria-label="Focus timer embed code"></textarea>
+              <div class="ft-embed-actions">
+                <button class="btn ft-embed-copy" type="button" data-copy-ft-embed>Copy embed code</button>
+              </div>
+            </div>
+          </details>
         </aside>
       </div>
     </section>
@@ -546,11 +568,67 @@ function buildEmbedPage() {
   };
 }
 
+function buildEmbedFocusTimerPage() {
+  const DEFAULT_PLACE = "empty-office-rain-outside";
+  const defaultPlaceObj = PLACES.find((p) => p.id === DEFAULT_PLACE) || PLACES[0];
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hushfield Focus Timer Embed</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/hushfield-serif.woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/components.css">
+  <script src="/assets/places/catalog.js" defer></script>
+  <script src="/scripts/hush-engine.js" data-assets="/assets/" defer></script>
+  <script src="/scripts/player-ui.js" data-assets="/assets/" defer></script>
+  <script src="/scripts/tools.js" defer></script>
+  <script src="/scripts/analytics.js" defer></script>
+</head>
+<body class="embed-body" data-focus-session-only="true" data-default-place="${DEFAULT_PLACE}">
+  <div class="embed-card embed-ft" data-embed-focus-timer data-focus-state="idle">
+    <div class="embed-card__head">
+      <div class="embed-card__title">
+        <img data-embed-art src="/assets/places/${DEFAULT_PLACE}-sm.webp" alt="" width="40" height="40">
+        <div style="min-width:0">
+          <b data-mix-place style="display:block;line-height:1.2">${escapeHtml(defaultPlaceObj.name)}</b>
+          <span class="eyebrow embed-ft__status" data-embed-ft-status>Ready · 25m</span>
+        </div>
+      </div>
+      <a class="btn embed-ft__brand" href="${SITE.domain}/focus-timer/" target="_blank" rel="noopener">Hushfield ↗</a>
+    </div>
+    <div class="embed-ft__body">
+      <div class="embed-ft__time" data-embed-ft-display aria-live="off">25:00</div>
+      <div class="embed-ft__actions">
+        <button class="btn btn--accent embed-ft__start" type="button" data-embed-ft-start>Start</button>
+        <button class="btn embed-ft__mute" type="button" data-embed-ft-mute aria-pressed="false" aria-label="Mute ambient audio">Audio on</button>
+        <button class="btn embed-ft__reset" type="button" data-embed-ft-reset hidden>Reset</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return {
+    path: "/embed/focus-timer/",
+    sitemap: false,
+    html
+  };
+}
+
 export function buildToolPages() {
   return [
     buildNoiseGeneratorPage(),
     buildFocusTimerPage(),
     buildMixPage(),
-    buildEmbedPage()
+    buildEmbedPage(),
+    buildEmbedFocusTimerPage()
   ];
 }

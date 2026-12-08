@@ -125,6 +125,10 @@
     const durSteps = qa("[data-dur-step]");
     const focusToggleBtn = q("[data-focus-mode-toggle]");
     const focusModeLabel = q("[data-focus-mode-label]");
+    const modeBtns = qa("[data-timer-mode-btn]");
+    const skipBreakBtn = q("[data-timer-skip-break]");
+    const ftEmbedOut = q("[data-ft-embed-code]");
+    const copyFtEmbedBtn = q("[data-copy-ft-embed]");
     const progCircle = q(".ft-clock__prog");
     const clockHalo = q(".ft-clock__halo");
 
@@ -160,7 +164,18 @@
     };
 
     let sessionCompleted = false;
+    let pomodoroSetDone = false;
+    let timerMode = H.state.focusMode === "pomodoro" ? "pomodoro" : "single";
+    let timerPhase = H.state.focusPhase === "break" ? "break" : "focus";
+    let timerCycle = H.state.focusCycle || 1;
     let lastThumbId = "";
+
+    const syncFtEmbedCode = () => {
+      if (!ftEmbedOut) return;
+      const url = new URL(H.exportMixUrl("https://hushfield.xyz/embed/focus-timer/"));
+      url.searchParams.set("d", String(timerMode === "pomodoro" ? 25 : selectedMin));
+      ftEmbedOut.value = `<iframe src="${url.toString()}" width="100%" height="220" style="border:0;border-radius:16px" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield Focus Timer"></iframe>`;
+    };
     const getSoundDescription = (place) => {
       if (!place) return "";
       if (place.short) return place.short;
@@ -175,23 +190,40 @@
     const renderTimer = () => {
       const s = H.state;
       const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
+      if (active) {
+        timerMode = s.focusMode === "pomodoro" ? "pomodoro" : "single";
+        timerPhase = timerMode === "pomodoro" && s.focusPhase === "break" ? "break" : "focus";
+        timerCycle = s.focusCycle || timerCycle;
+      }
+      const isPomodoro = timerMode === "pomodoro";
+      const isBreak = isPomodoro && timerPhase === "break";
       const paused = Boolean(active && s.focusPaused);
       const running = Boolean(active && !paused);
       const lifecycle = running ? "running" : paused ? "paused" : sessionCompleted ? "completed" : "idle";
 
       timerRoot.dataset.focusState = lifecycle;
+      timerRoot.dataset.focusMode = timerMode;
+      timerRoot.dataset.focusPhase = timerPhase;
       document.body.classList.toggle("is-focus-running", lifecycle === "running");
       document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
       document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
 
-      const blockMin = s.focusDurationMin || selectedMin;
+      modeBtns.forEach((btn) => {
+        const isCur = btn.dataset.timerModeBtn === timerMode;
+        btn.classList.toggle("is-active", isCur);
+        btn.setAttribute("aria-pressed", String(isCur));
+        btn.disabled = active;
+      });
+
+      const idleMin = isPomodoro ? (isBreak ? 5 : 25) : selectedMin;
+      const blockMin = active ? s.focusDurationMin || idleMin : idleMin;
       const remainingSec = running
         ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
         : paused
           ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
           : sessionCompleted
             ? 0
-            : selectedMin * 60;
+            : idleMin * 60;
 
       const progRatio =
         running || paused
@@ -202,12 +234,17 @@
 
       if (progCircle) progCircle.style.strokeDashoffset = String(1 - progRatio);
       if (displayEl) displayEl.textContent = fmt(remainingSec);
-      if (wheelGroup) wheelGroup.hidden = active;
+      if (wheelGroup) wheelGroup.hidden = active || isPomodoro;
       if (sessionMeta) sessionMeta.hidden = !active;
       if (endBtn) endBtn.hidden = !active;
+      if (skipBreakBtn) skipBreakBtn.hidden = !(active && isBreak);
       if (doneBox) doneBox.hidden = active || !sessionCompleted;
 
-      if (sessionBlockEl) sessionBlockEl.textContent = `${blockMin} min block`;
+      if (sessionBlockEl) {
+        sessionBlockEl.textContent = isPomodoro
+          ? `${isBreak ? "Break" : "Focus"} · Cycle ${timerCycle} of 4`
+          : `${blockMin} min block`;
+      }
       if (sessionRoomEl) sessionRoomEl.textContent = s.place.name;
       if (ftRoomEl) ftRoomEl.textContent = s.place.name;
       if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
@@ -234,22 +271,42 @@
       }
 
       if (lifecycle === "running") {
-        if (modeEl) modeEl.textContent = s.loading ? "Opening room…" : "Focusing";
-        if (subEl) subEl.textContent = `Ends at ${fmtEndAt(remainingSec * 1000)}`;
+        if (modeEl) {
+          modeEl.textContent = isBreak
+            ? "Break · 5 min"
+            : isPomodoro
+              ? s.loading
+                ? "Opening room…"
+                : `Focus · Cycle ${timerCycle} of 4`
+              : s.loading
+                ? "Opening room…"
+                : "Focusing";
+        }
+        if (subEl) {
+          subEl.textContent = isBreak
+            ? `Cycle ${timerCycle} of 4 · Quiet rest · ends ${fmtEndAt(remainingSec * 1000)}`
+            : `Ends at ${fmtEndAt(remainingSec * 1000)}`;
+        }
         if (startLabelEl) startLabelEl.textContent = "Pause";
-        if (startBtn) startBtn.setAttribute("aria-label", "Pause focus session");
-        document.title = `${fmt(remainingSec)} · Focus Timer · Hushfield`;
+        if (startBtn) startBtn.setAttribute("aria-label", isBreak ? "Pause break" : "Pause focus session");
+        document.title = `${fmt(remainingSec)} · ${isBreak ? "Break" : "Focus Timer"} · Hushfield`;
       } else if (lifecycle === "paused") {
-        if (modeEl) modeEl.textContent = "Paused";
-        if (subEl) subEl.textContent = `${blockMin} min block · paused`;
+        if (modeEl) modeEl.textContent = isPomodoro ? `Paused · Cycle ${timerCycle}/4` : "Paused";
+        if (subEl) subEl.textContent = isBreak ? "5 min break · paused" : `${blockMin} min block · paused`;
         if (startLabelEl) startLabelEl.textContent = "Resume";
-        if (startBtn) startBtn.setAttribute("aria-label", "Resume focus session");
+        if (startBtn) startBtn.setAttribute("aria-label", isBreak ? "Resume break" : "Resume focus session");
         document.title = `Paused ${fmt(remainingSec)} · Focus Timer · Hushfield`;
       } else if (lifecycle === "completed") {
-        if (modeEl) modeEl.textContent = "Session complete";
-        if (subEl) subEl.textContent = `${blockMin} min focused`;
-        if (startLabelEl) startLabelEl.textContent = `Start ${selectedMin}m again`;
-        if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute session again`);
+        if (modeEl) modeEl.textContent = isPomodoro && pomodoroSetDone ? "4 cycles complete" : "Session complete";
+        if (subEl) subEl.textContent = isPomodoro && pomodoroSetDone ? "Pomodoro set finished" : `${blockMin} min focused`;
+        if (startLabelEl) startLabelEl.textContent = isPomodoro && pomodoroSetDone ? "Start new set" : `Start ${selectedMin}m again`;
+        if (startBtn) startBtn.setAttribute("aria-label", isPomodoro && pomodoroSetDone ? "Start new Pomodoro set" : `Start ${selectedMin} minute session again`);
+        document.title = originalDocTitle;
+      } else if (isPomodoro) {
+        if (modeEl) modeEl.textContent = "Focus · 25 min";
+        if (subEl) subEl.textContent = timerCycle > 1 ? `Cycle ${timerCycle} of 4 · Ready` : "Cycle 1 of 4 · 5m break next";
+        if (startLabelEl) startLabelEl.textContent = timerCycle > 1 ? "Resume focus" : "Start Focus (25m)";
+        if (startBtn) startBtn.setAttribute("aria-label", `Start Pomodoro focus cycle ${timerCycle} of 4`);
         document.title = originalDocTitle;
       } else {
         if (modeEl) modeEl.textContent = `Ready · ${selectedMin} min`;
@@ -286,8 +343,30 @@
         step.disabled = dir < 0 ? selectedIdx <= 0 : selectedIdx >= options.length - 1;
       });
       updateWheelVisuals();
+      syncFtEmbedCode();
       renderTimer();
     };
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (H.state.focusActive) return;
+        const nextMode = btn.dataset.timerModeBtn === "pomodoro" ? "pomodoro" : "single";
+        if (nextMode === timerMode) return;
+        timerMode = nextMode;
+        timerPhase = "focus";
+        timerCycle = 1;
+        sessionCompleted = false;
+        pomodoroSetDone = false;
+        H.setFocusMode(timerMode);
+        if (timerMode === "pomodoro") {
+          const idx25 = options.findIndex((o) => Number(o.dataset.value) === 25);
+          if (idx25 >= 0) commitIndex(idx25, true, true);
+        } else {
+          syncFtEmbedCode();
+          renderTimer();
+        }
+      });
+    });
 
     durPills.forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -456,12 +535,35 @@
         const s = H.state;
         const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
         if (active) {
-          if (s.focusPaused || !s.playing) H.resumeFocusSession();
+          if (s.focusPaused || (!s.playing && timerPhase !== "break")) H.resumeFocusSession();
           else H.pauseFocusSession();
         } else {
+          if (pomodoroSetDone) {
+            timerCycle = 1;
+            pomodoroSetDone = false;
+          }
           sessionCompleted = false;
-          H.startFocusSession(selectedMin);
-          window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: selectedMin });
+          timerPhase = "focus";
+          const mins = timerMode === "pomodoro" ? 25 : selectedMin;
+          H.startFocusSession(mins, { mode: timerMode, cycle: timerCycle });
+          window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: mins, mode: timerMode });
+        }
+        renderTimer();
+      });
+    }
+
+    if (skipBreakBtn) {
+      skipBreakBtn.addEventListener("click", () => {
+        H.endFocusSession();
+        if (timerCycle < 4) {
+          timerCycle += 1;
+          timerPhase = "focus";
+          sessionCompleted = false;
+        } else {
+          timerCycle = 1;
+          timerPhase = "focus";
+          sessionCompleted = true;
+          pomodoroSetDone = true;
         }
         renderTimer();
       });
@@ -470,6 +572,9 @@
     if (endBtn) {
       endBtn.addEventListener("click", () => {
         sessionCompleted = false;
+        pomodoroSetDone = false;
+        timerPhase = "focus";
+        timerCycle = 1;
         H.endFocusSession();
         requestAnimationFrame(() => {
           if (wheel) wheel.scrollLeft = selectedIdx * getStopW();
@@ -549,10 +654,31 @@
     document.addEventListener("hush:change", () => {
       renderTimer();
       syncClockHalo();
+      syncFtEmbedCode();
     });
-    document.addEventListener("hush:focus-end", () => {
-      sessionCompleted = true;
+    document.addEventListener("hush:focus-end", (e) => {
       playChime();
+      const d = e.detail || {};
+      if (timerMode === "pomodoro") {
+        if (d.focusPhase === "focus") {
+          timerPhase = "break";
+          sessionCompleted = false;
+          H.startBreakSession(5, timerCycle);
+        } else {
+          if (timerCycle < 4) {
+            timerCycle += 1;
+            timerPhase = "focus";
+            sessionCompleted = false;
+          } else {
+            timerCycle = 1;
+            timerPhase = "focus";
+            sessionCompleted = true;
+            pomodoroSetDone = true;
+          }
+        }
+      } else {
+        sessionCompleted = true;
+      }
       renderTimer();
       syncClockHalo();
     });
@@ -572,8 +698,131 @@
       }
     });
 
+    if (copyFtEmbedBtn && ftEmbedOut) {
+      copyFtEmbedBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(ftEmbedOut.value);
+          copyFtEmbedBtn.textContent = "Embed copied";
+          setTimeout(() => (copyFtEmbedBtn.textContent = "Copy embed code"), 2000);
+        } catch {}
+        window.HushTrack?.("mix_shared", { place_id: H.state.place.id, method: "focus_timer_embed" });
+      });
+    }
+
+    syncFtEmbedCode();
     renderTimer();
     syncClockHalo();
+  }
+
+  // 2b. Embeddable Focus Timer (/embed/focus-timer/)
+  const embedFtRoot = q("[data-embed-focus-timer]");
+  if (embedFtRoot) {
+    const params = new URLSearchParams(location.search);
+    const rawDur = Number(params.get("d"));
+    const embedMin = Number.isFinite(rawDur) && rawDur > 0 ? Math.max(5, Math.min(30, Math.round(rawDur))) : 25;
+
+    const dispEl = q("[data-embed-ft-display]", embedFtRoot);
+    const statusEl = q("[data-embed-ft-status]", embedFtRoot);
+    const startBtn = q("[data-embed-ft-start]", embedFtRoot);
+    const resetBtn = q("[data-embed-ft-reset]", embedFtRoot);
+    const muteBtn = q("[data-embed-ft-mute]", embedFtRoot);
+
+    let embedCompleted = false;
+    const fmtEmbed = (sec) => {
+      const s = Math.max(0, Math.ceil(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const playEmbedChime = () => {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 528;
+        g.gain.setValueAtTime(0.001, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.4);
+        osc.connect(g).connect(ac.destination);
+        osc.onended = () => ac.close();
+        ac.resume?.();
+        osc.start();
+        osc.stop(ac.currentTime + 1.5);
+      } catch {}
+    };
+
+    const renderEmbedFt = () => {
+      const s = H.state;
+      const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
+      const paused = Boolean(active && s.focusPaused);
+      const running = Boolean(active && !paused);
+      const lifecycle = running ? "running" : paused ? "paused" : embedCompleted ? "completed" : "idle";
+      embedFtRoot.dataset.focusState = lifecycle;
+
+      const remSec = running
+        ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
+        : paused
+          ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
+          : embedCompleted
+            ? 0
+            : embedMin * 60;
+
+      if (dispEl) dispEl.textContent = fmtEmbed(remSec);
+      if (resetBtn) resetBtn.hidden = !active;
+      if (muteBtn) {
+        muteBtn.setAttribute("aria-pressed", String(Boolean(s.muted)));
+        muteBtn.textContent = s.muted ? "Muted" : "Audio on";
+      }
+      if (startBtn) {
+        startBtn.textContent = running ? "Pause" : paused ? "Resume" : embedCompleted ? "Start again" : "Start";
+      }
+      if (statusEl) {
+        statusEl.textContent = running
+          ? s.loading
+            ? "Opening room…"
+            : `Focusing · ${s.muted ? "Muted" : "Audio on"}`
+          : paused
+            ? "Paused"
+            : embedCompleted
+              ? "Session complete"
+              : `Ready · ${embedMin}m`;
+      }
+    };
+
+    startBtn?.addEventListener("click", () => {
+      const s = H.state;
+      const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
+      if (active) {
+        if (s.focusPaused || !s.playing) H.resumeFocusSession();
+        else H.pauseFocusSession();
+      } else {
+        embedCompleted = false;
+        H.startFocusSession(embedMin);
+        window.HushTrack?.("tool_used", { tool: "embed_focus_timer", minutes: embedMin });
+      }
+      renderEmbedFt();
+    });
+
+    resetBtn?.addEventListener("click", () => {
+      embedCompleted = false;
+      H.endFocusSession();
+      renderEmbedFt();
+    });
+
+    muteBtn?.addEventListener("click", () => {
+      H.setMuted(!H.state.muted);
+      renderEmbedFt();
+    });
+
+    document.addEventListener("hush:tick", renderEmbedFt);
+    document.addEventListener("hush:change", renderEmbedFt);
+    document.addEventListener("hush:focus-end", () => {
+      embedCompleted = true;
+      playEmbedChime();
+      renderEmbedFt();
+    });
+
+    renderEmbedFt();
   }
 
   // 3. Shareable Mix, Preset Switcher & Embed Code (/mix/ & /embed/)

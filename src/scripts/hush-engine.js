@@ -61,10 +61,19 @@
     focusPaused: false,
     focusRemainingMs: 0,
     focusEndAt: 0,
+    focusMode: "single",
+    focusPhase: "focus",
+    focusCycle: 1,
     focusDurationMin: 25,
     focusElapsedSec: 0,
+    muted: false,
     toneHz: 18000
   };
+
+  function clampFocusMinutes(val) {
+    const num = Math.round(Number(val));
+    return Number.isFinite(num) ? Math.max(5, Math.min(30, num)) : 25;
+  }
 
   function readSavedPreview(key) {
     try {
@@ -79,17 +88,20 @@
       const saved = JSON.parse(localStorage.getItem(FOCUS_SESSION_KEY) || "null");
       if (!saved) return null;
       const now = Date.now();
-      const dur = FOCUS_DURATIONS.includes(Number(saved.durationMin)) ? Number(saved.durationMin) : 25;
+      const dur = clampFocusMinutes(saved.durationMin);
+      const mode = saved.mode === "pomodoro" ? "pomodoro" : "single";
+      const phase = mode === "pomodoro" && saved.phase === "break" ? "break" : "focus";
+      const cycle = Math.max(1, Math.min(4, Math.round(Number(saved.cycle) || 1)));
       if (saved.paused) {
         const rem = Math.min(Math.max(0, Number(saved.remainingMs) || 0), FOCUS_MAX_MS);
-        if (rem > 0) return { paused: true, remainingMs: rem, durationMin: dur };
+        if (rem > 0) return { paused: true, remainingMs: rem, durationMin: dur, mode, phase, cycle };
         return null;
       }
       const maxAllowedEnd = now + FOCUS_MAX_MS;
       const endAt = Math.min(Number(saved.endAt) || 0, maxAllowedEnd);
       if (endAt > now) {
         // Restore reloaded running sessions in a clean paused state until user resumes audio
-        return { paused: true, remainingMs: endAt - now, durationMin: dur };
+        return { paused: true, remainingMs: endAt - now, durationMin: dur, mode, phase, cycle };
       }
     } catch {}
     return null;
@@ -103,6 +115,9 @@
       state.focusRemainingMs = active.remainingMs || 0;
       state.focusEndAt = active.endAt || 0;
       state.focusDurationMin = active.durationMin;
+      state.focusMode = active.mode || "single";
+      state.focusPhase = active.phase || "focus";
+      state.focusCycle = active.cycle || 1;
     }
   } else {
     state.used = readSavedPreview(storageKey);
@@ -118,7 +133,10 @@
             JSON.stringify({
               paused: true,
               remainingMs: state.focusRemainingMs,
-              durationMin: state.focusDurationMin
+              durationMin: state.focusDurationMin,
+              mode: state.focusMode,
+              phase: state.focusPhase,
+              cycle: state.focusCycle
             })
           );
         } else if (state.focusActive && !state.focusPaused && state.focusEndAt > Date.now()) {
@@ -127,7 +145,10 @@
             JSON.stringify({
               paused: false,
               endAt: state.focusEndAt,
-              durationMin: state.focusDurationMin
+              durationMin: state.focusDurationMin,
+              mode: state.focusMode,
+              phase: state.focusPhase,
+              cycle: state.focusCycle
             })
           );
         } else {
@@ -374,8 +395,28 @@
       }
       return Math.min(1, Math.sqrt(s / a.length) * 4);
     },
-    async startFocusSession(minutes) {
-      const valid = FOCUS_DURATIONS.includes(Number(minutes)) ? Number(minutes) : 25;
+    setFocusMode(mode) {
+      state.focusMode = mode === "pomodoro" ? "pomodoro" : "single";
+      state.focusPhase = "focus";
+      state.focusCycle = 1;
+      if (state.focusMode === "pomodoro") {
+        state.focusDurationMin = 25;
+      }
+      emit();
+    },
+    setMuted(muted) {
+      state.muted = Boolean(muted);
+      if (master && ctx) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setTargetAtTime(state.muted ? 0 : 1, ctx.currentTime, 0.08);
+      }
+      emit();
+    },
+    async startFocusSession(minutes, opts = {}) {
+      const valid = opts.mode === "pomodoro" || state.focusMode === "pomodoro" ? 25 : clampFocusMinutes(minutes);
+      if (opts.mode) state.focusMode = opts.mode === "pomodoro" ? "pomodoro" : "single";
+      state.focusPhase = "focus";
+      if (opts.cycle) state.focusCycle = Math.max(1, Math.min(4, Math.round(Number(opts.cycle))));
       state.focusDurationMin = valid;
       state.focusActive = true;
       state.focusPaused = false;
@@ -384,12 +425,43 @@
       persist();
       return api.play();
     },
+    startBreakSession(minutes = 5, cycle = state.focusCycle) {
+      if (!focusOnly) return;
+      const valid = clampFocusMinutes(minutes);
+      state.focusMode = "pomodoro";
+      state.focusPhase = "break";
+      state.focusCycle = Math.max(1, Math.min(4, Math.round(Number(cycle) || 1)));
+      state.focusDurationMin = valid;
+      state.focusActive = true;
+      state.focusPaused = false;
+      state.focusRemainingMs = 0;
+      state.focusEndAt = Math.min(Date.now() + valid * 60000, Date.now() + FOCUS_MAX_MS);
+      persist();
+      startClock();
+      emit();
+    },
     pauseFocusSession(fadeSec = 0.14) {
       if (!focusOnly || !state.focusActive || state.focusPaused) return;
       api.pause(fadeSec);
     },
     async resumeFocusSession() {
       if (!focusOnly || !state.focusActive) return;
+      if (state.focusPhase === "break") {
+        if (state.focusPaused) {
+          const left = Math.min(Math.max(0, state.focusRemainingMs), FOCUS_MAX_MS);
+          if (left <= 0) {
+            api.endFocusSession();
+            return;
+          }
+          state.focusEndAt = Date.now() + left;
+          state.focusPaused = false;
+          state.focusRemainingMs = 0;
+          persist();
+        }
+        startClock();
+        emit();
+        return;
+      }
       return api.play();
     },
     endFocusSession() {
@@ -397,6 +469,8 @@
       state.focusPaused = false;
       state.focusRemainingMs = 0;
       state.focusEndAt = 0;
+      state.focusPhase = "focus";
+      state.focusCycle = 1;
       persist();
       if (ctx && (state.playing || state.loading)) {
         api.pause(0.25);
@@ -451,7 +525,7 @@
         state.mix = targetPlace.layers.map(([id, vol]) => ({ id, vol }));
       }
       master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
+      master.gain.setTargetAtTime(state.muted ? 0 : 1, ctx.currentTime, 0.2);
       state.fading = false;
       state.hasPlayed = true;
       startClock();

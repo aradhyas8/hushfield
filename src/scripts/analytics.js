@@ -138,8 +138,8 @@
     capture("focus_session_completed", {
       minutes: d.focusDurationMin || null,
       place_id: d.place?.id || null,
-      mode: d.focusOnly ? "focus" : "preview",
-      phase: "completed"
+      mode: d.focusMode === "pomodoro" ? "pomodoro" : d.focusOnly ? "focus" : "preview",
+      phase: d.focusMode === "pomodoro" ? d.focusPhase || "focus" : "completed"
     });
   });
 
