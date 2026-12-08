@@ -329,6 +329,7 @@
       if (focusOnly) {
         if (state.focusPaused) return;
         if (!state.focusActive || nowMs >= state.focusEndAt) {
+          clearInterval(clock);
           state.focusActive = false;
           state.focusPaused = false;
           state.focusRemainingMs = 0;
@@ -574,10 +575,10 @@
         state.focusEndAt = 0;
       }
       if (!ctx || (!state.playing && !state.loading)) {
+        clearInterval(clock);
         if (focusOnly && state.focusActive) {
           state.playing = false;
           state.loading = false;
-          clearInterval(clock);
           persist();
           emit();
         }
