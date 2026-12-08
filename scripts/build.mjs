@@ -64,6 +64,8 @@ export async function buildSite({ loadModules = [] } = {}) {
   register("/", buildHomePage());
   for (const page of buildLegalPages()) {
     register(page.path, page.html);
+    // Old flat URLs (store listings, indexed links) keep working; canonical points at the folder route
+    writeRoute(page.path.replace(/\/$/, ".html"), page.html);
   }
   register("/404.html", build404Page(), false);
 

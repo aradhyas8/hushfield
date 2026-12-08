@@ -57,7 +57,7 @@
   } catch {}
 
   const capture = (event, details = {}) => {
-    if (!isProd || gpc) return;
+    if (!isProd || gpc || window.top !== window) return;
     const payload = {
       token,
       event,

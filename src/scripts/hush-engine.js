@@ -25,6 +25,7 @@
   };
 
   const placeById = Object.fromEntries(CAT.places.map((p) => [p.id, p]));
+  const has = (obj, key) => obj != null && Object.prototype.hasOwnProperty.call(obj, key);
   const buffers = new Map();
   let ctx = null;
   let master = null;
@@ -347,7 +348,7 @@
     PREVIEW: state.limit,
     FOCUS_DURATIONS,
     getSoundMeta(id) {
-      return SYNTH_DEFS[id] || CAT.sounds[id] || { name: id, short: "" };
+      return (has(SYNTH_DEFS, id) && SYNTH_DEFS[id]) || (has(CAT.sounds, id) && CAT.sounds[id]) || { name: id, short: "" };
     },
     get state() {
       const effectiveEndAt =
@@ -439,7 +440,7 @@
       }
       ensureCtx();
       if (ctx.state === "suspended") await ctx.resume();
-      const targetPlace = placeId && placeById[placeId] ? placeById[placeId] : null;
+      const targetPlace = placeId && has(placeById, placeId) ? placeById[placeId] : null;
       const switching = Boolean(targetPlace && targetPlace.id !== state.place.id) || Boolean(customMix);
       if (targetPlace) state.place = targetPlace;
       if (customMix && customMix.length) {
@@ -583,12 +584,12 @@
       const params = new URLSearchParams(search);
       const p = params.get("p");
       const m = params.get("m");
-      if (p && placeById[p]) {
+      if (p && has(placeById, p)) {
         state.place = placeById[p];
         state.mix = state.place.layers.map(([id, vol]) => ({ id, vol }));
       } else if (p && p.startsWith("sound-")) {
         const sid = p.slice(6);
-        if (CAT.sounds[sid] || SYNTH_DEFS[sid]) {
+        if (has(CAT.sounds, sid) || has(SYNTH_DEFS, sid)) {
           const matched = CAT.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
           const meta = api.getSoundMeta(sid);
           state.place = {
@@ -610,7 +611,7 @@
             const lastColon = pair.lastIndexOf(":");
             const id = lastColon > 0 ? pair.slice(0, lastColon) : pair;
             const pct = lastColon > 0 ? pair.slice(lastColon + 1) : "50";
-            if (!id || (!CAT.sounds[id] && !SYNTH_DEFS[id])) return null;
+            if (!id || (!has(CAT.sounds, id) && !has(SYNTH_DEFS, id))) return null;
             const vol = Math.max(0.05, Math.min(1, (Number(pct) || 50) / 100));
             return { id, vol };
           })

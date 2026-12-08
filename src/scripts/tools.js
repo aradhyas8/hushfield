@@ -403,6 +403,8 @@
         g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.05);
         g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.4);
         osc.connect(g).connect(ac.destination);
+        osc.onended = () => ac.close();
+        ac.resume?.();
         osc.start();
         osc.stop(ac.currentTime + 1.5);
       } catch {}
