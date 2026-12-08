@@ -12,6 +12,7 @@
     H.importFromQuery(`?m=${activeColor}:60`);
     const label = q("[data-dial-label]");
     if (label) label.innerHTML = `<b>Synthesized Brown Noise</b>Tap to listen`;
+    qa("[data-mix-place]").forEach((el) => (el.textContent = "Noise Lab"));
 
     qa("[data-noise-color]").forEach((btn) => {
       btn.addEventListener("click", () => {

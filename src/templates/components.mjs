@@ -51,7 +51,7 @@ export function renderAppShowcase() {
   const shots = SITE.screenshots
     .map(
       (s) => `<figure class="phone-shot">
-        <img src="${s.src}" alt="${escapeHtml(s.alt)}" width="390" height="844" loading="lazy">
+        <img src="${s.src}" alt="${escapeHtml(s.alt)}" width="390" height="844">
         <figcaption>${escapeHtml(s.caption)}</figcaption>
       </figure>`
     )

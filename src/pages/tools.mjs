@@ -218,6 +218,7 @@ function buildEmbedPage() {
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Hushfield Embed Player</title>
   <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/base.css">
   <link rel="stylesheet" href="/styles/components.css">
@@ -235,8 +236,8 @@ function buildEmbedPage() {
           <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
         </button>
         <div style="min-width:0">
-          <b data-mix-place style="display:block;font-family:var(--font-display);font-size:1.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Corner Table, Rain Outside</b>
-          <span class="eyebrow" data-dial-label style="text-transform:none;letter-spacing:0">Tap to listen · Hushfield</span>
+          <b data-mix-place style="display:block;font-family:var(--font-display);font-size:1.2rem;line-height:1.15">Corner Table, Rain Outside</b>
+          <span class="eyebrow" style="text-transform:none;letter-spacing:0;margin-top:.2rem">Tap to listen · Hushfield</span>
         </div>
       </div>
       <a class="btn" href="${SITE.domain}/mix/" target="_blank" rel="noopener" style="flex-shrink:0">Open in Hushfield ↗</a>
