@@ -6,9 +6,9 @@ import { PLACES, SOUNDS, INTENTS } from "../src/data/catalog.mjs";
 
 const DIST = path.resolve("dist");
 
-test("catalog integrity: 12 places, 21 sounds (19 stems + 2 synth), 4 intents, all assets exist", () => {
+test("catalog integrity: 12 places, 33 sounds (all with .m4a + .webp), 4 intents, all assets exist", () => {
   assert.equal(PLACES.length, 12);
-  assert.equal(Object.keys(SOUNDS).length, 21);
+  assert.equal(Object.keys(SOUNDS).length, 33);
   assert.equal(INTENTS.length, 4);
 
   for (const place of PLACES) {
@@ -48,7 +48,7 @@ test("build outputs valid robots.txt, sitemap.xml, 404.html, and core pages", ()
   assert.ok(home.includes('data-placement="hero"'), "Home must have above-the-fold store CTAs");
   assert.ok(home.includes("/assets/screenshots/corner-table-player.jpeg"), "Home must include app screenshots");
 
-  // PR 2: 12 places + /places/ + 21 sounds (19 stems + 2 synth) + /sounds/ + 5 use-cases + 3 comparisons
+  // PR 2: 12 places + /places/ + 33 sounds + /sounds/ + 5 use-cases + 3 comparisons
   for (const p of PLACES) {
     assert.ok(fs.existsSync(path.join(DIST, "places", p.id, "index.html")), `Missing /places/${p.id}/`);
   }
@@ -80,7 +80,7 @@ test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and v
 
   const sitemap = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
   const locMatches = [...sitemap.matchAll(/<loc>(https:\/\/hushfield\.xyz([^<]*))<\/loc>/g)];
-  assert.equal(locMatches.length, 50, `Expected 50 sitemap URLs, got ${locMatches.length}`);
+  assert.equal(locMatches.length, 62, `Expected 62 sitemap URLs, got ${locMatches.length}`);
   assert.ok(!sitemap.includes("/404.html"), "sitemap.xml must exclude /404.html");
   assert.ok(!sitemap.includes("/embed/"), "sitemap.xml must exclude /embed/");
   assert.ok(!sitemap.includes("/embed/focus-timer/"), "sitemap.xml must exclude /embed/focus-timer/");

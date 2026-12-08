@@ -607,6 +607,10 @@
     }
 
     const playChime = () => {
+      if (typeof H.playChime === "function") {
+        H.playChime();
+        return;
+      }
       try {
         const ac = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ac.createOscillator();
@@ -871,6 +875,10 @@
     };
 
     const playEmbedChime = () => {
+      if (typeof H.playChime === "function") {
+        H.playChime();
+        return;
+      }
       try {
         const ac = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ac.createOscillator();

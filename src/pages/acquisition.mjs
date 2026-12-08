@@ -21,7 +21,8 @@ const INTENT_USE_CASE = {
 
 const COMPLEMENTARY_SOUNDS = {
   "air-conditioner": ["deep-brown-noise", "soft-brown-noise", "rainy-window"],
-  "fireplace-crackle": ["rainy-window", "forest-stream", "subtle-crickets"]
+  "fireplace-crackle": ["rainy-window", "forest-stream", "subtle-crickets"],
+  "soft-synth-pad": ["soft-brown-noise", "rainy-window", "forest-at-night"]
 };
 
 function renderSoundCard(id, s) {

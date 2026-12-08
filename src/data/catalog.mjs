@@ -232,6 +232,7 @@ export const SOUNDS = Object.freeze({
       "Steady air conditioner hum and indoor airflow to smooth household noise. Listen ad-free for 30 min daily, mix 4 stems, or play screen-off.",
     short: "Steady wall-unit hum and airflow",
     category: "Mechanical & Room",
+    calDb: -8,
     character: "Warm low-mid hum with consistent indoor air texture, ideal for smoothing sudden household sounds."
   },
   "deep-brown-noise": {
@@ -241,6 +242,7 @@ export const SOUNDS = Object.freeze({
       "Heavy sub-bass brown noise with rolled-off highs to mask traffic and low thuds. Preview ad-free in your browser, mix with rain, or play screen-off.",
     short: "Heavy sub-bass noise with gentle modulation",
     category: "Color Noise",
+    calDb: -9.9,
     character: "Weighted low-frequency rumble with rolled-off highs, built to mask street traffic and low thuds."
   },
   "soft-brown-noise": {
@@ -250,6 +252,7 @@ export const SOUNDS = Object.freeze({
       "Gentle, breathable brown noise with slow modulation that softens room silence. Preview ad-free in your browser, layer with rain, or play screen-off.",
     short: "Gentle brown noise with slow modulation",
     category: "Color Noise",
+    calDb: -9.9,
     character: "A lighter, breathable brown noise curve that softens harsh room silence without feeling heavy."
   },
   "pink-noise": {
@@ -257,24 +260,22 @@ export const SOUNDS = Object.freeze({
     seoTitle: "Pink Noise · Balanced Sleep & Focus Sound",
     metaDesc:
       "Balanced, natural pink noise with softer highs than white noise for sleep, studying, and masking distractions. Listen ad-free for 30 min daily or mix 4 layers.",
-    short: "Balanced full-spectrum noise with gentle highs",
+    short: "Warm, balanced full-spectrum noise bed",
     category: "Color Noise",
+    calDb: -7.5,
     character:
-      "A natural 1/f spectrum where every octave carries equal energy—warmer and softer than white noise, lighter than brown noise.",
-    synth: "synth:pink",
-    thumb: "/assets/sounds/soft-brown-noise.webp"
+      "An even noise profile with balanced energy across all frequencies and subtle analogue warmth. Smooth and immersive with no harsh high-end bite."
   },
   "white-noise": {
     name: "White Noise",
     seoTitle: "White Noise · Full-Spectrum Masking Sound",
     metaDesc:
       "Crisp, even full-spectrum white noise for masking sudden voices, street noise, and sharp household sounds. Listen ad-free for 30 min daily or use Noise Lab.",
-    short: "Even full-spectrum sound for crisp masking",
+    short: "Crisp, bright full-frequency static",
     category: "Color Noise",
+    calDb: -7.2,
     character:
-      "Equal energy across every audible frequency, creating a steady acoustic curtain against sudden voices, doorbells, and sharp household distractions.",
-    synth: "synth:white",
-    thumb: "/assets/sounds/deep-brown-noise.webp"
+      "A bright, open static with smooth energy extending through the high frequencies. Sourced from analog receiver static for a natural, airy masking texture."
   },
   "city-rain-night": {
     name: "Midnight City Rain",
@@ -283,6 +284,7 @@ export const SOUNDS = Object.freeze({
       "Even, nocturnal city rain with soft urban reverb and zero sharp droplets. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
     short: "Night rain over quiet city streets",
     category: "Rain & Storms",
+    calDb: -4.1,
     character: "Even, mid-density nocturnal rainfall with soft urban reverb and zero sharp droplets."
   },
   "coffee-shop-murmur": {
@@ -292,6 +294,7 @@ export const SOUNDS = Object.freeze({
       "Warm coffee shop murmur with indistinct chatter and soft porcelain movement for solo focus. Preview ad-free in browser, mix 4 layers, or play screen-off.",
     short: "Warm café chatter and gentle movement",
     category: "Indoor Spaces",
+    calDb: -4.4,
     character: "Unintelligible background conversation and subtle porcelain movement that keeps solitary work feeling grounded."
   },
   "distant-ocean-surf": {
@@ -301,6 +304,7 @@ export const SOUNDS = Object.freeze({
       "Continuous distant ocean surf rolling over pebbles with softened foam. Listen ad-free for 30 min daily, mix 4 sounds, or play screen-off.",
     short: "Continuous ocean surf rolling over pebbles",
     category: "Water & Coast",
+    calDb: -4.3,
     character: "Broad, slow-breathing coastal swell with softened foam and no sudden wave crashes."
   },
   "distant-waterfall": {
@@ -310,6 +314,7 @@ export const SOUNDS = Object.freeze({
       "Smooth canyon waterfall roar as a natural alternative to white noise. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
     short: "Smooth waterfall roar filtered across a canyon",
     category: "Water & Coast",
+    calDb: -7.9,
     character: "Full-spectrum natural rushing water filtered by distance into a steady, grounding blanket."
   },
   "distant-thunder": {
@@ -319,6 +324,7 @@ export const SOUNDS = Object.freeze({
       "Low, distant rolling thunder shaped without startling cracks or sudden peaks. Preview this ad-free storm layer, blend with rain, or play screen-off.",
     short: "Low thunder rolling across distant hills",
     category: "Rain & Storms",
+    calDb: -6.6,
     character: "Softly rolling low-frequency thunder shaped without startling cracks or sudden peaks."
   },
   "fireplace-crackle": {
@@ -328,6 +334,7 @@ export const SOUNDS = Object.freeze({
       "Close hearth fireplace crackle with gentle ember pops and low wooden draft. Listen ad-free for 30 min daily, mix with rain, or play screen-off.",
     short: "Settled hearth fire with gentle crackles",
     category: "Fire & Warmth",
+    calDb: -8.6,
     character: "Close, intimate hearth warmth with organic ember pops and a low wooden draft."
   },
   "heavy-rain-on-roof": {
@@ -337,6 +344,7 @@ export const SOUNDS = Object.freeze({
       "Dense heavy rain drumming against an attic roof with natural enclosure. Listen ad-free for 30 min daily, mix 4 sounds, or play screen-off.",
     short: "Heavy rain drumming against the roof",
     category: "Rain & Storms",
+    calDb: -5.7,
     character: "Dense overhead rain texture with natural acoustic enclosure, ideal for attic or top-floor rooms."
   },
   "quiet-office-room": {
@@ -346,6 +354,7 @@ export const SOUNDS = Object.freeze({
       "Clean architectural office room tone and soft HVAC airflow for structured deep work. Preview ad-free in browser, layer with rain, or play screen-off.",
     short: "Muted room tone of an empty office",
     category: "Indoor Spaces",
+    calDb: -8,
     character: "Clean architectural room tone and soft HVAC air movement for structured deep work."
   },
   "subtle-crickets": {
@@ -355,6 +364,7 @@ export const SOUNDS = Object.freeze({
       "Delicate evening crickets across a meadow, set back in the mix without shrillness. Listen ad-free for 30 min daily, or play screen-off.",
     short: "Delicate evening crickets across a meadow",
     category: "Nature & Night",
+    calDb: -7.9,
     character: "Warm nighttime insect chorus set back in the mix to add outdoor depth without shrillness."
   },
   "underwater-ambience": {
@@ -364,6 +374,7 @@ export const SOUNDS = Object.freeze({
       "Deeply filtered underwater ambience with muted currents gliding over stone. Listen ad-free for 30 min daily, mix 4 stems, or play screen-off.",
     short: "Muted water currents moving over stone",
     category: "Water & Coast",
+    calDb: -8,
     character: "Deeply filtered submerged water flow where high frequencies disappear into quiet weight."
   },
   "city-rain": {
@@ -373,6 +384,7 @@ export const SOUNDS = Object.freeze({
       "Wide, airy rain softened across city rooftops that blends naturally beneath window layers. Preview ad-free in browser, mix 4 stems, or play screen-off.",
     short: "Distant rain softened across rooftops",
     category: "Rain & Storms",
+    calDb: -1.4,
     character: "Wide, airy exterior rainfall that blends naturally beneath closer window or roof layers."
   },
   "city-traffic-rain": {
@@ -382,6 +394,7 @@ export const SOUNDS = Object.freeze({
       "Distant wet-asphalt tire wash softened by steady rainfall for a familiar urban backdrop. Preview ad-free in browser, mix 4 layers, or play screen-off.",
     short: "Wet tires hissing over soaked roads",
     category: "Rain & Storms",
+    calDb: -7.9,
     character: "Distant wet-asphalt tire wash softened by rain, a familiar urban bedtime backdrop."
   },
   "close-ocean-waves": {
@@ -391,6 +404,7 @@ export const SOUNDS = Object.freeze({
       "Natural breaking ocean waves rising and receding along the shoreline with quiet intervals. Preview ad-free in browser, mix 4 layers, or play screen-off.",
     short: "Waves breaking close with quiet intervals",
     category: "Water & Coast",
+    calDb: -0.9,
     character: "Natural rhythmic surf rising and receding along the shoreline."
   },
   "forest-stream": {
@@ -400,6 +414,7 @@ export const SOUNDS = Object.freeze({
       "Shallow woodland stream rippling over stones and pebbles to balance fire or night air. Preview ad-free in browser, mix 4 layers, or play screen-off.",
     short: "Shallow woodland stream rippling over stones",
     category: "Water & Coast",
+    calDb: -1,
     character: "Bright, lively freshwater movement across pebbles, balancing warm fire or night air."
   },
   "rainy-window": {
@@ -409,6 +424,7 @@ export const SOUNDS = Object.freeze({
       "Intimate close-mic rain tapping against window glass for a sheltered indoor backdrop. Preview ad-free in browser, mix 4 layers, or play screen-off.",
     short: "Rain tapping close against window glass",
     category: "Rain & Storms",
+    calDb: -5.1,
     character: "Intimate, close-mic rainfall against glass panes: sheltered, cozy, and unmistakably indoor."
   },
   "soft-wind": {
@@ -418,7 +434,128 @@ export const SOUNDS = Object.freeze({
       "Slow-moving low-frequency wind that adds open-air breath between rain, fire, or noise layers. Preview ad-free in browser, mix 4 stems, or play screen-off.",
     short: "Deep, low rush of open air",
     category: "Nature & Night",
+    calDb: -8,
     character: "Slow-moving low-frequency breeze that adds open-air breath between other layers."
+  },
+  "box-fan": {
+    name: "Box Fan",
+    seoTitle: "Box Fan Sound · Steady Airflow & Motor Hum",
+    metaDesc:
+      "Continuous box fan airflow with low motor hum and subtle housing vibration for sleep and focus. Listen ad-free for 30 min daily or mix 4 layers.",
+    short: "Steady box fan airflow and hum",
+    category: "Mechanical & Room",
+    calDb: -9.4,
+    character: "A continuous wash of air with a low motor hum and subtle housing vibration. Close and mechanical, with small physical irregularities throughout."
+  },
+  "oscillating-fan": {
+    name: "Oscillating Fan",
+    seoTitle: "Oscillating Fan Sound · Rhythmic Bedroom Airflow",
+    metaDesc:
+      "Rhythmic oscillating fan breeze sweeping across the room with gentle mechanical turns. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Periodic fan breeze sweeping back and forth",
+    category: "Mechanical & Room",
+    calDb: -8.8,
+    character: "A rhythmic wash of air that swells and fades as the fan head sweeps across the room. Subtle mechanical clicks mark each turn point within the quiet room tone."
+  },
+  "night-train": {
+    name: "Night Train",
+    seoTitle: "Night Train Sound · Rhythmic Rail Rumble",
+    metaDesc:
+      "Deep hypnotic night train carriage roll and steady rail-joint rhythm for sleep and focus. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Rhythmic train rumble over rail joints",
+    category: "Mechanical & Room",
+    calDb: -5.7,
+    character: "A deep, hypnotic carriage roll marked by the steady click-clack of rail joints beneath the floor. A low-frequency mechanical rhythm with no sudden stops or sounds."
+  },
+  "crowd-murmur": {
+    name: "A Room Full of Voices",
+    seoTitle: "A Room Full of Voices · Diffused Crowd Murmur",
+    metaDesc:
+      "Diffused crowd murmur smoothed by high-arched hall acoustics for grounded solo focus. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Diffused crowd murmur in a grand hall",
+    category: "Indoor Spaces",
+    calDb: -7.7,
+    character: "A vast, continuous hum of voices smoothed together by high arched architecture. Footsteps and distant movement diffuse into an even, comforting acoustic texture."
+  },
+  "quiet-library": {
+    name: "The Reading Room",
+    seoTitle: "The Reading Room · Quiet Library Ambience",
+    metaDesc:
+      "Hushed library reading room tone with subtle page turns and long natural decay for deep study. Listen ad-free for 30 min daily or play screen-off.",
+    short: "Still reading room with subtle movement",
+    category: "Indoor Spaces",
+    calDb: -1.1,
+    character: "An expansive, hushed room tone with long natural decay. Occasional delicate sounds—a turning page, a distant step—drift across the deep, quiet interior."
+  },
+  "distant-night-city-hum": {
+    name: "City Beyond the Window",
+    seoTitle: "City Beyond the Window · Distant Night City Hum",
+    metaDesc:
+      "Distant low-frequency night city atmosphere with faint trains and thinned traffic. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Soft urban hum after dark",
+    category: "Indoor Spaces",
+    calDb: -8.5,
+    character: "A distant, low-frequency city atmosphere recorded from a rooftop late at night. Faint trains and thinned traffic merge into a continuous, unobtrusive drone."
+  },
+  "forest-after-rain": {
+    name: "Canopy After Rain",
+    seoTitle: "Canopy After Rain · Woodland Water Droplets",
+    metaDesc:
+      "Clear rainwater droplets falling from forest leaves onto wet ground after a storm. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Rainwater dripping slowly from tree canopy",
+    category: "Rain & Storms",
+    calDb: -3.6,
+    character: "Clear water droplets falling from leaves onto wet forest ground after a storm has passed. Each drop lands cleanly against open, quiet woodland air."
+  },
+  "heavy-rain": {
+    name: "Downpour",
+    seoTitle: "Downpour · Dense Heavy Rain Soundscape",
+    metaDesc:
+      "Continuous heavy rain downpour with rich low-end body for sleep and noise masking. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Dense, roaring downpour with heavy body",
+    category: "Rain & Storms",
+    calDb: -2.6,
+    character: "A continuous, immersive deluge where individual drops blend into a unified roar. The heavy low-end body surges and recedes with the intensity of the storm."
+  },
+  "soft-rain": {
+    name: "Rain on Flagstone",
+    seoTitle: "Rain on Flagstone · Gentle Garden Rain Sound",
+    metaDesc:
+      "Gentle spring rain falling onto garden flagstones and grass in calm air. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Light rain on garden stones and grass",
+    category: "Rain & Storms",
+    calDb: -1,
+    character: "A gentle spring shower falling onto cottage flagstones and garden grass. Crisp stone impacts mingle with soft, absorbed patters in steady calm air."
+  },
+  "forest-at-night": {
+    name: "Forest After Dark",
+    seoTitle: "Forest After Dark · Nighttime Woods Ambience",
+    metaDesc:
+      "Peaceful old-growth forest floor at night with light breeze and distant owl calls. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Quiet nighttime woods with distant wildlife",
+    category: "Nature & Night",
+    calDb: -8,
+    character: "A peaceful old-growth forest floor late at night. Light breezes stir undergrowth between sparse canopy drips and distant, isolated owl calls."
+  },
+  "wind-through-trees": {
+    name: "Wind in the Canopy",
+    seoTitle: "Wind in the Canopy · Breeze Through Trees",
+    metaDesc:
+      "Steady atmospheric breeze moving gently through hillside trees for calm relaxation. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
+    short: "Breeze moving gently through hillside trees",
+    category: "Nature & Night",
+    calDb: -9.6,
+    character: "A steady, atmospheric movement of air through a grove of hillside trees. Low air currents carry a soft, continuous rustle through the branches."
+  },
+  "soft-synth-pad": {
+    name: "Soft Tone",
+    seoTitle: "Soft Tone · Warm Ambient Synthesizer Sustain",
+    metaDesc:
+      "Breathy, low-filtered analog synthesizer sustain held in warm reverb for calm focus and sleep. Listen ad-free for 30 min daily or play screen-off.",
+    short: "Slow, warm ambient synthesizer sustain",
+    category: "Ambient & Tonal",
+    calDb: -8,
+    character: "A breathy, low-filtered analog synthesizer tone held within an expansive reverb. Warm, continuous, and free of sharp edges or harmonic movement."
   }
 });
 
@@ -432,7 +569,8 @@ export function getClientCatalog() {
           name: s.name,
           short: s.short,
           ...(s.synth ? { synth: s.synth } : {}),
-          ...(s.thumb ? { thumb: s.thumb } : {})
+          ...(s.thumb ? { thumb: s.thumb } : {}),
+          ...(Number.isFinite(s.calDb) ? { calDb: s.calDb } : {})
         }
       ])
     )
