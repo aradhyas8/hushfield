@@ -1,25 +1,36 @@
-// Hushfield Shared Web Audio Engine (places, stems, and synthesized noise).
+// Hushfield Shared Web Audio Engine (centralized preview caps, focus session enforcement, crossfades, and noise synthesis).
 (() => {
   const CAT = window.HUSH_CATALOG || { places: [], sounds: {} };
   const scriptEl = document.currentScript;
   const BASE = (scriptEl && scriptEl.dataset.assets) || "/assets/";
   const MAX_LAYERS = 4;
   const XFADE = 1.4;
+  const DEFAULT_PREVIEW = 150; // 2.5-minute web preview
+  const FADE_OUT = 6;
+  const DAY_MS = 864e5;
+  const KEY = "hushfield.preview";
+
+  const FOCUS_DURATIONS = [5, 10, 15, 20, 25, 30];
+  const FOCUS_MAX_MS = 30 * 60 * 1000;
+  const FOCUS_SESSION_KEY = "hushfield.focus_session";
+
+  const focusOnly = document.body?.dataset?.focusSessionOnly === "true";
+  const previewLimit = Number(document.body?.dataset?.previewLimit) || DEFAULT_PREVIEW;
+  const storageKey = document.body?.dataset?.previewKey || KEY;
 
   const SYNTH_DEFS = {
-    "synth:brown": { name: "Synthesized Brown Noise", short: "Deep low-frequency warmth (0 KB)" },
-    "synth:pink": { name: "Synthesized Pink Noise", short: "Balanced, natural spectrum (0 KB)" },
-    "synth:white": { name: "Synthesized White Noise", short: "Crisp full-spectrum masking (0 KB)" }
+    "synth:brown": { name: "Synthesized Brown Noise", short: "Deep low-frequency warmth" },
+    "synth:pink": { name: "Synthesized Pink Noise", short: "Balanced, natural spectrum" },
+    "synth:white": { name: "Synthesized White Noise", short: "Crisp full-spectrum masking" }
   };
 
   const placeById = Object.fromEntries(CAT.places.map((p) => [p.id, p]));
+  const has = (obj, key) => obj != null && Object.prototype.hasOwnProperty.call(obj, key);
   const buffers = new Map();
   let ctx = null;
   let master = null;
   let analyser = null;
   let bus = null;
-  let timerHandle = null;
-  let timerEndAt = 0;
 
   const defaultPlaceId =
     (scriptEl && scriptEl.dataset.defaultPlace) ||
@@ -41,10 +52,91 @@
     playing: false,
     loading: false,
     hasPlayed: false,
-    elapsed: 0,
-    timerEndsAt: 0,
+    used: 0,
+    limit: previewLimit,
+    capped: false,
+    fading: false,
+    focusOnly,
+    focusActive: false,
+    focusPaused: false,
+    focusRemainingMs: 0,
+    focusEndAt: 0,
+    focusDurationMin: 25,
     toneHz: 18000
   };
+
+  function readSavedPreview(key) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (saved && Date.now() - saved.at < DAY_MS) return Number(saved.used) || 0;
+    } catch {}
+    return 0;
+  }
+
+  function readSavedFocusSession() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOCUS_SESSION_KEY) || "null");
+      if (!saved) return null;
+      const now = Date.now();
+      const dur = FOCUS_DURATIONS.includes(Number(saved.durationMin)) ? Number(saved.durationMin) : 25;
+      if (saved.paused) {
+        const rem = Math.min(Math.max(0, Number(saved.remainingMs) || 0), FOCUS_MAX_MS);
+        if (rem > 0) return { paused: true, remainingMs: rem, durationMin: dur };
+        return null;
+      }
+      const maxAllowedEnd = now + FOCUS_MAX_MS;
+      const endAt = Math.min(Number(saved.endAt) || 0, maxAllowedEnd);
+      if (endAt > now) {
+        // Restore reloaded running sessions in a clean paused state until user resumes audio
+        return { paused: true, remainingMs: endAt - now, durationMin: dur };
+      }
+    } catch {}
+    return null;
+  }
+
+  if (focusOnly) {
+    const active = readSavedFocusSession();
+    if (active) {
+      state.focusActive = true;
+      state.focusPaused = Boolean(active.paused);
+      state.focusRemainingMs = active.remainingMs || 0;
+      state.focusEndAt = active.endAt || 0;
+      state.focusDurationMin = active.durationMin;
+    }
+  } else {
+    state.used = readSavedPreview(storageKey);
+    state.capped = state.used >= state.limit;
+  }
+
+  function persist() {
+    try {
+      if (focusOnly) {
+        if (state.focusActive && state.focusPaused && state.focusRemainingMs > 0) {
+          localStorage.setItem(
+            FOCUS_SESSION_KEY,
+            JSON.stringify({
+              paused: true,
+              remainingMs: state.focusRemainingMs,
+              durationMin: state.focusDurationMin
+            })
+          );
+        } else if (state.focusActive && !state.focusPaused && state.focusEndAt > Date.now()) {
+          localStorage.setItem(
+            FOCUS_SESSION_KEY,
+            JSON.stringify({
+              paused: false,
+              endAt: state.focusEndAt,
+              durationMin: state.focusDurationMin
+            })
+          );
+        } else {
+          localStorage.removeItem(FOCUS_SESSION_KEY);
+        }
+      } else {
+        localStorage.setItem(storageKey, JSON.stringify({ used: state.used, at: Date.now() }));
+      }
+    } catch {}
+  }
 
   let clock = null;
   let lastT = 0;
@@ -85,7 +177,6 @@
           b6 = white * 0.115926;
         }
       } else {
-        // Brown noise
         let lastOut = 0;
         for (let i = 0; i < length; i++) {
           const white = Math.random() * 2 - 1;
@@ -93,7 +184,6 @@
           data[i] = lastOut * 1.8;
         }
       }
-      // Crossfade last 2048 samples into start for click-free loop
       const fade = 2048;
       for (let i = 0; i < fade; i++) {
         const t = i / fade;
@@ -190,6 +280,7 @@
       );
     }
     state.loading = false;
+    state.playing = true;
     emit();
   }
 
@@ -197,31 +288,76 @@
     clearInterval(clock);
     lastT = performance.now();
     clock = setInterval(() => {
-      const now = performance.now();
+      const nowMs = Date.now();
+      const nowPerf = performance.now();
+
+      if (focusOnly) {
+        if (state.focusPaused) return;
+        if (!state.focusActive || nowMs >= state.focusEndAt) {
+          state.focusActive = false;
+          state.focusPaused = false;
+          state.focusRemainingMs = 0;
+          state.focusEndAt = 0;
+          persist();
+          api.pause(1.0);
+          document.dispatchEvent(new CustomEvent("hush:focus-end", { detail: api.state }));
+          return;
+        }
+        const leftSec = (state.focusEndAt - nowMs) / 1000;
+        if (leftSec <= 4 && !state.fading && state.playing) {
+          state.fading = true;
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+          master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, leftSec));
+        }
+        emit("hush:tick");
+        return;
+      }
+
       if (!state.loading && state.playing) {
-        state.elapsed += (now - lastT) / 1000;
+        state.used = Math.min(state.limit, state.used + (nowPerf - lastT) / 1000);
+        persist();
       }
-      lastT = now;
-      if (timerEndAt && Date.now() >= timerEndAt) {
-        timerEndAt = 0;
-        state.timerEndsAt = 0;
-        api.pause(1.8);
-        document.dispatchEvent(new CustomEvent("hush:timer-end"));
+      lastT = nowPerf;
+
+      const left = state.limit - state.used;
+      if (left <= FADE_OUT && !state.fading && state.playing) {
+        state.fading = true;
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+        master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, left));
       }
+
+      if (left <= 0) {
+        api.pause(0.1);
+        state.capped = true;
+        persist();
+        emit();
+        document.dispatchEvent(new CustomEvent("hush:capped", { detail: api.state }));
+        return;
+      }
+
       emit("hush:tick");
-    }, 500);
+    }, 250);
   }
 
   const api = {
     catalog: CAT,
     synthDefs: SYNTH_DEFS,
     MAX_LAYERS,
+    PREVIEW: state.limit,
+    FOCUS_DURATIONS,
     getSoundMeta(id) {
-      return SYNTH_DEFS[id] || CAT.sounds[id] || { name: id, short: "" };
+      return (has(SYNTH_DEFS, id) && SYNTH_DEFS[id]) || (has(CAT.sounds, id) && CAT.sounds[id]) || { name: id, short: "" };
     },
     get state() {
+      const effectiveEndAt =
+        state.focusOnly && state.focusActive && state.focusPaused
+          ? Date.now() + state.focusRemainingMs
+          : state.focusEndAt;
       return {
         ...state,
+        focusEndAt: effectiveEndAt,
         mix: state.mix.map((l) => ({ ...l }))
       };
     },
@@ -236,10 +372,75 @@
       }
       return Math.min(1, Math.sqrt(s / a.length) * 4);
     },
+    async startFocusSession(minutes) {
+      const valid = FOCUS_DURATIONS.includes(Number(minutes)) ? Number(minutes) : 25;
+      state.focusDurationMin = valid;
+      state.focusActive = true;
+      state.focusPaused = false;
+      state.focusRemainingMs = 0;
+      state.focusEndAt = Math.min(Date.now() + valid * 60000, Date.now() + FOCUS_MAX_MS);
+      persist();
+      return api.play();
+    },
+    pauseFocusSession(fadeSec = 0.14) {
+      if (!focusOnly || !state.focusActive || state.focusPaused) return;
+      api.pause(fadeSec);
+    },
+    async resumeFocusSession() {
+      if (!focusOnly || !state.focusActive) return;
+      return api.play();
+    },
+    endFocusSession() {
+      state.focusActive = false;
+      state.focusPaused = false;
+      state.focusRemainingMs = 0;
+      state.focusEndAt = 0;
+      persist();
+      if (ctx && (state.playing || state.loading)) {
+        api.pause(0.25);
+      } else {
+        state.playing = false;
+        state.loading = false;
+        state.fading = false;
+        clearInterval(clock);
+        emit();
+      }
+    },
     async play(placeId, customMix) {
+      if (focusOnly) {
+        if (!state.focusActive) {
+          state.focusEndAt = 0;
+          state.focusRemainingMs = 0;
+          state.focusPaused = false;
+          persist();
+          document.dispatchEvent(new CustomEvent("hush:focus-required", { detail: api.state }));
+          return;
+        }
+        if (state.focusPaused) {
+          const left = Math.min(Math.max(0, state.focusRemainingMs), FOCUS_MAX_MS);
+          if (left <= 0) {
+            api.endFocusSession();
+            return;
+          }
+          state.focusEndAt = Date.now() + left;
+          state.focusPaused = false;
+          state.focusRemainingMs = 0;
+          persist();
+        } else if (Date.now() >= state.focusEndAt) {
+          state.focusActive = false;
+          state.focusEndAt = 0;
+          persist();
+          document.dispatchEvent(new CustomEvent("hush:focus-required", { detail: api.state }));
+          return;
+        }
+      }
+      if (!focusOnly && state.capped) {
+        document.dispatchEvent(new CustomEvent("hush:capped", { detail: api.state }));
+        return;
+      }
       ensureCtx();
       if (ctx.state === "suspended") await ctx.resume();
-      const targetPlace = placeId && placeById[placeId] ? placeById[placeId] : null;
+      const targetPlace = placeId && has(placeById, placeId) ? placeById[placeId] : null;
       const switching = Boolean(targetPlace && targetPlace.id !== state.place.id) || Boolean(customMix);
       if (targetPlace) state.place = targetPlace;
       if (customMix && customMix.length) {
@@ -249,20 +450,46 @@
       }
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
-      state.playing = true;
+      state.fading = false;
       state.hasPlayed = true;
       startClock();
       document.dispatchEvent(new CustomEvent("hush:play", { detail: api.state }));
-      if (switching || !bus) await enter(state.mix);
-      else emit();
+      if (switching || !bus) {
+        await enter(state.mix);
+      } else {
+        state.playing = true;
+        emit();
+      }
     },
     pause(fadeSec = 0.14) {
-      if (!ctx || !state.playing) return;
+      if (focusOnly && state.focusActive && !state.focusPaused) {
+        const left = Math.max(0, state.focusEndAt - Date.now());
+        if (left <= 0) {
+          api.endFocusSession();
+          return;
+        }
+        state.focusRemainingMs = left;
+        state.focusPaused = true;
+        state.focusEndAt = 0;
+      }
+      if (!ctx || (!state.playing && !state.loading)) {
+        if (focusOnly && state.focusActive) {
+          state.playing = false;
+          state.loading = false;
+          clearInterval(clock);
+          persist();
+          emit();
+        }
+        return;
+      }
       master.gain.setTargetAtTime(0, ctx.currentTime, fadeSec);
       state.playing = false;
+      state.loading = false;
+      state.fading = false;
       clearInterval(clock);
+      persist();
       setTimeout(() => {
-        if (!state.playing && ctx && ctx.state === "running") ctx.suspend();
+        if (!state.playing && !state.loading && ctx && ctx.state === "running") ctx.suspend();
       }, Math.max(500, fadeSec * 4000));
       emit();
     },
@@ -299,7 +526,14 @@
     addLayer(id, vol = 0.4) {
       if (state.mix.length >= MAX_LAYERS || state.mix.some((l) => l.id === id)) return;
       state.mix.push({ id, vol });
-      if (bus && state.playing) startLayer(bus, id, vol);
+      if (bus) {
+        if (state.playing) startLayer(bus, id, vol);
+        else {
+          const old = bus;
+          bus = null;
+          old.layers.forEach((L) => { try { L.src.stop(); } catch {} });
+        }
+      }
       emit();
     },
     removeLayer(id) {
@@ -310,28 +544,22 @@
     },
     resetMix() {
       const orig = state.place.layers.map(([id, vol]) => ({ id, vol }));
-      state.mix.filter((l) => !orig.some((o) => o.id === l.id)).forEach((l) => bus && stopLayer(bus, l.id));
-      orig.forEach((o) => {
-        if (!state.mix.some((l) => l.id === o.id) && bus && state.playing) {
-          startLayer(bus, o.id, o.vol);
-        } else {
-          const L = bus && bus.layers.get(o.id);
-          if (L) L.g.gain.setTargetAtTime(o.vol, ctx.currentTime, 0.1);
-        }
-      });
-      state.mix = orig;
-      emit();
-    },
-    setSleepTimer(minutes) {
-      clearTimeout(timerHandle);
-      if (!minutes || minutes <= 0) {
-        timerEndAt = 0;
-        state.timerEndsAt = 0;
-        emit();
-        return;
+      if (bus && !state.playing) {
+        const old = bus;
+        bus = null;
+        old.layers.forEach((L) => { try { L.src.stop(); } catch {} });
+      } else {
+        state.mix.filter((l) => !orig.some((o) => o.id === l.id)).forEach((l) => bus && stopLayer(bus, l.id));
+        orig.forEach((o) => {
+          if (!state.mix.some((l) => l.id === o.id) && bus && state.playing) {
+            startLayer(bus, o.id, o.vol);
+          } else {
+            const L = bus && bus.layers.get(o.id);
+            if (L) L.g.gain.setTargetAtTime(o.vol, ctx.currentTime, 0.1);
+          }
+        });
       }
-      timerEndAt = Date.now() + minutes * 60000;
-      state.timerEndsAt = timerEndAt;
+      state.mix = orig;
       emit();
     },
     exportMixUrl(basePath = "/mix/") {
@@ -341,20 +569,49 @@
       url.searchParams.set("m", encoded);
       return url.toString();
     },
+    setVirtualPlace(id, name, layers, artId = state.place.id) {
+      state.place = { id, artId, name, short: "", intent: "relax", also: [], layers };
+      state.mix = layers.map(([lid, vol]) => ({ id: lid, vol }));
+      if (bus && !state.playing) {
+        const old = bus;
+        bus = null;
+        old.layers.forEach((L) => { try { L.src.stop(); } catch {} });
+      }
+      emit();
+      return api.state;
+    },
     importFromQuery(search = location.search) {
       const params = new URLSearchParams(search);
       const p = params.get("p");
       const m = params.get("m");
-      if (p && placeById[p]) {
+      if (p && has(placeById, p)) {
         state.place = placeById[p];
         state.mix = state.place.layers.map(([id, vol]) => ({ id, vol }));
+      } else if (p && p.startsWith("sound-")) {
+        const sid = p.slice(6);
+        if (has(CAT.sounds, sid) || has(SYNTH_DEFS, sid)) {
+          const matched = CAT.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
+          const meta = api.getSoundMeta(sid);
+          state.place = {
+            id: p,
+            artId: matched ? matched.id : initialPlace.id,
+            name: meta.name || sid,
+            short: meta.short || "",
+            intent: matched ? matched.intent : "relax",
+            also: [],
+            layers: [[sid, 0.65]]
+          };
+          state.mix = state.place.layers.map(([id, vol]) => ({ id, vol }));
+        }
       }
       if (m) {
         const parsed = m
           .split(",")
           .map((pair) => {
-            const [id, pct] = pair.split(":");
-            if (!id || (!CAT.sounds[id] && !SYNTH_DEFS[id])) return null;
+            const lastColon = pair.lastIndexOf(":");
+            const id = lastColon > 0 ? pair.slice(0, lastColon) : pair;
+            const pct = lastColon > 0 ? pair.slice(lastColon + 1) : "50";
+            if (!id || (!has(CAT.sounds, id) && !has(SYNTH_DEFS, id))) return null;
             const vol = Math.max(0.05, Math.min(1, (Number(pct) || 50) / 100));
             return { id, vol };
           })

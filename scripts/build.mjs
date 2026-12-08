@@ -4,6 +4,7 @@ import { SITE } from "../src/data/site.mjs";
 import { getClientCatalog } from "../src/data/catalog.mjs";
 import { build404Page, buildHomePage, buildLegalPages } from "../src/pages/core.mjs";
 import { buildAcquisitionPages } from "../src/pages/acquisition.mjs";
+import { buildToolPages } from "../src/pages/tools.mjs";
 
 const DIST = path.resolve("dist");
 
@@ -40,7 +41,7 @@ export async function buildSite({ loadModules = [] } = {}) {
   copyDir(path.resolve("src/styles"), path.join(DIST, "styles"));
   copyDir(path.resolve("src/scripts"), path.join(DIST, "scripts"));
 
-  for (const rootFile of ["favicon.svg", "llms.txt", ".nojekyll"]) {
+  for (const rootFile of ["favicon.svg", "llms.txt", "product.md", ".nojekyll"]) {
     if (fs.existsSync(rootFile)) {
       fs.copyFileSync(path.resolve(rootFile), path.join(DIST, rootFile));
     }
@@ -63,6 +64,8 @@ export async function buildSite({ loadModules = [] } = {}) {
   register("/", buildHomePage());
   for (const page of buildLegalPages()) {
     register(page.path, page.html);
+    // Old flat URLs (store listings, indexed links) keep working; canonical points at the folder route
+    writeRoute(page.path.replace(/\/$/, ".html"), page.html);
   }
   register("/404.html", build404Page(), false);
 
@@ -88,6 +91,6 @@ export async function buildSite({ loadModules = [] } = {}) {
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` || process.argv[1]?.endsWith("build.mjs")) {
-  const { routes } = await buildSite({ loadModules: [buildAcquisitionPages] });
+  const { routes } = await buildSite({ loadModules: [buildAcquisitionPages, buildToolPages] });
   console.log(`Built ${routes.length} sitemap routes into dist/`);
 }

@@ -1,0 +1,678 @@
+// Hushfield Interactive Tools: Noise Lab, Watch-Style Focus Timer (5–30m), Room Card & Embed Builder
+(() => {
+  const H = window.Hush;
+  if (!H) return;
+  const q = (s, root = document) => root.querySelector(s);
+  const qa = (s, root = document) => [...root.querySelectorAll(s)];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 1. Noise Lab (/noise-generator/)
+  const noiseRoot = q("[data-noise-lab]");
+  if (noiseRoot) {
+    let activeColor = "synth:brown";
+    H.setVirtualPlace("noise-lab", "Noise Lab", [[activeColor, 0.6]], "below-the-falls");
+
+    const toneSlider = q("[data-tone-slider]");
+    const toneVal = q("[data-tone-val]");
+    const labPlayBtn = q("[data-lab-play]");
+    const labStatus = q("[data-lab-status]");
+    const fmtLabLeft = (sec) => {
+      const s = Math.max(0, Math.ceil(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const syncLabState = () => {
+      const s = H.state;
+      const activeSynth = s.mix.find((l) => l.id.startsWith("synth:"));
+      if (activeSynth) activeColor = activeSynth.id;
+
+      qa("[data-noise-color]").forEach((b) =>
+        b.classList.toggle("is-active", Boolean(activeSynth && b.dataset.noiseColor === activeSynth.id))
+      );
+
+      if (labPlayBtn) labPlayBtn.textContent = s.playing ? "Pause" : "Play";
+      if (labStatus) {
+        const left = s.limit - s.used;
+        labStatus.textContent = s.capped
+          ? "Preview ended"
+          : s.loading
+            ? "Loading…"
+            : s.playing
+              ? `${fmtLabLeft(left)} left`
+              : s.used > 0
+                ? `Paused · ${fmtLabLeft(left)} left`
+                : "Ready · 2:30 preview";
+      }
+
+      const dialTitle = q("[data-dial-label] b");
+      if (dialTitle && activeSynth) {
+        dialTitle.textContent = H.getSoundMeta(activeSynth.id).name || "Noise Lab";
+      }
+    };
+
+    qa("[data-noise-color]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeColor = btn.dataset.noiseColor;
+        qa("[data-noise-color]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        const currentSynth = H.state.mix.find((l) => l.id.startsWith("synth:"));
+        const synthVol = currentSynth ? currentSynth.vol : 0.6;
+        const nonSynth = H.state.mix.filter((l) => !l.id.startsWith("synth:"));
+        const nextMix = [{ id: activeColor, vol: synthVol }, ...nonSynth].slice(0, H.MAX_LAYERS);
+        H.play(null, nextMix);
+        window.HushTrack?.("tool_used", { tool: "noise_lab_demo", color: activeColor });
+      });
+    });
+
+    if (toneSlider) {
+      const updateTone = () => {
+        const val = Math.max(0, Math.min(100, Number(toneSlider.value)));
+        const hz = Math.round(350 * Math.pow(18000 / 350, val / 100));
+        toneSlider.style.setProperty("--v", `${val}%`);
+        H.setTone(hz);
+        if (toneVal) {
+          toneVal.textContent =
+            val >= 85 ? "Open" : val >= 55 ? "Balanced" : val >= 25 ? "Warm" : "Deep";
+        }
+      };
+      toneSlider.addEventListener("input", updateTone);
+      updateTone();
+
+      q("[data-reset]")?.addEventListener("click", () => {
+        toneSlider.value = "100";
+        updateTone();
+      });
+    } else {
+      q("[data-reset]")?.addEventListener("click", () => H.setTone(18000));
+    }
+
+    document.addEventListener("hush:change", syncLabState);
+    document.addEventListener("hush:tick", syncLabState);
+    syncLabState();
+  }
+
+  // 2. Focus Timer (/focus-timer/) — 5–30m Watch-Style Studio + Full Lifecycle + Sound Mixing
+  const timerRoot = q("[data-focus-timer]");
+  if (timerRoot) {
+    const wheel = q("[data-wheel-listbox]");
+    const watchWrap = q("[data-watch-wrap]");
+    const clockWrap = q("[data-clock-wrap]");
+    const options = wheel ? qa("[role='option']", wheel) : [];
+    const getStopW = () => (options[0]?.offsetWidth || 64);
+    let selectedMin = H.state.focusDurationMin || 25;
+    let selectedIdx = Math.max(0, options.findIndex((o) => Number(o.dataset.value) === selectedMin));
+
+    const displayEl = q("[data-timer-display]");
+    const modeEl = q("[data-timer-mode]");
+    const subEl = q("[data-timer-sub]");
+    const startBtn = q("[data-timer-start]");
+    const startLabelEl = q("[data-timer-start-label]");
+    const endBtn = q("[data-timer-end]");
+    const doneBox = q("[data-focus-demo-done]");
+    const wheelGroup = q("[data-wheel-group]");
+    const sessionMeta = q("[data-session-meta]");
+    const sessionBlockEl = q("[data-session-block]");
+    const sessionRoomEl = q("[data-session-room]");
+    const placeSelect = q("[data-focus-place]");
+    const quickPlaceBtns = qa("[data-quick-place]");
+    const ftRoomEl = q("[data-ft-room]");
+    const ftRoomThumb = q("[data-ft-room-thumb]");
+    const ftRoomDesc = q("[data-ft-room-desc]");
+    const durPills = qa("[data-dur-pill]");
+    const durSteps = qa("[data-dur-step]");
+    const focusToggleBtn = q("[data-focus-mode-toggle]");
+    const focusModeLabel = q("[data-focus-mode-label]");
+    const progCircle = q(".ft-clock__prog");
+    const clockHalo = q(".ft-clock__halo");
+
+    const miniLink = q(".mini__info");
+    if (miniLink) miniLink.setAttribute("href", "#ft-stage");
+
+    const originalDocTitle = document.title;
+    const endTimeFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
+    const fmt = (sec) => {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${m}:${r}`;
+    };
+    const fmtEndAt = (msFromNow) => endTimeFmt.format(new Date(Date.now() + Math.max(0, msFromNow)));
+
+    const updateWheelVisuals = () => {
+      if (!wheel || !options.length) return;
+      const stopW = getStopW();
+      const exact = wheel.scrollLeft / stopW;
+      options.forEach((opt, idx) => {
+        if (reduce) {
+          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.48");
+          opt.style.setProperty("--opt-scale", "1");
+          return;
+        }
+        const dist = Math.abs(idx - exact);
+        const opacity = Math.max(0.42, 1 - dist * 0.25);
+        const scale = Math.max(0.86, 1 - dist * 0.06);
+        opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
+        opt.style.setProperty("--opt-scale", scale.toFixed(3));
+      });
+    };
+
+    let sessionCompleted = false;
+    let lastThumbId = "";
+    const getSoundDescription = (place) => {
+      if (!place) return "";
+      if (place.short) return place.short;
+      if (place.id?.startsWith("sound-")) {
+        const sid = place.id.slice(6);
+        return H.getSoundMeta(sid).short || "Individual ambient layer";
+      }
+      const catPlace = H.catalog.places.find((p) => p.id === place.id);
+      return catPlace?.short || "Custom ambient room";
+    };
+
+    const renderTimer = () => {
+      const s = H.state;
+      const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
+      const paused = Boolean(active && s.focusPaused);
+      const running = Boolean(active && !paused);
+      const lifecycle = running ? "running" : paused ? "paused" : sessionCompleted ? "completed" : "idle";
+
+      timerRoot.dataset.focusState = lifecycle;
+      document.body.classList.toggle("is-focus-running", lifecycle === "running");
+      document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
+      document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
+
+      const blockMin = s.focusDurationMin || selectedMin;
+      const remainingSec = running
+        ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
+        : paused
+          ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
+          : sessionCompleted
+            ? 0
+            : selectedMin * 60;
+
+      const progRatio =
+        running || paused
+          ? Math.min(1, Math.max(0, 1 - remainingSec / (blockMin * 60)))
+          : sessionCompleted
+            ? 1
+            : 0;
+
+      if (progCircle) progCircle.style.strokeDashoffset = String(1 - progRatio);
+      if (displayEl) displayEl.textContent = fmt(remainingSec);
+      if (wheelGroup) wheelGroup.hidden = active;
+      if (sessionMeta) sessionMeta.hidden = !active;
+      if (endBtn) endBtn.hidden = !active;
+      if (doneBox) doneBox.hidden = active || !sessionCompleted;
+
+      if (sessionBlockEl) sessionBlockEl.textContent = `${blockMin} min block`;
+      if (sessionRoomEl) sessionRoomEl.textContent = s.place.name;
+      if (ftRoomEl) ftRoomEl.textContent = s.place.name;
+      if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
+
+      const artId = s.place.artId || s.place.id;
+      if (ftRoomThumb && artId && artId !== "custom" && artId !== lastThumbId) {
+        lastThumbId = artId;
+        ftRoomThumb.src = `/assets/places/${artId}-sm.webp`;
+      }
+
+      quickPlaceBtns.forEach((btn) => {
+        const isCurrent = btn.dataset.quickPlace === s.place.id;
+        btn.classList.toggle("is-active", isCurrent);
+        btn.setAttribute("aria-pressed", String(isCurrent));
+      });
+
+      if (placeSelect) {
+        const targetVal = s.place.id?.startsWith("sound-")
+          ? `sound:${s.place.id.slice(6)}`
+          : `place:${s.place.id}`;
+        if ([...placeSelect.options].some((o) => o.value === targetVal) && placeSelect.value !== targetVal) {
+          placeSelect.value = targetVal;
+        }
+      }
+
+      if (lifecycle === "running") {
+        if (modeEl) modeEl.textContent = s.loading ? "Opening room…" : "Focusing";
+        if (subEl) subEl.textContent = `Ends at ${fmtEndAt(remainingSec * 1000)}`;
+        if (startLabelEl) startLabelEl.textContent = "Pause";
+        if (startBtn) startBtn.setAttribute("aria-label", "Pause focus session");
+        document.title = `${fmt(remainingSec)} · Focus Timer · Hushfield`;
+      } else if (lifecycle === "paused") {
+        if (modeEl) modeEl.textContent = "Paused";
+        if (subEl) subEl.textContent = `${blockMin} min block · paused`;
+        if (startLabelEl) startLabelEl.textContent = "Resume";
+        if (startBtn) startBtn.setAttribute("aria-label", "Resume focus session");
+        document.title = `Paused ${fmt(remainingSec)} · Focus Timer · Hushfield`;
+      } else if (lifecycle === "completed") {
+        if (modeEl) modeEl.textContent = "Session complete";
+        if (subEl) subEl.textContent = `${blockMin} min focused`;
+        if (startLabelEl) startLabelEl.textContent = `Start ${selectedMin}m again`;
+        if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute session again`);
+        document.title = originalDocTitle;
+      } else {
+        if (modeEl) modeEl.textContent = `Ready · ${selectedMin} min`;
+        if (subEl) subEl.textContent = `Ends ~${fmtEndAt(selectedMin * 60000)} · fades at 0:00`;
+        if (startLabelEl) startLabelEl.textContent = `Start ${selectedMin}m session`;
+        if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute focus session`);
+        document.title = originalDocTitle;
+      }
+    };
+
+    let programmaticScrollUntil = 0;
+    const commitIndex = (idx, scroll = false, instant = false) => {
+      if (!options.length) return;
+      selectedIdx = Math.max(0, Math.min(options.length - 1, idx));
+      selectedMin = Number(options[selectedIdx].dataset.value) || 25;
+      if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
+      options.forEach((o, i) => o.setAttribute("aria-selected", String(i === selectedIdx)));
+      wheel.setAttribute("aria-activedescendant", options[selectedIdx].id);
+      if (scroll) {
+        const useAuto = reduce || instant;
+        programmaticScrollUntil = useAuto ? 0 : performance.now() + 480;
+        wheel.scrollTo({
+          left: selectedIdx * getStopW(),
+          behavior: useAuto ? "auto" : "smooth"
+        });
+      }
+      durPills.forEach((pill) => {
+        const isCurrent = Number(pill.dataset.durPill) === selectedMin;
+        pill.classList.toggle("is-active", isCurrent);
+        pill.setAttribute("aria-pressed", String(isCurrent));
+      });
+      durSteps.forEach((step) => {
+        const dir = Number(step.dataset.durStep);
+        step.disabled = dir < 0 ? selectedIdx <= 0 : selectedIdx >= options.length - 1;
+      });
+      updateWheelVisuals();
+      renderTimer();
+    };
+
+    durPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const min = Number(pill.dataset.durPill);
+        const idx = options.findIndex((o) => Number(o.dataset.value) === min);
+        if (idx >= 0) commitIndex(idx, true);
+      });
+    });
+
+    durSteps.forEach((step) => {
+      step.addEventListener("click", () => {
+        commitIndex(selectedIdx + Number(step.dataset.durStep), true);
+      });
+    });
+
+    if (wheel && options.length) {
+      let wheelRaf = null;
+      let settleTimer = null;
+      let drag = null;
+      let moved = false;
+
+      commitIndex(selectedIdx, true, true);
+
+      wheel.addEventListener("scroll", () => {
+        if (!wheelRaf) {
+          wheelRaf = requestAnimationFrame(() => {
+            wheelRaf = null;
+            updateWheelVisuals();
+          });
+        }
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          if (drag || performance.now() < programmaticScrollUntil) return;
+          const settled = Math.round(wheel.scrollLeft / getStopW());
+          if (settled !== selectedIdx) commitIndex(settled, false);
+        }, 110);
+      });
+
+      wheel.addEventListener("touchstart", () => {
+        programmaticScrollUntil = 0;
+      }, { passive: true });
+
+      wheel.addEventListener("pointerdown", (e) => {
+        programmaticScrollUntil = 0;
+        if (e.pointerType === "touch" || e.button !== 0) return;
+        drag = { id: e.pointerId, x0: e.clientX, left0: wheel.scrollLeft };
+        moved = false;
+      });
+      wheel.addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x0;
+        if (!moved && Math.abs(dx) > 4) {
+          moved = true;
+          wheel.classList.add("is-dragging");
+          try { wheel.setPointerCapture(e.pointerId); } catch {}
+        }
+        if (moved) wheel.scrollLeft = drag.left0 - dx;
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        drag = null;
+        wheel.classList.remove("is-dragging");
+        if (moved) commitIndex(Math.round(wheel.scrollLeft / getStopW()), true);
+      };
+      wheel.addEventListener("pointerup", endDrag);
+      wheel.addEventListener("pointercancel", endDrag);
+
+      const handleWheelStep = (e) => {
+        if (H.state.focusActive) return;
+        const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(raw) >= 18 || e.deltaMode === 1) {
+          e.preventDefault();
+          commitIndex(selectedIdx + Math.sign(raw), true);
+        }
+      };
+      (watchWrap || wheel).addEventListener("wheel", handleWheelStep, { passive: false });
+      clockWrap?.addEventListener("wheel", handleWheelStep, { passive: false });
+
+      wheel.addEventListener("click", (e) => {
+        if (moved) { moved = false; return; }
+        const opt = e.target.closest("[role='option']");
+        if (opt) commitIndex(options.indexOf(opt), true);
+      });
+
+      wheel.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+          e.preventDefault();
+          commitIndex(selectedIdx + 1, true, true);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          commitIndex(selectedIdx - 1, true, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          commitIndex(0, true, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          commitIndex(options.length - 1, true, true);
+        }
+      });
+
+      addEventListener("resize", () => {
+        if (!H.state.focusActive) {
+          wheel.scrollLeft = selectedIdx * getStopW();
+          updateWheelVisuals();
+        }
+      });
+    }
+
+    const playChime = () => {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 528;
+        g.gain.setValueAtTime(0.001, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.4);
+        osc.connect(g).connect(ac.destination);
+        osc.onended = () => ac.close();
+        ac.resume?.();
+        osc.start();
+        osc.stop(ac.currentTime + 1.5);
+      } catch {}
+    };
+
+    const applySoundChoice = (val, autoplay) => {
+      if (!val) return;
+      if (val.startsWith("place:")) {
+        const pid = val.slice(6);
+        const placeObj = H.catalog.places.find((p) => p.id === pid);
+        if (placeObj) {
+          if (autoplay) H.play(pid);
+          else H.setVirtualPlace(placeObj.id, placeObj.name, placeObj.layers, placeObj.id);
+        }
+      } else if (val.startsWith("sound:")) {
+        const sid = val.slice(6);
+        const meta = H.getSoundMeta(sid);
+        const matched = H.catalog.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
+        const artId = matched ? matched.id : "empty-office-rain-outside";
+        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[sid, 0.65]], artId);
+        if (autoplay) H.play(null, [[sid, 0.65]]);
+      }
+    };
+
+    if (placeSelect) {
+      placeSelect.addEventListener("change", () => {
+        const livePlay = H.state.focusActive && !H.state.focusPaused;
+        applySoundChoice(placeSelect.value, livePlay);
+      });
+    }
+
+    quickPlaceBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const livePlay = H.state.focusActive && !H.state.focusPaused;
+        applySoundChoice(`place:${btn.dataset.quickPlace}`, livePlay);
+      });
+    });
+
+    if (startBtn) {
+      startBtn.addEventListener("click", () => {
+        const s = H.state;
+        const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
+        if (active) {
+          if (s.focusPaused || !s.playing) H.resumeFocusSession();
+          else H.pauseFocusSession();
+        } else {
+          sessionCompleted = false;
+          H.startFocusSession(selectedMin);
+          window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: selectedMin });
+        }
+        renderTimer();
+      });
+    }
+
+    if (endBtn) {
+      endBtn.addEventListener("click", () => {
+        sessionCompleted = false;
+        H.endFocusSession();
+        requestAnimationFrame(() => {
+          if (wheel) wheel.scrollLeft = selectedIdx * getStopW();
+          updateWheelVisuals();
+        });
+        renderTimer();
+      });
+    }
+
+    const setFocusMode = (on) => {
+      document.body.classList.toggle("is-focus-mode", on);
+      if (focusToggleBtn) focusToggleBtn.setAttribute("aria-pressed", String(on));
+      if (focusModeLabel) focusModeLabel.textContent = on ? "Exit focus" : "Focus view";
+    };
+
+    if (focusToggleBtn) {
+      focusToggleBtn.addEventListener("click", () => {
+        setFocusMode(!document.body.classList.contains("is-focus-mode"));
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+      if (e.code === "Space") {
+        if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY" || e.target?.closest("[role='listbox']")) return;
+        e.preventDefault();
+        startBtn?.click();
+      } else if (e.code === "KeyR" && H.state.focusActive) {
+        e.preventDefault();
+        endBtn?.click();
+      } else if (e.code === "KeyF") {
+        e.preventDefault();
+        setFocusMode(!document.body.classList.contains("is-focus-mode"));
+      } else if (e.key === "Escape" && document.body.classList.contains("is-focus-mode")) {
+        const navMenu = q("details.nav-menu");
+        if (!navMenu?.open) setFocusMode(false);
+      }
+    });
+
+    let clockHaloRaf = null;
+    const syncClockHalo = () => {
+      if (clockHalo && H.state.playing && !document.hidden && !reduce) {
+        if (!clockHaloRaf) {
+          const step = () => {
+            if (!H.state.playing || document.hidden || reduce) {
+              clockHaloRaf = null;
+              return;
+            }
+            const l = H.level();
+            clockHalo.style.transform = `scale(${1 + l * 0.14})`;
+            clockHalo.style.opacity = String(0.28 + l * 0.55);
+            clockHaloRaf = requestAnimationFrame(step);
+          };
+          clockHaloRaf = requestAnimationFrame(step);
+        }
+      } else {
+        if (clockHaloRaf) {
+          cancelAnimationFrame(clockHaloRaf);
+          clockHaloRaf = null;
+        }
+        if (clockHalo) {
+          clockHalo.style.transform = "scale(1)";
+          clockHalo.style.opacity = "";
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", syncClockHalo);
+
+    document.addEventListener("hush:tick", renderTimer);
+    document.addEventListener("hush:change", () => {
+      renderTimer();
+      syncClockHalo();
+    });
+    document.addEventListener("hush:focus-end", () => {
+      sessionCompleted = true;
+      playChime();
+      renderTimer();
+      syncClockHalo();
+    });
+    document.addEventListener("hush:focus-required", () => {
+      if (!startBtn) return;
+      startBtn.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      startBtn.focus({ preventScroll: true });
+      if (!reduce && startBtn.animate) {
+        startBtn.animate(
+          [
+            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(201,111,59,0.55)" },
+            { transform: "scale(1.04)", boxShadow: "0 0 0 10px rgba(201,111,59,0)" },
+            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(201,111,59,0)" }
+          ],
+          { duration: 650, easing: "ease-out" }
+        );
+      }
+    });
+
+    renderTimer();
+    syncClockHalo();
+  }
+
+  // 3. Shareable Mix, Preset Switcher & Embed Code (/mix/ & /embed/)
+  const mixPreset = q("[data-mix-preset]");
+  if (mixPreset) {
+    mixPreset.addEventListener("change", () => {
+      if (mixPreset.value) H.play(mixPreset.value);
+    });
+    const syncPreset = () => {
+      const pid = H.state.place.id;
+      if ([...mixPreset.options].some((o) => o.value === pid)) {
+        mixPreset.value = pid;
+      }
+    };
+    document.addEventListener("hush:change", syncPreset);
+    syncPreset();
+  }
+
+  const embedArt = q("[data-embed-art]");
+  const syncEmbedArt = () => {
+    if (!embedArt) return;
+    const artId = H.state.place.artId || H.state.place.id;
+    if (artId && artId !== "custom") {
+      embedArt.src = `/assets/places/${artId}-sm.webp`;
+    }
+  };
+  if (embedArt) {
+    document.addEventListener("hush:change", syncEmbedArt);
+    syncEmbedArt();
+  }
+
+  const embedOut = q("[data-embed-code]");
+  const syncEmbedCode = () => {
+    if (!embedOut) return;
+    const url = H.exportMixUrl("https://hushfield.xyz/embed/");
+    embedOut.value = `<iframe src="${url}" width="100%" height="120" style="border:0;border-radius:14px;overflow:hidden" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield"></iframe>`;
+  };
+  if (embedOut) {
+    document.addEventListener("hush:change", syncEmbedCode);
+    syncEmbedCode();
+  }
+
+  const copyEmbedBtn = q("[data-copy-embed]");
+  if (copyEmbedBtn && embedOut) {
+    copyEmbedBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(embedOut.value);
+        copyEmbedBtn.textContent = "Embed copied";
+        setTimeout(() => (copyEmbedBtn.textContent = "Copy embed code"), 2000);
+      } catch {}
+      window.HushTrack?.("mix_shared", { place_id: H.state.place.id, method: "embed_code" });
+    });
+  }
+
+  // Room Card PNG Export
+  const cardBtn = q("[data-export-card]");
+  if (cardBtn) {
+    cardBtn.addEventListener("click", async () => {
+      const s = H.state;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1080;
+      const c = canvas.getContext("2d");
+      c.fillStyle = "#162026";
+      c.fillRect(0, 0, 1080, 1080);
+
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.src = `/assets/places/${s.place.artId || s.place.id}.webp`;
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        c.globalAlpha = 0.45;
+        c.drawImage(img, 0, 0, 1080, 1080);
+        c.globalAlpha = 1;
+      } catch {}
+
+      const grad = c.createLinearGradient(0, 0, 0, 1080);
+      grad.addColorStop(0, "rgba(18, 26, 31, 0.4)");
+      grad.addColorStop(1, "rgba(14, 20, 24, 0.92)");
+      c.fillStyle = grad;
+      c.fillRect(0, 0, 1080, 1080);
+
+      c.fillStyle = "#f2ebe0";
+      c.font = "400 68px Georgia, serif";
+      c.fillText(s.place.name, 80, 220);
+
+      c.fillStyle = "#c4bcb0";
+      c.font = "400 30px system-ui, sans-serif";
+      c.fillText("Hushfield Room Preview", 80, 280);
+
+      s.mix.forEach((l, idx) => {
+        const y = 440 + idx * 110;
+        const meta = H.getSoundMeta(l.id);
+        c.fillStyle = "#f2ebe0";
+        c.font = "500 32px system-ui, sans-serif";
+        c.fillText(meta.name, 80, y);
+        c.fillStyle = "rgba(255,255,255,0.14)";
+        c.fillRect(80, y + 22, 920, 14);
+        c.fillStyle = "#c96f3b";
+        c.fillRect(80, y + 22, 920 * l.vol, 14);
+      });
+
+      c.fillStyle = "#9aa7ad";
+      c.font = "500 28px system-ui, sans-serif";
+      c.fillText("hushfield.xyz", 80, 990);
+
+      const link = document.createElement("a");
+      link.download = `hushfield-${s.place.id}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      window.HushTrack?.("mix_shared", { place_id: s.place.id, method: "room_card_png" });
+    });
+  }
+})();

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../site.js', import.meta.url), 'utf8');
@@ -91,3 +93,106 @@ assert.equal(classes.has('is-shown'), false, 'sticky CTA stays hidden after the 
 bar.transitionEnd({ propertyName: 'transform' });
 assert.equal(bar.hidden, true);
 console.log('site checks passed');
+
+test('internal link integrity across all 48 indexable pages', () => {
+  const distDir = path.resolve('dist');
+  const sitemap = readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8');
+  const routes = [...sitemap.matchAll(/<loc>https:\/\/hushfield\.xyz([^<]*)<\/loc>/g)].map((m) => m[1]);
+  assert.equal(routes.length, 48, `Expected 48 indexable routes in sitemap.xml, got ${routes.length}`);
+
+  const routeSet = new Set(routes);
+  const validTargets = new Set([...routes, '/404.html', '/embed/']);
+  const incoming = new Map(routes.map((r) => [r, new Set()]));
+  const mainLinksByRoute = new Map();
+
+  for (const route of routes) {
+    const filePath =
+      route === '/'
+        ? path.join(distDir, 'index.html')
+        : path.join(distDir, route.replace(/^\/+/, ''), 'index.html');
+    const html = readFileSync(filePath, 'utf8');
+
+    const allHrefs = [...html.matchAll(/<a\b[^>]*\bhref="(\/[^"]*)"/gi)].map((m) => m[1]);
+    for (const rawHref of allHrefs) {
+      if (rawHref.startsWith('//')) continue;
+      const cleanPath = rawHref.split('#')[0].split('?')[0] || '/';
+      const isBuiltRoute = validTargets.has(cleanPath);
+      const isBuiltAsset = existsSync(path.join(distDir, cleanPath.replace(/^\/+/, '')));
+      assert.ok(isBuiltRoute || isBuiltAsset, `Broken internal link "${rawHref}" on ${route}`);
+
+      if (routeSet.has(cleanPath) && cleanPath !== route) {
+        incoming.get(cleanPath).add(route);
+      }
+    }
+
+    const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+    assert.ok(mainMatch, `Missing <main> on ${route}`);
+    const mainHrefs = [...mainMatch[1].matchAll(/<a\b[^>]*\bhref="(\/[^"]*)"/gi)]
+      .map((m) => m[1])
+      .filter((h) => !h.startsWith('//'));
+    mainLinksByRoute.set(route, mainHrefs);
+
+    const outgoingRoutes = mainHrefs
+      .map((h) => h.split('#')[0].split('?')[0] || '/')
+      .filter((p) => routeSet.has(p) && p !== route);
+    assert.ok(outgoingRoutes.length > 0, `Expected outgoing contextual links in <main> on ${route}`);
+  }
+
+  for (const route of routes) {
+    assert.ok(incoming.get(route).size > 0, `Orphan page detected: ${route} has 0 incoming internal links`);
+  }
+
+  // Homepage <main> contextual links
+  const homeMain = mainLinksByRoute.get('/').map((h) => h.split('#')[0].split('?')[0]);
+  for (const target of ['/places/', '/sounds/', '/noise-generator/', '/focus-timer/', '/mix/', '/for/sleep/', '/for/focus/']) {
+    assert.ok(homeMain.includes(target), `Homepage <main> missing contextual link to ${target}`);
+  }
+
+  // Comparison pages <main> contextual links
+  for (const comp of ['/compare/calm-alternative/', '/compare/noisli-alternative/', '/compare/portal-alternative/']) {
+    const links = mainLinksByRoute.get(comp);
+    const paths = links.map((h) => h.split('#')[0].split('?')[0]);
+    for (const target of [
+      '/places/',
+      '/sounds/',
+      '/for/sleep/',
+      '/for/focus/',
+      '/noise-generator/',
+      '/focus-timer/',
+      '/mix/',
+      '/places/apartment-after-midnight/',
+      '/places/empty-office-rain-outside/',
+      '/places/corner-table-rain-outside/'
+    ]) {
+      assert.ok(paths.includes(target), `${comp} <main> missing contextual link to ${target}`);
+    }
+  }
+
+  // All 19 Sound pages <main> have Places, Related Sounds, /mix/?p=sound-<id>, and /for/* links
+  const soundRoutes = routes.filter((r) => r.startsWith('/sounds/') && r !== '/sounds/');
+  assert.equal(soundRoutes.length, 19);
+  for (const sr of soundRoutes) {
+    const slug = sr.replace(/^\/sounds\/|\/$/g, '');
+    const links = mainLinksByRoute.get(sr);
+    assert.ok(
+      links.some((h) => h.startsWith('/places/') && h !== '/places/'),
+      `${sr} <main> must link to at least one Place`
+    );
+    assert.ok(
+      links.some((h) => h.startsWith('/sounds/') && h !== '/sounds/' && h !== sr),
+      `${sr} <main> must link to at least one Related Sound`
+    );
+    assert.ok(links.includes(`/mix/?p=sound-${slug}`), `${sr} <main> must link to /mix/?p=sound-${slug}`);
+    assert.ok(links.some((h) => h.startsWith('/for/')), `${sr} <main> must link to a /for/* use-case page`);
+  }
+
+  // All 12 Place pages <main> link to /mix/?p=<id> and at least one /for/* page
+  const placeRoutes = routes.filter((r) => r.startsWith('/places/') && r !== '/places/');
+  assert.equal(placeRoutes.length, 12);
+  for (const pr of placeRoutes) {
+    const slug = pr.replace(/^\/places\/|\/$/g, '');
+    const links = mainLinksByRoute.get(pr);
+    assert.ok(links.includes(`/mix/?p=${slug}`), `${pr} <main> must link to /mix/?p=${slug}`);
+    assert.ok(links.some((h) => h.startsWith('/for/')), `${pr} <main> must link to a /for/* use-case page`);
+  }
+});

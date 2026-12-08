@@ -57,7 +57,7 @@
   } catch {}
 
   const capture = (event, details = {}) => {
-    if (!isProd || gpc) return;
+    if (!isProd || gpc || window.top !== window) return;
     const payload = {
       token,
       event,
@@ -108,12 +108,16 @@
   });
 
   document.addEventListener("hush:tick", (e) => {
-    const sec = Math.floor(e.detail?.elapsed || 0);
-    for (const m of [15, 60, 180]) {
+    const sec = Math.floor(e.detail?.used || 0);
+    for (const m of [15, 60, 120]) {
       if (sec >= m && !firedMilestones.has(m)) {
         firedMilestones.add(m);
         capture("audio_milestone", { seconds: m, place_id: e.detail?.place?.id || null });
       }
     }
+  });
+
+  document.addEventListener("hush:capped", (e) => {
+    capture("preview_finished", { place_id: e.detail?.place?.id || null });
   });
 })();
