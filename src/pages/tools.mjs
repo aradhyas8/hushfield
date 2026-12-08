@@ -232,7 +232,6 @@ function buildFocusTimerPage() {
                 ${watchStops}
               </div>
             </div>
-            <p class="ft-watch__hint" aria-hidden="true">Drag or scroll · 1 min increments (5 to 30m)</p>
           </div>
 
           <div class="ft-session-meta" data-session-meta hidden>
@@ -352,8 +351,6 @@ function buildFocusTimerPage() {
               { href: "/noise-generator/", label: "Noise Lab" },
               { href: "/mix/", label: "Sound Mixer" },
               { href: "/places/", label: "All Places" },
-              { href: "/sounds/", label: "All Sounds" },
-              { href: "/for/focus/", label: "For Focus" },
               { href: "/for/concentration/", label: "For Studying" }
             ],
             "Explore more focus rooms and tools"

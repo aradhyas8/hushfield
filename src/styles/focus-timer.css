@@ -421,8 +421,8 @@ body.is-focus-mode .ft-room-jump {
   scrollbar-width: none;
   cursor: grab;
   touch-action: pan-x;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
 }
 
 .ft-watch__track::before,
@@ -487,31 +487,23 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-watch__num {
-  font: 500 0.78rem / 1 var(--font-body);
+  font: 500 0.8rem / 1 var(--font-body);
   font-variant-numeric: tabular-nums;
   color: inherit;
-  opacity: 0;
+  opacity: 0.72;
   transition: opacity 120ms var(--ease-out);
 }
 
 .ft-watch__stop--major .ft-watch__num {
   font-weight: 600;
   font-size: 0.9rem;
-  opacity: 0.88;
+  opacity: 0.94;
 }
 
 .ft-watch__stop[aria-selected="true"] .ft-watch__num {
   font-weight: 600;
   font-size: 0.98rem;
   opacity: 1;
-}
-
-.ft-watch__hint {
-  margin: 0;
-  text-align: center;
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
-  color: var(--color-ink-3);
 }
 
 /* ---- Active Session Summary & Controls ---- */
