@@ -6,10 +6,38 @@ import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import {
   renderBreadcrumbs,
   renderGetBand,
+  renderLinkRow,
   renderMixerSheet,
   renderPlayDial,
   renderStoreButtons
 } from "../templates/components.mjs";
+
+const INTENT_USE_CASE = {
+  sleep: { href: "/for/sleep/", label: "More for Sleep" },
+  focus: { href: "/for/focus/", label: "More for Focus" },
+  relax: { href: "/for/relax/", label: "More for Relaxation" },
+  mask: { href: "/for/noise-masking/", label: "More for Noise Masking" }
+};
+
+const COMPLEMENTARY_SOUNDS = {
+  "air-conditioner": ["deep-brown-noise", "soft-brown-noise", "rainy-window"],
+  "fireplace-crackle": ["rainy-window", "forest-stream", "subtle-crickets"]
+};
+
+function renderSoundCard(id, s) {
+  return `<a class="card" href="/sounds/${id}/">
+    <div class="card__body">
+      <div class="card__row">
+        <img class="card__thumb" src="/assets/sounds/${id}.webp" alt="" width="40" height="40">
+        <div>
+          <span class="eyebrow">${escapeHtml(s.category)}</span>
+          <h3>${escapeHtml(s.name)}</h3>
+        </div>
+      </div>
+      <p>${escapeHtml(s.short)}</p>
+    </div>
+  </a>`;
+}
 
 function renderPlaceCard(p, headingTag = "h3") {
   return `<a class="card" href="/places/${p.id}/" data-intent="${escapeHtml(p.intent)}" data-also="${escapeHtml(p.also.join(","))}">
@@ -68,6 +96,23 @@ function buildPlacesIndex() {
       </div>
       <div class="card-grid">${cards}</div>
       ${renderFilterScript("places", "card.dataset.intent === val || (card.dataset.also || '').split(',').includes(val)")}
+      <div style="margin-top:var(--space-xl)">
+        <span class="eyebrow">Explore more</span>
+        ${renderLinkRow(
+          [
+            { href: "/sounds/", label: "Browse 19 Sound Layers" },
+            { href: "/mix/", label: "Custom Sound Mixer" },
+            { href: "/focus-timer/", label: "Focus Timer" },
+            { href: "/noise-generator/", label: "Noise Lab" },
+            { href: "/for/sleep/", label: "For Sleep" },
+            { href: "/for/focus/", label: "For Focus" },
+            { href: "/for/concentration/", label: "For Studying" },
+            { href: "/for/relax/", label: "For Relaxation" },
+            { href: "/for/noise-masking/", label: "Noise Masking" }
+          ],
+          "Explore sounds, tools, and use cases"
+        )}
+      </div>
     </div>
   </main>${renderGetBand({ placement: "places_index" })}`;
 
@@ -117,6 +162,16 @@ function buildPlacePages() {
         </a>`;
       })
       .join("");
+
+    const placeIntents = [...new Set([p.intent, ...p.also])];
+    const placeLinks = [
+      { href: `/mix/?p=${p.id}`, label: "Customize in Sound Mixer", btn: true },
+      ...(placeIntents.includes("focus") || placeIntents.includes("mask")
+        ? [{ href: "/focus-timer/", label: "Pair with Focus Timer", btn: true }]
+        : []),
+      ...placeIntents.map((intent) => INTENT_USE_CASE[intent]).filter(Boolean),
+      ...(placeIntents.includes("mask") ? [{ href: "/noise-generator/", label: "Noise Lab" }] : [])
+    ];
 
     const related = PLACES.filter(
       (other) => other.id !== p.id && (other.intent === p.intent || other.also.includes(p.intent))
@@ -168,6 +223,7 @@ function buildPlacePages() {
             <p>Adjust any layer below or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device.</p>
           </div>
           ${renderMixerSheet(p.name, p.layers.length, true, { wide: true })}
+          ${renderLinkRow(placeLinks, "Tools and related use cases")}
         </div>
       </section>
 
@@ -258,6 +314,22 @@ function buildSoundsIndex() {
       </div>
       <div class="card-grid">${cards}</div>
       ${renderFilterScript("sounds", "card.dataset.category === val")}
+      <div style="margin-top:var(--space-xl)">
+        <span class="eyebrow">Explore more</span>
+        ${renderLinkRow(
+          [
+            { href: "/places/", label: "Browse Ambient Places" },
+            { href: "/mix/", label: "Custom Sound Mixer" },
+            { href: "/noise-generator/", label: "Noise Lab" },
+            { href: "/focus-timer/", label: "Focus Timer" },
+            { href: "/for/sleep/", label: "For Sleep" },
+            { href: "/for/focus/", label: "For Focus" },
+            { href: "/for/noise-masking/", label: "Noise Masking" },
+            { href: "/for/relax/", label: "For Relaxation" }
+          ],
+          "Explore places, tools, and use cases"
+        )}
+      </div>
     </div>
   </main>${renderGetBand({ placement: "sounds_index" })}`;
 
@@ -303,24 +375,31 @@ function buildSoundPages() {
           : s.category === "Color Noise" || s.category === "Mechanical & Room"
             ? "mask"
             : "sleep");
-    const sameCategory = entries
+    const sameCategoryIds = entries
       .filter(([oid, os]) => oid !== id && os.category === s.category)
       .slice(0, 3)
-      .map(
-        ([oid, os]) => `<a class="card" href="/sounds/${oid}/">
-        <div class="card__body">
-          <div class="card__row">
-            <img class="card__thumb" src="/assets/sounds/${oid}.webp" alt="" width="40" height="40">
-            <div>
-              <span class="eyebrow">${escapeHtml(os.category)}</span>
-              <h3>${escapeHtml(os.name)}</h3>
-            </div>
-          </div>
-          <p>${escapeHtml(os.short)}</p>
-        </div>
-      </a>`
-      )
+      .map(([oid]) => oid);
+    const relatedSoundIds = sameCategoryIds.length ? sameCategoryIds : COMPLEMENTARY_SOUNDS[id] || [];
+    const relatedSoundsHeading = sameCategoryIds.length ? `More in ${s.category}` : "Pairs well with";
+    const sameCategory = relatedSoundIds
+      .filter((oid) => SOUNDS[oid])
+      .map((oid) => renderSoundCard(oid, SOUNDS[oid]))
       .join("");
+
+    const soundUseCase = INTENT_USE_CASE[atmosphere] || INTENT_USE_CASE.sleep;
+    const soundLinks = [
+      { href: `/mix/?p=sound-${id}`, label: "Open in Sound Mixer", btn: true },
+      ...(atmosphere === "mask" || s.category === "Color Noise"
+        ? [{ href: "/noise-generator/", label: "Noise Lab", btn: true }]
+        : []),
+      ...(atmosphere === "focus" ? [{ href: "/focus-timer/", label: "Focus Timer", btn: true }] : []),
+      soundUseCase,
+      ...(atmosphere !== "sleep" ? [INTENT_USE_CASE.sleep] : [INTENT_USE_CASE.mask])
+    ];
+
+    const fallbackPlaces = featuredIn.length
+      ? []
+      : PLACES.filter((p) => p.intent === atmosphere || p.also.includes(atmosphere)).slice(0, 3);
 
     const content = `<main>
       <section class="hero hero--compact" aria-labelledby="sound-h">
@@ -348,6 +427,7 @@ function buildSoundPages() {
             <h2 id="mix-sound-h">Preview ${escapeHtml(s.name)} with other sounds</h2>
           </div>
           ${renderMixerSheet(s.name, 1, true, { title: "Build your mix", wide: true })}
+          ${renderLinkRow(soundLinks, "Tools and use cases for this sound")}
         </div>
       </section>
 
@@ -362,7 +442,16 @@ function buildSoundPages() {
                 <div class="card-grid">${featuredIn.map((p) => renderPlaceCard(p)).join("")}</div>
               </div>
             </section>`
-          : ""
+          : `<section class="section" aria-labelledby="places-in-h">
+              <div class="section__inner">
+                <div class="section__head">
+                  <span class="eyebrow">Layer it anywhere</span>
+                  <h2 id="places-in-h">Where to use ${escapeHtml(s.name)}</h2>
+                  <p>${escapeHtml(s.name)} is a standalone layer you can add to any room in the <a href="/mix/?p=sound-${id}" style="color:var(--color-link)">Sound Mixer</a>${s.category === "Color Noise" ? ` or <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a>` : ""}, or layer over these Places.</p>
+                </div>
+                <div class="card-grid">${fallbackPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
+              </div>
+            </section>`
       }
 
       ${
@@ -370,7 +459,7 @@ function buildSoundPages() {
           ? `<section class="section" aria-labelledby="rel-sound-h">
               <div class="section__inner">
                 <div class="section__head">
-                  <span class="eyebrow">More in ${escapeHtml(s.category)}</span>
+                  <span class="eyebrow">${escapeHtml(relatedSoundsHeading)}</span>
                   <h2 id="rel-sound-h">Related Sounds</h2>
                 </div>
                 <div class="card-grid">${sameCategory}</div>
@@ -489,6 +578,17 @@ function buildUseCasePages() {
             <h2 id="uc-mix-h">${escapeHtml(uc.mixerHeading)}</h2>
           </div>
           ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
+          ${renderLinkRow(
+            [
+              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer", btn: true },
+              ...(uc.slug === "focus" || uc.slug === "concentration"
+                ? [{ href: "/focus-timer/", label: "Open 5–30m Focus Timer", btn: true }]
+                : [{ href: "/noise-generator/", label: "Open Noise Lab", btn: true }]),
+              { href: "/places/", label: "Browse all Places" },
+              { href: "/sounds/", label: "Browse all Sounds" }
+            ],
+            "Interactive tools and catalogs"
+          )}
         </div>
       </section>
 
@@ -576,6 +676,16 @@ function buildComparisonPages() {
       )
       .join("");
 
+    const featuredPlaces = [
+      "apartment-after-midnight",
+      "empty-office-rain-outside",
+      "corner-table-rain-outside"
+    ]
+      .map((pid) => PLACES.find((p) => p.id === pid))
+      .filter(Boolean)
+      .map((p) => renderPlaceCard(p))
+      .join("");
+
     const content = `<main>
       <section class="hero hero--compact" aria-labelledby="comp-h">
         <div class="hero__art" style="background-image:url(/assets/places/${defaultP.id}.webp)"></div>
@@ -617,6 +727,28 @@ function buildComparisonPages() {
             <h2 id="comp-try-h">Preview the 4-layer mixer right here</h2>
           </div>
           ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
+          ${renderLinkRow(
+            [
+              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer", btn: true },
+              { href: "/noise-generator/", label: "Noise Lab" },
+              { href: "/focus-timer/", label: "Focus Timer" },
+              { href: "/places/", label: "Browse Places" },
+              { href: "/sounds/", label: "Browse Sounds" },
+              { href: "/for/sleep/", label: "For Sleep" },
+              { href: "/for/focus/", label: "For Focus" }
+            ],
+            "Explore Hushfield tools and rooms"
+          )}
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="comp-places-h">
+        <div class="section__inner">
+          <div class="section__head">
+            <span class="eyebrow">Listen before you install</span>
+            <h2 id="comp-places-h">Featured Places to preview</h2>
+          </div>
+          <div class="card-grid">${featuredPlaces}</div>
         </div>
       </section>
 

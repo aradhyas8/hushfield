@@ -2231,3 +2231,10 @@ body.show-mini .site-foot {
     gap: 0.5rem;
   }
 }
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: var(--space-md);
+}

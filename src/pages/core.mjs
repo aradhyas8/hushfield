@@ -6,6 +6,7 @@ import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import {
   renderAppShowcase,
   renderGetBand,
+  renderLinkRow,
   renderMixerSheet,
   renderPlayDial,
   renderStoreButtons
@@ -88,7 +89,7 @@ export function buildHomePage() {
 
     <section class="note" aria-labelledby="places-h">
       <h2 id="places-h">Or pick the room yourself.</h2>
-      <p>Each place is a few real recordings layered into a room. Tap one to step inside.</p>
+      <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/" style="color:var(--color-link)">Places</a> and <a href="/sounds/" style="color:var(--color-link)">sound layers</a>.</p>
     </section>
     <div class="places" role="region" aria-label="Places"><ul data-places></ul>
       <div class="places__controls">
@@ -102,9 +103,29 @@ export function buildHomePage() {
       <h2 id="tune-h">Then make the room yours.</h2>
       <p>Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
       ${renderMixerSheet("Corner Table, Rain Outside", 3, true)}
+      <p style="margin-top:var(--space-md);color:var(--color-ink-2);font-size:var(--text-sm)">Open a dedicated browser tool: <a href="/mix/" style="color:var(--color-link)">Custom Sound Mixer</a> · <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a> · <a href="/focus-timer/" style="color:var(--color-link)">Focus Timer</a></p>
     </section>
 
     ${renderAppShowcase()}
+    <section class="note" aria-labelledby="explore-h">
+      <h2 id="explore-h">Explore by mood &amp; tools.</h2>
+      <p>Step straight into a room built for tonight, or open a browser tool with no account needed.</p>
+      ${renderLinkRow(
+        [
+          { href: "/for/sleep/", label: "For Sleep" },
+          { href: "/for/focus/", label: "For Focus" },
+          { href: "/for/concentration/", label: "For Studying" },
+          { href: "/for/relax/", label: "For Relaxation" },
+          { href: "/for/noise-masking/", label: "Noise Masking" },
+          { href: "/places/", label: "All Places" },
+          { href: "/sounds/", label: "All Sounds" },
+          { href: "/focus-timer/", label: "Focus Timer" },
+          { href: "/noise-generator/", label: "Noise Lab" },
+          { href: "/mix/", label: "Sound Mixer" }
+        ],
+        "Explore Hushfield by mood and tool"
+      )}
+    </section>
     ${renderGetBand({ placement: "get" })}
   </main>`;
 
@@ -150,7 +171,28 @@ export function buildLegalPages() {
   return pages.map((p) => {
     const inner = extractMain(p.source);
     const legalFooter = p.path === "/support/" ? `<p class="fineprint">${SITE.operator}</p>` : "";
-    const content = `<main class="section"><div class="prose">${inner}${legalFooter}</div></main>${renderGetBand({
+    const legalLinks =
+      p.path === "/support/"
+        ? renderLinkRow(
+            [
+              { href: "/places/", label: "Browse Places" },
+              { href: "/sounds/", label: "Browse Sounds" },
+              { href: "/focus-timer/", label: "Focus Timer" },
+              { href: "/noise-generator/", label: "Noise Lab" },
+              { href: "/privacy/", label: "Privacy Policy" },
+              { href: "/terms/", label: "Terms of Use" }
+            ],
+            "Helpful Hushfield pages"
+          )
+        : renderLinkRow(
+            [
+              { href: "/support/", label: "Help & Support" },
+              { href: "/places/", label: "Browse Places" },
+              { href: "/focus-timer/", label: "Focus Timer" }
+            ],
+            "Helpful Hushfield pages"
+          );
+    const content = `<main class="section"><div class="prose">${inner}${legalFooter}${legalLinks}</div></main>${renderGetBand({
       heading: "Somewhere quieter, on your phone.",
       lede: "Step into an ambient place for sleep, focus, or a quieter moment. Ad-free, screen-off playback with no account needed.",
       placement: "legal"

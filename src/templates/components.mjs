@@ -127,3 +127,13 @@ export function renderBreadcrumbs(items) {
     .join('<span aria-hidden="true">/</span>');
   return `<nav class="breadcrumbs" aria-label="Breadcrumb">${links}</nav>`;
 }
+
+export function renderLinkRow(links, ariaLabel = "Related pages") {
+  const items = links
+    .map(
+      (l) =>
+        `<a class="${l.accent ? "btn btn--accent" : l.btn ? "btn" : "chip"}" href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a>`
+    )
+    .join("");
+  return `<nav class="link-row" aria-label="${escapeHtml(ariaLabel)}">${items}</nav>`;
+}

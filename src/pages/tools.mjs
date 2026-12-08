@@ -5,6 +5,7 @@ import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import {
   renderBreadcrumbs,
   renderGetBand,
+  renderLinkRow,
   renderMixerSheet,
   renderPlayDial,
   renderStoreButtons
@@ -62,6 +63,17 @@ function buildNoiseGeneratorPage() {
             <input type="range" min="0" max="100" value="100" step="1" style="--v:100%" data-tone-slider aria-label="Tone warmth filter">
           </div>
         </div>
+        ${renderLinkRow(
+          [
+            { href: "/focus-timer/", label: "Focus Timer" },
+            { href: "/noise-generator/", label: "Noise Lab" },
+            { href: "/places/", label: "Browse Places" },
+            { href: "/sounds/", label: "Browse Sounds" },
+            { href: "/for/sleep/", label: "For Sleep" },
+            { href: "/for/focus/", label: "For Focus" }
+          ],
+          "Explore more rooms and tools"
+        )}
       </div>
     </section>
 
@@ -72,6 +84,17 @@ function buildNoiseGeneratorPage() {
           <p>Blend up to three Hushfield stems—like Rain on the Window or Soft Wind—in this interactive demo, then save mixes on-device in the mobile app.</p>
         </div>
         ${renderMixerSheet("Noise Lab", 1, true).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
+        ${renderLinkRow(
+          [
+            { href: "/focus-timer/", label: "Focus Timer" },
+            { href: "/mix/", label: "Custom Sound Mixer" },
+            { href: "/places/", label: "Browse Places" },
+            { href: "/sounds/", label: "Browse Sounds" },
+            { href: "/for/noise-masking/", label: "For Noise Masking" },
+            { href: "/for/sleep/", label: "For Sleep" }
+          ],
+          "Explore more rooms and tools"
+        )}
       </div>
     </section>
 
@@ -310,6 +333,17 @@ function buildFocusTimerPage() {
         <div class="ft-get__copy">
           <h2 id="get-h">Keep your focus room running screen-off.</h2>
           <p>Browser sessions run 5–30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
+          ${renderLinkRow(
+            [
+              { href: "/noise-generator/", label: "Noise Lab" },
+              { href: "/mix/", label: "Sound Mixer" },
+              { href: "/places/", label: "All Places" },
+              { href: "/sounds/", label: "All Sounds" },
+              { href: "/for/focus/", label: "For Focus" },
+              { href: "/for/concentration/", label: "For Studying" }
+            ],
+            "Explore more focus rooms and tools"
+          )}
           <p class="ft-get__meta">Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
         </div>
         ${renderStoreButtons("focus_timer_bottom")}
@@ -408,6 +442,17 @@ function buildMixPage() {
             </div>
           </div>
         </div>
+        ${renderLinkRow(
+          [
+            { href: "/focus-timer/", label: "Focus Timer" },
+            { href: "/noise-generator/", label: "Noise Lab" },
+            { href: "/places/", label: "Browse Places" },
+            { href: "/sounds/", label: "Browse Sounds" },
+            { href: "/for/sleep/", label: "For Sleep" },
+            { href: "/for/focus/", label: "For Focus" }
+          ],
+          "Explore more rooms and tools"
+        )}
       </div>
     </section>
 
