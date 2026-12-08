@@ -476,6 +476,22 @@
       if (p && placeById[p]) {
         state.place = placeById[p];
         state.mix = state.place.layers.map(([id, vol]) => ({ id, vol }));
+      } else if (p && p.startsWith("sound-")) {
+        const sid = p.slice(6);
+        if (CAT.sounds[sid] || SYNTH_DEFS[sid]) {
+          const matched = CAT.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
+          const meta = api.getSoundMeta(sid);
+          state.place = {
+            id: p,
+            artId: matched ? matched.id : initialPlace.id,
+            name: meta.name || sid,
+            short: meta.short || "",
+            intent: matched ? matched.intent : "relax",
+            also: [],
+            layers: [[sid, 0.65]]
+          };
+          state.mix = state.place.layers.map(([id, vol]) => ({ id, vol }));
+        }
       }
       if (m) {
         const parsed = m

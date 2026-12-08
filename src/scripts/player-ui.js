@@ -82,7 +82,7 @@
   if (track && CAT.places.length > 1) {
     const card = (p, clone) => `
       <li${clone ? ' aria-hidden="true"' : ""}><button class="place" type="button" data-place="${p.id}" aria-pressed="false"${clone ? ' tabindex="-1"' : ""}>
-        <img src="${art(p.id, true)}" alt="${clone ? "" : p.name}" width="480" height="600">
+        <img src="${art(p.id, true)}" alt="" width="480" height="600">
         <span class="place__meta"><b>${p.name}</b><small>${p.short}</small></span>
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
       </button></li>`;
@@ -169,7 +169,7 @@
           driftV = 0;
         }
       } else if (mode === "drift") {
-        const want = inView && !hold && !H.state.playing && t > resumeAt && !reduce ? DRIFT : 0;
+        const want = inView && !hold && t > resumeAt && !reduce ? DRIFT : 0;
         driftV += (want - driftV) * (1 - Math.exp(-dt / 0.6));
         x += driftV * dt;
       }
@@ -199,12 +199,12 @@
 
     $("[data-places-prev]")?.addEventListener("click", () => {
       used();
-      springTo(nearest(x - step));
+      springTo(nearest((mode === "spring" ? target : x) - step));
       pauseFor(4000);
     });
     $("[data-places-next]")?.addEventListener("click", () => {
       used();
-      springTo(nearest(x + step));
+      springTo(nearest((mode === "spring" ? target : x) + step));
       pauseFor(4000);
     });
 
@@ -313,6 +313,7 @@
       }
       const b = e.target.closest("[data-place]");
       if (b) {
+        pauseFor(4000);
         window.HushTrack?.("place_selected", { place_id: b.dataset.place, source: "carousel" });
         H.play(b.dataset.place);
       }
@@ -422,6 +423,20 @@
     mixKey = key;
     const fresh = (id) => (prevIds.length && !prevIds.includes(id) ? " is-new" : "");
 
+    const active = document.activeElement;
+    let focusHint = null;
+    if (active && layersEl.contains(active)) {
+      if (active.matches("input[type=range][data-id]")) {
+        focusHint = { area: "range", id: active.dataset.id };
+      } else if (active.matches("[data-remove]")) {
+        const remBtns = $$("[data-remove]", layersEl);
+        focusHint = { area: "remove", id: active.dataset.remove, idx: remBtns.indexOf(active) };
+      }
+    } else if (active && addEl && addEl.contains(active) && active.matches("[data-addid]")) {
+      const addBtns = $$("[data-addid]", addEl);
+      focusHint = { area: "add", id: active.dataset.addid, idx: addBtns.indexOf(active) };
+    }
+
     const SYNTH_SVG = `<span class="layer__synth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12h2m3-5v10m3-13v16m3-11v6m3-4v2m2-1h1"/></svg></span>`;
 
     layersEl.innerHTML = s.mix
@@ -450,7 +465,6 @@
     const full = s.mix.length >= H.MAX_LAYERS;
     if (addEl) {
       addEl.innerHTML = ADDABLE.filter((id) => CAT.sounds[id] && !s.mix.some((l) => l.id === id))
-        .slice(0, 8)
         .map(
           (id) =>
             `<button class="chip" type="button" data-addid="${id}" ${full ? "disabled" : ""}><img src="${BASE}sounds/${id}.webp" alt="" width="22" height="22"><span>+ ${sname(id)}</span></button>`
@@ -459,6 +473,28 @@
     }
     const fullEl = $("[data-full]");
     if (fullEl) fullEl.hidden = !full;
+
+    if (focusHint) {
+      if (focusHint.area === "range") {
+        layersEl.querySelector(`input[type=range][data-id="${CSS.escape(focusHint.id)}"]`)?.focus();
+      } else if (focusHint.area === "remove") {
+        const same = layersEl.querySelector(`[data-remove="${CSS.escape(focusHint.id)}"]`);
+        if (same && !same.disabled) {
+          same.focus();
+        } else {
+          const remBtns = $$("[data-remove]:not(:disabled)", layersEl);
+          const fallback = remBtns[Math.min(focusHint.idx, remBtns.length - 1)] || layersEl.querySelector("input[type=range]");
+          fallback?.focus();
+        }
+      } else if (focusHint.area === "add" && addEl) {
+        const addBtns = $$("[data-addid]:not(:disabled)", addEl);
+        if (addBtns.length) {
+          addBtns[Math.min(focusHint.idx, addBtns.length - 1)]?.focus();
+        } else {
+          layersEl.querySelector(`input[type=range][data-id="${CSS.escape(focusHint.id)}"]`)?.focus();
+        }
+      }
+    }
   }
 
   // ---- Mini player + Hero visibility + Halo loop ----
@@ -468,7 +504,7 @@
     new IntersectionObserver(
       ([e]) => {
         heroVisible = e.isIntersecting;
-        body.classList.toggle("show-mini", Boolean(H.state.hasPlayed && !heroVisible));
+        body.classList.toggle("show-mini", Boolean(H.state.hasPlayed && !heroVisible && !H.state.capped));
         syncHaloLoop();
       },
       { threshold: 0.15 }
@@ -490,9 +526,11 @@
   function syncHaloLoop() {
     if (halo && H.state.playing && heroVisible && !document.hidden && !reduce) {
       if (!haloRaf) haloRaf = requestAnimationFrame(haloLoop);
-    } else if (haloRaf) {
-      cancelAnimationFrame(haloRaf);
-      haloRaf = null;
+    } else {
+      if (haloRaf) {
+        cancelAnimationFrame(haloRaf);
+        haloRaf = null;
+      }
       if (halo) {
         halo.style.transform = "scale(1)";
         halo.style.opacity = "0.35";
@@ -511,7 +549,10 @@
       const capArt = $("[data-cap-art]");
       const capArtId = s.place.artId || s.place.id;
       if (capArt && capArtId !== "custom") capArt.src = art(capArtId, true);
-      if (!cap.open) cap.showModal();
+      if (!cap.open) {
+        cap.showModal();
+        cap.querySelector("#cap-h")?.focus();
+      }
     });
     cap.addEventListener("click", (e) => {
       if (e.target === cap) cap.close();
@@ -522,6 +563,12 @@
     const s = Math.max(0, Math.ceil(sec));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   };
+  const getProgRatio = (s) =>
+    s.focusOnly
+      ? s.focusActive && s.focusDurationMin
+        ? Math.min(1, Math.max(0, 1 - (s.focusEndAt - Date.now()) / (s.focusDurationMin * 60000)))
+        : 0
+      : Math.min(1, s.used / s.limit);
 
   function render() {
     const s = H.state;
@@ -572,12 +619,14 @@
     const miniArt = $("[data-mini-art]");
     if (miniArt && artId !== "custom") miniArt.src = art(artId, true);
 
+    const progRatio = getProgRatio(s);
     const prog = $(".prog");
-    if (prog) prog.style.strokeDashoffset = String(1 - Math.min(1, s.used / s.limit));
+    if (prog) prog.style.strokeDashoffset = String(1 - progRatio);
+    const mini = $(".mini");
+    if (mini) mini.style.setProperty("--prog", String(progRatio));
 
     $$("[data-place]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.place === s.place.id)));
     if (track) track.classList.toggle("is-live", s.playing);
-    $$("[data-get-place]").forEach((el) => (el.textContent = s.place.name));
 
     renderMixer(s);
     syncHaloLoop();
@@ -587,17 +636,29 @@
   document.addEventListener("hush:tick", (e) => {
     const s = e.detail;
     const left = s.limit - s.used;
+    const focusLeft = s.focusOnly ? Math.max(0, Math.ceil((s.focusEndAt - Date.now()) / 1000)) : 0;
+    const progRatio = getProgRatio(s);
     const prog = $(".prog");
-    if (prog) prog.style.strokeDashoffset = String(1 - Math.min(1, s.used / s.limit));
+    if (prog) prog.style.strokeDashoffset = String(1 - progRatio);
+    const mini = $(".mini");
+    if (mini) mini.style.setProperty("--prog", String(progRatio));
     const dialLabel = $("[data-dial-label]");
     if (dialLabel && s.playing && !s.loading && !s.capped) {
-      dialLabel.innerHTML = `<b>${s.place.name}</b>${fmtLeft(left)} left in preview`;
+      dialLabel.innerHTML = s.focusOnly
+        ? `<b>${s.place.name}</b>${fmtLeft(focusLeft)} left in session`
+        : `<b>${s.place.name}</b>${fmtLeft(left)} left in preview`;
     }
     const miniSub = $("[data-mini-sub]");
-    if (miniSub && s.playing) miniSub.textContent = `${fmtLeft(left)} left in preview`;
+    if (miniSub && s.playing) {
+      miniSub.textContent = s.focusOnly
+        ? `${fmtLeft(focusLeft)} left in session`
+        : `${fmtLeft(left)} left in preview`;
+    }
     const embedStatus = $("[data-embed-status]");
     if (embedStatus && s.playing && !s.loading && !s.capped) {
-      embedStatus.textContent = `${fmtLeft(left)} left in preview`;
+      embedStatus.textContent = s.focusOnly
+        ? `${fmtLeft(focusLeft)} left in session`
+        : `${fmtLeft(left)} left in preview`;
     }
   });
 

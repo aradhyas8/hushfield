@@ -3,7 +3,6 @@ import { USE_CASES, COMPARISONS } from "../data/acquisition.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import {
-  renderAppShowcase,
   renderBreadcrumbs,
   renderGetBand,
   renderMixerSheet,
@@ -12,7 +11,7 @@ import {
 } from "../templates/components.mjs";
 
 function renderPlaceCard(p, headingTag = "h3") {
-  return `<a class="card" href="/places/${p.id}/">
+  return `<a class="card" href="/places/${p.id}/" data-intent="${escapeHtml(p.intent)}" data-also="${escapeHtml(p.also.join(","))}">
     <img class="card__img" src="/assets/places/${p.id}-sm.webp" alt="${escapeHtml(p.name)}" width="480" height="300">
     <div class="card__body">
       <span class="eyebrow">${escapeHtml(p.intent)} · ${escapeHtml(p.duration)}</span>
@@ -22,8 +21,37 @@ function renderPlaceCard(p, headingTag = "h3") {
   </a>`;
 }
 
+function renderFilterScript(groupName, matchFnBody) {
+  return `<script>
+(() => {
+  const row = document.querySelector('[data-filter-group="${groupName}"]');
+  const grid = row && row.nextElementSibling;
+  if (!row || !grid) return;
+  const chips = Array.from(row.querySelectorAll('.chip'));
+  const cards = Array.from(grid.querySelectorAll(':scope > .card'));
+  row.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip[data-filter]');
+    if (!btn) return;
+    const val = btn.dataset.filter;
+    chips.forEach((c) => {
+      const active = c === btn;
+      c.classList.toggle('is-active', active);
+      c.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    cards.forEach((card) => {
+      card.hidden = val !== 'all' && !(${matchFnBody});
+    });
+  });
+})();
+</script>`;
+}
+
 function buildPlacesIndex() {
   const cards = PLACES.map((p) => renderPlaceCard(p, "h2")).join("");
+  const intentChips = INTENTS.map(
+    (i) =>
+      `<button class="chip" type="button" data-filter="${escapeHtml(i.id)}" aria-pressed="false">${escapeHtml(i.id === "mask" ? "Mask" : i.name)}</button>`
+  ).join("");
   const content = `<main class="section">
     <div class="section__inner">
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}
@@ -31,9 +59,13 @@ function buildPlacesIndex() {
         <span class="eyebrow">Web Preview Catalog</span>
         <h1>Preview 12 Hushfield Places</h1>
         <p>Try 2:30 previews of 12 starter Places in your browser. Install Hushfield on iOS and Android for offline downloads, Living Places, and a growing library.</p>
-        <div style="margin-top:1.25rem">${renderStoreButtons("places_index")}</div>
+      </div>
+      <div class="filter-row" role="group" aria-label="Filter places by intent" data-filter-group="places">
+        <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+        ${intentChips}
       </div>
       <div class="card-grid">${cards}</div>
+      ${renderFilterScript("places", "card.dataset.intent === val || (card.dataset.also || '').split(',').includes(val)")}
     </div>
   </main>${renderGetBand({ placement: "places_index" })}`;
 
@@ -109,7 +141,7 @@ function buildPlacePages() {
             <h2 id="mix-h">Preview ${escapeHtml(p.name)}</h2>
             <p>Adjust any layer below or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device.</p>
           </div>
-          ${renderMixerSheet(p.name, p.layers.length, true)}
+          ${renderMixerSheet(p.name, p.layers.length, true, { wide: true })}
         </div>
       </section>
 
@@ -148,6 +180,7 @@ function buildPlacePages() {
         description: `${p.short}. ${p.desc}`,
         path: `/places/${p.id}/`,
         ogImage: `${SITE.domain}/assets/places/${p.id}.webp`,
+        overlayHeader: true,
         hasPlayer: true,
         defaultPlace: p.id,
         jsonLd,
@@ -158,12 +191,25 @@ function buildPlacePages() {
 }
 
 function buildSoundsIndex() {
-  const cards = Object.entries(SOUNDS)
+  const entries = Object.entries(SOUNDS);
+  const categories = [...new Set(entries.map(([, s]) => s.category))];
+  const categoryChips = categories
     .map(
-      ([id, s]) => `<a class="card" href="/sounds/${id}/">
+      (cat) =>
+        `<button class="chip" type="button" data-filter="${escapeHtml(cat)}" aria-pressed="false">${escapeHtml(cat)}</button>`
+    )
+    .join("");
+  const cards = entries
+    .map(
+      ([id, s]) => `<a class="card" href="/sounds/${id}/" data-category="${escapeHtml(s.category)}">
       <div class="card__body">
-        <span class="eyebrow">${escapeHtml(s.category)}</span>
-        <h2>${escapeHtml(s.name)}</h2>
+        <div class="card__row">
+          <img class="card__thumb" src="/assets/sounds/${id}.webp" alt="" width="40" height="40" loading="lazy">
+          <div>
+            <span class="eyebrow">${escapeHtml(s.category)}</span>
+            <h2>${escapeHtml(s.name)}</h2>
+          </div>
+        </div>
         <p>${escapeHtml(s.short)}</p>
       </div>
     </a>`
@@ -177,9 +223,13 @@ function buildSoundsIndex() {
         <span class="eyebrow">Sound Layers</span>
         <h1>Preview Individual Ambient Sounds</h1>
         <p>Every Hushfield Place is built from real, loop-trimmed recordings. Preview individual layers in your browser or install the app for full mixes.</p>
-        <div style="margin-top:1.25rem">${renderStoreButtons("sounds_index")}</div>
+      </div>
+      <div class="filter-row" role="group" aria-label="Filter sounds by category" data-filter-group="sounds">
+        <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+        ${categoryChips}
       </div>
       <div class="card-grid">${cards}</div>
+      ${renderFilterScript("sounds", "card.dataset.category === val")}
     </div>
   </main>${renderGetBand({ placement: "sounds_index" })}`;
 
@@ -205,8 +255,13 @@ function buildSoundPages() {
       .map(
         ([oid, os]) => `<a class="card" href="/sounds/${oid}/">
         <div class="card__body">
-          <span class="eyebrow">${escapeHtml(os.category)}</span>
-          <h3>${escapeHtml(os.name)}</h3>
+          <div class="card__row">
+            <img class="card__thumb" src="/assets/sounds/${oid}.webp" alt="" width="40" height="40" loading="lazy">
+            <div>
+              <span class="eyebrow">${escapeHtml(os.category)}</span>
+              <h3>${escapeHtml(os.name)}</h3>
+            </div>
+          </div>
           <p>${escapeHtml(os.short)}</p>
         </div>
       </a>`
@@ -238,7 +293,7 @@ function buildSoundPages() {
             <span class="eyebrow">Interactive preview</span>
             <h2 id="mix-sound-h">Preview ${escapeHtml(s.name)} with other sounds</h2>
           </div>
-          ${renderMixerSheet(s.name, 1, true)}
+          ${renderMixerSheet(s.name, 1, true, { title: "Build your mix", wide: true })}
         </div>
       </section>
 
@@ -284,6 +339,7 @@ function buildSoundPages() {
         title: `${s.name} · Ambient Sound Layer`,
         description: `${s.short}. ${s.character}`,
         path: `/sounds/${id}/`,
+        overlayHeader: true,
         hasPlayer: true,
         defaultPlace,
         bodyAttrs: `data-default-sound="${id}"`,
@@ -298,7 +354,11 @@ function buildUseCasePages() {
   return USE_CASES.map((uc) => {
     const matchedPlaces = PLACES.filter(
       (p) => uc.intents.includes(p.intent) || p.also.some((a) => uc.intents.includes(a))
-    );
+    ).sort((a, b) => {
+      const aPrimary = uc.intents.includes(a.intent) ? 0 : 1;
+      const bPrimary = uc.intents.includes(b.intent) ? 0 : 1;
+      return aPrimary - bPrimary;
+    });
     const defaultP = PLACES.find((p) => p.id === uc.defaultPlace) || matchedPlaces[0] || PLACES[0];
 
     const faqs = uc.faqs
@@ -312,13 +372,13 @@ function buildUseCasePages() {
 
     const otherUses = USE_CASES.filter((o) => o.id !== uc.id)
       .map(
-        (o) => `<a class="card" href="/for/${o.slug}/">
+        (o) => `<article class="card">
         <div class="card__body">
           <span class="eyebrow">Use case</span>
-          <h3>${escapeHtml(o.title)}</h3>
-          <p>${escapeHtml(o.metaDesc)}</p>
+          <h3><a class="card__link" href="/for/${o.slug}/">${escapeHtml(o.title)}</a></h3>
+          <p>${escapeHtml(o.cardSummary || o.metaDesc)}</p>
         </div>
-      </a>`
+      </article>`
       )
       .join("");
 
@@ -343,7 +403,7 @@ function buildUseCasePages() {
         <div class="section__inner">
           <div class="section__head">
             <span class="eyebrow">Recommended rooms</span>
-            <h2 id="uc-places-h">Best Places for ${escapeHtml(uc.slug.replace("-", " "))}</h2>
+            <h2 id="uc-places-h">${escapeHtml(uc.placesHeading)}</h2>
             <p>${uc.highlights.map(escapeHtml).join(" · ")}</p>
           </div>
           <div class="card-grid">${matchedPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
@@ -354,9 +414,9 @@ function buildUseCasePages() {
         <div class="section__inner">
           <div class="section__head">
             <span class="eyebrow">Interactive preview</span>
-            <h2 id="uc-mix-h">Preview your ${escapeHtml(uc.slug.replace("-", " "))} room</h2>
+            <h2 id="uc-mix-h">${escapeHtml(uc.mixerHeading)}</h2>
           </div>
-          ${renderMixerSheet(defaultP.name, defaultP.layers.length, true)}
+          ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
         </div>
       </section>
 
@@ -374,7 +434,6 @@ function buildUseCasePages() {
         </div>
       </section>
 
-      ${renderAppShowcase()}
       ${renderGetBand({ mode: uc.mode || "sleep", placement: `for_bottom_${uc.slug}` })}
     </main>`;
 
@@ -385,6 +444,7 @@ function buildUseCasePages() {
         description: uc.metaDesc,
         path: `/for/${uc.slug}/`,
         ogImage: `${SITE.domain}/assets/places/${defaultP.id}.webp`,
+        overlayHeader: true,
         hasPlayer: true,
         defaultPlace: defaultP.id,
         content
@@ -408,13 +468,13 @@ function buildComparisonPages() {
 
     const otherComps = COMPARISONS.filter((o) => o.slug !== c.slug)
       .map(
-        (o) => `<a class="card" href="/compare/${o.slug}/">
+        (o) => `<article class="card">
         <div class="card__body">
           <span class="eyebrow">Comparison</span>
-          <h3>Hushfield vs ${escapeHtml(o.competitor)}</h3>
-          <p>${escapeHtml(o.metaDesc)}</p>
+          <h3><a class="card__link" href="/compare/${o.slug}/">Hushfield vs ${escapeHtml(o.competitor)}</a></h3>
+          <p>${escapeHtml(o.cardSummary || o.metaDesc)}</p>
         </div>
-      </a>`
+      </article>`
       )
       .join("");
 
@@ -458,7 +518,7 @@ function buildComparisonPages() {
             <span class="eyebrow">Interactive preview</span>
             <h2 id="comp-try-h">Preview the 4-layer mixer right here</h2>
           </div>
-          ${renderMixerSheet(defaultP.name, defaultP.layers.length, true)}
+          ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
         </div>
       </section>
 
@@ -469,7 +529,6 @@ function buildComparisonPages() {
         </div>
       </section>
 
-      ${renderAppShowcase()}
       ${renderGetBand({ mode: c.mode || "sleep", placement: `compare_bottom_${c.slug}` })}
     </main>`;
 
@@ -480,6 +539,7 @@ function buildComparisonPages() {
         description: c.metaDesc,
         path: `/compare/${c.slug}/`,
         ogImage: `${SITE.domain}/assets/places/${defaultP.id}.webp`,
+        overlayHeader: true,
         hasPlayer: true,
         defaultPlace: defaultP.id,
         content

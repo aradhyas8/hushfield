@@ -36,7 +36,7 @@ export function buildHomePage() {
   };
 
   const content = `<main class="page">
-    <section class="hero" aria-labelledby="greet">
+    <section class="hero hero--home" aria-labelledby="greet">
       <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
       <div class="hero__inner">
         <div>
@@ -44,7 +44,7 @@ export function buildHomePage() {
           <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
           <div class="reveal" style="--i:2">
             ${renderStoreButtons("hero")}
-            <p class="hero__hint">2:30 browser preview · No account, no ads. Press play, then <a href="#choose">choose a place</a> or get the app.</p>
+            <p class="hero__hint">2:30 browser preview · No account, no ads. Press play, or <a href="#choose">choose a place</a>.</p>
           </div>
         </div>
         ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}
@@ -164,6 +164,7 @@ export function build404Page() {
     title: "Page not found",
     description: "Page not found on Hushfield.",
     path: "/404.html",
+    noindex: true,
     content
   });
 }

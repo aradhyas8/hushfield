@@ -10,32 +10,84 @@
   const noiseRoot = q("[data-noise-lab]");
   if (noiseRoot) {
     let activeColor = "synth:brown";
-    H.setVirtualPlace("noise-lab", "Noise Lab", [[activeColor, 0.6]]);
+    H.setVirtualPlace("noise-lab", "Noise Lab", [[activeColor, 0.6]], "below-the-falls");
+
+    const toneSlider = q("[data-tone-slider]");
+    const toneVal = q("[data-tone-val]");
+    const labPlayBtn = q("[data-lab-play]");
+    const labStatus = q("[data-lab-status]");
+    const fmtLabLeft = (sec) => {
+      const s = Math.max(0, Math.ceil(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const syncLabState = () => {
+      const s = H.state;
+      const activeSynth = s.mix.find((l) => l.id.startsWith("synth:"));
+      if (activeSynth) activeColor = activeSynth.id;
+
+      qa("[data-noise-color]").forEach((b) =>
+        b.classList.toggle("is-active", Boolean(activeSynth && b.dataset.noiseColor === activeSynth.id))
+      );
+
+      if (labPlayBtn) labPlayBtn.textContent = s.playing ? "Pause" : "Play";
+      if (labStatus) {
+        const left = s.limit - s.used;
+        labStatus.textContent = s.capped
+          ? "Preview ended"
+          : s.loading
+            ? "Loading…"
+            : s.playing
+              ? `${fmtLabLeft(left)} left`
+              : s.used > 0
+                ? `Paused · ${fmtLabLeft(left)} left`
+                : "Ready · 2:30 preview";
+      }
+
+      const dialTitle = q("[data-dial-label] b");
+      if (dialTitle && activeSynth) {
+        dialTitle.textContent = H.getSoundMeta(activeSynth.id).name || "Noise Lab";
+      }
+    };
 
     qa("[data-noise-color]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeColor = btn.dataset.noiseColor;
         qa("[data-noise-color]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        const currentSynth = H.state.mix.find((l) => l.id.startsWith("synth:"));
+        const synthVol = currentSynth ? currentSynth.vol : 0.6;
         const nonSynth = H.state.mix.filter((l) => !l.id.startsWith("synth:"));
-        const nextMix = [{ id: activeColor, vol: 0.6 }, ...nonSynth].slice(0, H.MAX_LAYERS);
+        const nextMix = [{ id: activeColor, vol: synthVol }, ...nonSynth].slice(0, H.MAX_LAYERS);
         H.play(null, nextMix);
         window.HushTrack?.("tool_used", { tool: "noise_lab_demo", color: activeColor });
       });
     });
 
-    const toneSlider = q("[data-tone-slider]");
-    const toneVal = q("[data-tone-val]");
     if (toneSlider) {
       const updateTone = () => {
-        const hz = Number(toneSlider.value);
-        const pct = ((hz - 350) / 17650) * 100;
-        toneSlider.style.setProperty("--v", `${pct}%`);
+        const val = Math.max(0, Math.min(100, Number(toneSlider.value)));
+        const hz = Math.round(350 * Math.pow(18000 / 350, val / 100));
+        toneSlider.style.setProperty("--v", `${val}%`);
         H.setTone(hz);
-        if (toneVal) toneVal.textContent = hz >= 16000 ? "Open" : `${hz} Hz`;
+        if (toneVal) {
+          toneVal.textContent =
+            val >= 85 ? "Open" : val >= 55 ? "Balanced" : val >= 25 ? "Warm" : "Deep";
+        }
       };
       toneSlider.addEventListener("input", updateTone);
       updateTone();
+
+      q("[data-reset]")?.addEventListener("click", () => {
+        toneSlider.value = "100";
+        updateTone();
+      });
+    } else {
+      q("[data-reset]")?.addEventListener("click", () => H.setTone(18000));
     }
+
+    document.addEventListener("hush:change", syncLabState);
+    document.addEventListener("hush:tick", syncLabState);
+    syncLabState();
   }
 
   // 2. Focus Timer (/focus-timer/) — 5–30m Watch-Style Wheel Picker + Central Session Enforcement
@@ -54,6 +106,9 @@
     const doneBox = q("[data-focus-demo-done]");
     const wheelGroup = q("[data-wheel-group]");
     const placeSelect = q("[data-focus-place]");
+    const ftRoomEl = q("[data-ft-room]");
+    const durPills = qa("[data-dur-pill]");
+    const durSteps = qa("[data-dur-step]");
 
     const fmt = (sec) => {
       const s = Math.max(0, Math.ceil(sec));
@@ -91,6 +146,7 @@
       if (displayEl) displayEl.hidden = !active;
       if (endBtn) endBtn.hidden = !active;
       if (doneBox) doneBox.hidden = active || !sessionCompleted;
+      if (ftRoomEl) ftRoomEl.textContent = s.place.name;
 
       if (active) {
         if (modeEl) modeEl.textContent = s.playing ? "Focus session active" : "Session paused";
@@ -110,9 +166,32 @@
       if (scroll) {
         wheel.scrollTo({ top: selectedIdx * ITEM_H, behavior: reduce ? "auto" : "smooth" });
       }
+      durPills.forEach((pill) => {
+        const isCurrent = Number(pill.dataset.durPill) === selectedMin;
+        pill.classList.toggle("is-active", isCurrent);
+        pill.setAttribute("aria-pressed", String(isCurrent));
+      });
+      durSteps.forEach((step) => {
+        const dir = Number(step.dataset.durStep);
+        step.disabled = dir < 0 ? selectedIdx <= 0 : selectedIdx >= options.length - 1;
+      });
       updateWheelVisuals();
       renderTimer();
     };
+
+    durPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const min = Number(pill.dataset.durPill);
+        const idx = options.findIndex((o) => Number(o.dataset.value) === min);
+        if (idx >= 0) commitIndex(idx, true);
+      });
+    });
+
+    durSteps.forEach((step) => {
+      step.addEventListener("click", () => {
+        commitIndex(selectedIdx + Number(step.dataset.durStep), true);
+      });
+    });
 
     if (wheel && options.length) {
       let wheelRaf = null;
@@ -231,7 +310,6 @@
           H.toggle();
         } else {
           sessionCompleted = false;
-          if (placeSelect) applySoundChoice(placeSelect.value, false);
           H.startFocusSession(selectedMin);
           window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: selectedMin });
         }
@@ -253,16 +331,59 @@
       playChime();
       renderTimer();
     });
+    document.addEventListener("hush:focus-required", () => {
+      if (!startBtn) return;
+      startBtn.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      startBtn.focus({ preventScroll: true });
+      if (!reduce && startBtn.animate) {
+        startBtn.animate(
+          [
+            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(201,111,59,0.55)" },
+            { transform: "scale(1.04)", boxShadow: "0 0 0 10px rgba(201,111,59,0)" },
+            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(201,111,59,0)" }
+          ],
+          { duration: 650, easing: "ease-out" }
+        );
+      }
+    });
 
     renderTimer();
   }
 
-  // 3. Shareable Mix & Embed Code (/mix/)
+  // 3. Shareable Mix, Preset Switcher & Embed Code (/mix/ & /embed/)
+  const mixPreset = q("[data-mix-preset]");
+  if (mixPreset) {
+    mixPreset.addEventListener("change", () => {
+      if (mixPreset.value) H.play(mixPreset.value);
+    });
+    const syncPreset = () => {
+      const pid = H.state.place.id;
+      if ([...mixPreset.options].some((o) => o.value === pid)) {
+        mixPreset.value = pid;
+      }
+    };
+    document.addEventListener("hush:change", syncPreset);
+    syncPreset();
+  }
+
+  const embedArt = q("[data-embed-art]");
+  const syncEmbedArt = () => {
+    if (!embedArt) return;
+    const artId = H.state.place.artId || H.state.place.id;
+    if (artId && artId !== "custom") {
+      embedArt.src = `/assets/places/${artId}-sm.webp`;
+    }
+  };
+  if (embedArt) {
+    document.addEventListener("hush:change", syncEmbedArt);
+    syncEmbedArt();
+  }
+
   const embedOut = q("[data-embed-code]");
   const syncEmbedCode = () => {
     if (!embedOut) return;
     const url = H.exportMixUrl("https://hushfield.xyz/embed/");
-    embedOut.value = `<iframe src="${url}" width="100%" height="180" style="border:0;border-radius:14px;overflow:hidden" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield"></iframe>`;
+    embedOut.value = `<iframe src="${url}" width="100%" height="120" style="border:0;border-radius:14px;overflow:hidden" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield"></iframe>`;
   };
   if (embedOut) {
     document.addEventListener("hush:change", syncEmbedCode);

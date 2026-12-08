@@ -28,11 +28,16 @@ export function renderPlayDial(placeName, ariaLabel, extraClass = "") {
   </div>`;
 }
 
-export function renderMixerSheet(placeName, layerCount = 3, showShare = true) {
-  return `<div class="ui sheet">
+export function renderMixerSheet(
+  placeName,
+  layerCount = 3,
+  showShare = true,
+  { title = "Adjust this place", wide = false } = {}
+) {
+  return `<div class="ui sheet${wide ? " ui--wide" : ""}">
     <div class="mixer__head">
       <div>
-        <p class="ui__title">Adjust this place</p>
+        <p class="ui__title">${escapeHtml(title)}</p>
         <p class="ui__sub"><b data-mix-place>${escapeHtml(placeName)}</b> · <span data-count>${layerCount} of 4 layers</span></p>
       </div>
       <div class="mixer__actions">
