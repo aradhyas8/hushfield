@@ -24,7 +24,7 @@ export function renderPlayDial(placeName, ariaLabel, extraClass = "") {
         <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
       </span>
     </button>
-    <p class="dial__label" data-dial-label><b>${escapeHtml(placeName)}</b>Tap to listen</p>
+    <p class="dial__label" data-dial-label><b>${escapeHtml(placeName)}</b>Tap to preview</p>
   </div>`;
 }
 
@@ -36,7 +36,7 @@ export function renderMixerSheet(placeName, layerCount = 3, showShare = true) {
         <p class="ui__sub"><b data-mix-place>${escapeHtml(placeName)}</b> · <span data-count>${layerCount} of 4 layers</span></p>
       </div>
       <div class="mixer__actions">
-        ${showShare ? `<button class="text-btn" type="button" data-copy-mix>Copy room link</button>` : ""}
+        ${showShare ? `<button class="text-btn" type="button" data-copy-mix>Copy preview link</button>` : ""}
         <button class="text-btn" type="button" data-reset>Reset</button>
       </div>
     </div>
@@ -44,6 +44,7 @@ export function renderMixerSheet(placeName, layerCount = 3, showShare = true) {
     <p class="ui__label">Add a layer</p>
     <div class="add" data-add></div>
     <p class="full" data-full hidden>Four layers maximum. Remove one to add another.</p>
+    <p class="ui__sub" style="margin-top:1rem">Changes stay in this preview. <a href="#get" style="color:var(--color-link)">Save custom mixes on-device in the app →</a></p>
   </div>`;
 }
 
@@ -67,21 +68,46 @@ export function renderAppShowcase() {
 }
 
 export function renderGetBand({
-  heading = "Take it to bed.",
-  lede = "Keep listening on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.",
+  mode = "sleep",
+  heading,
+  lede,
   placement = "get"
 } = {}) {
-  return `<section class="get" id="get" aria-labelledby="get-h">
-    <h2 id="get-h">${escapeHtml(heading)}</h2>
-    <p class="get__lede">${escapeHtml(lede)}</p>
-    <ul class="perks">
-      <li><b>A sleep timer that fades</b><span>Pick 15 minutes to 2 hours and the sound eases out on its own.</span></li>
+  const isFocus = mode === "focus";
+  const isMix = mode === "mix";
+
+  const finalHeading =
+    heading ||
+    (isFocus
+      ? "Keep your focus room running."
+      : isMix
+        ? "Save this custom mix on your device."
+        : "Take it to bed.");
+
+  const finalLede =
+    lede ||
+    (isFocus
+      ? "Browser demos pause at the time limit. Keep your room running all workday—screen off, offline, and saved on-device in Hushfield."
+      : isMix
+        ? "This browser preview resets when you leave. Save up to four custom layers on-device and play them screen-off in Hushfield."
+        : "Keep listening on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.");
+
+  const perks = isFocus
+    ? `<li><b>Full-length sessions, screen off</b><span>Keep your workspace room playing without browser tab limits or screen lock cutoffs.</span></li>
+      <li><b>Offline work &amp; travel</b><span>Download Places for flights, trains, and quiet study anywhere.</span></li>
+      <li><b>Mixes you keep</b><span>Save custom 4-layer focus rooms on-device and return to them anytime.</span></li>
+      <li><b>Places that live &amp; grow</b><span>Some Places subtly evolve as you listen, with new rooms arriving over time.</span></li>`
+    : `<li><b>A sleep timer that fades</b><span>Pick 15 minutes to 2 hours and the sound eases out on its own.</span></li>
       <li><b>Screen-off &amp; offline</b><span>Keep your room playing all night with your phone locked or in airplane mode.</span></li>
       <li><b>Mixes you keep</b><span>Save custom 4-layer rooms on-device and return to them any night.</span></li>
-      <li><b>Places that live</b><span>Some places subtly evolve as you listen, keeping the atmosphere natural.</span></li>
-    </ul>
+      <li><b>Places that live &amp; grow</b><span>Some Places subtly evolve as you listen, with new rooms arriving over time.</span></li>`;
+
+  return `<section class="get" id="get" aria-labelledby="get-h">
+    <h2 id="get-h">${escapeHtml(finalHeading)}</h2>
+    <p class="get__lede">${escapeHtml(finalLede)}</p>
+    <ul class="perks">${perks}</ul>
     ${renderStoreButtons(placement)}
-    <p class="fineprint">Free to download · No account · Optional in-app purchases</p>
+    <p class="fineprint">Free to download · No account · Optional Pro Access (3-day free trial on iOS Annual)</p>
     <p class="promise">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
   </section>`;
 }

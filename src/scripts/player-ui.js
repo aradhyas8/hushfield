@@ -473,42 +473,75 @@
   }
   document.addEventListener("visibilitychange", syncHaloLoop);
 
-  // Context-triggered mobile screen-off nudge after 180s
-  let nudgeShown = false;
-  let nudgeDismissed = false;
-  const nudgeEl = $("[data-mobile-nudge]");
-  $("[data-nudge-dismiss]")?.addEventListener("click", () => {
-    nudgeDismissed = true;
-    if (nudgeEl) nudgeEl.hidden = true;
-  });
+  // ---- Preview completion dialog & render ----
+  const cap = $("[data-cap]");
+  if (cap) {
+    document.addEventListener("hush:capped", () => {
+      const s = H.state;
+      const capPlace = $("[data-cap-place]");
+      if (capPlace) capPlace.textContent = s.place.name;
+      const capArt = $("[data-cap-art]");
+      const capArtId = s.place.artId || s.place.id;
+      if (capArt && capArtId !== "custom") capArt.src = art(capArtId, true);
+      if (!cap.open) cap.showModal();
+    });
+    cap.addEventListener("click", (e) => {
+      if (e.target === cap) cap.close();
+    });
+  }
+
+  const fmtLeft = (sec) => {
+    const s = Math.max(0, Math.ceil(sec));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
 
   function render() {
     const s = H.state;
+    const left = s.limit - s.used;
     body.classList.toggle("is-playing", s.playing);
     body.classList.toggle("is-loading", s.loading);
-    body.classList.toggle("show-mini", Boolean(s.hasPlayed && !heroVisible));
-    setPlaceArt(s.place.id);
+    body.classList.toggle("is-capped", s.capped);
+    body.classList.toggle("show-mini", Boolean(s.hasPlayed && !heroVisible && !s.capped));
+    const artId = s.place.artId || s.place.id;
+    setPlaceArt(artId);
 
     const dialLabel = $("[data-dial-label]");
     if (dialLabel) {
-      dialLabel.innerHTML = s.loading
-        ? `<b>${s.place.name}</b>Opening the room…`
-        : s.playing
-          ? `<b>${s.place.name}</b>Playing · Tap to pause`
-          : `<b>${s.place.name}</b>Tap to listen`;
+      dialLabel.innerHTML = s.capped
+        ? `<b>Preview finished</b><a href="#get">Continue in the app</a>`
+        : s.loading
+          ? `<b>${s.place.name}</b>Opening the room…`
+          : s.playing
+            ? `<b>${s.place.name}</b>${fmtLeft(left)} left in preview`
+            : `<b>${s.place.name}</b>${s.used > 0 ? `Paused · ${fmtLeft(left)} left` : "Tap to preview"}`;
     }
 
     $$("[data-toggle-play]").forEach((b) => {
       b.setAttribute("aria-pressed", String(s.playing));
-      b.setAttribute("aria-label", s.playing ? `Pause ${s.place.name}` : `Play ${s.place.name}`);
+      b.setAttribute("aria-label", s.capped ? "Preview finished" : s.playing ? `Pause ${s.place.name}` : `Play ${s.place.name}`);
     });
 
+    const embedStatus = $("[data-embed-status]");
+    if (embedStatus) {
+      embedStatus.innerHTML = s.capped
+        ? `<a href="https://hushfield.xyz/#get" target="_blank" rel="noopener" style="color:var(--color-link)">Preview ended · Continue in Hushfield ↗</a>`
+        : s.loading
+          ? "Opening the room…"
+          : s.playing
+            ? `${fmtLeft(left)} left in preview`
+            : "Tap to preview · Hushfield";
+    }
     const miniName = $("[data-mini-name]");
     if (miniName) miniName.textContent = s.place.name;
     const miniSub = $("[data-mini-sub]");
-    if (miniSub) miniSub.textContent = s.playing ? s.mix.map((l) => sname(l.id)).join(" · ") : "Paused";
+    if (miniSub) {
+      miniSub.textContent = s.playing ? `${fmtLeft(left)} left in preview` : s.mix.map((l) => sname(l.id)).join(" · ");
+    }
     const miniArt = $("[data-mini-art]");
-    if (miniArt && s.place.id !== "custom") miniArt.src = art(s.place.id, true);
+    if (miniArt && artId !== "custom") miniArt.src = art(artId, true);
+
+    const prog = $(".prog");
+    if (prog) prog.style.strokeDashoffset = String(1 - Math.min(1, s.used / s.limit));
 
     $$("[data-place]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.place === s.place.id)));
     if (track) track.classList.toggle("is-live", s.playing);
@@ -521,11 +554,18 @@
   document.addEventListener("hush:change", render);
   document.addEventListener("hush:tick", (e) => {
     const s = e.detail;
+    const left = s.limit - s.used;
     const prog = $(".prog");
-    if (prog) prog.style.strokeDashoffset = String(s.playing ? 1 - Math.min(1, (s.elapsed % 60) / 60) : 1);
-    if (nudgeEl && !nudgeShown && !nudgeDismissed && s.elapsed >= 180 && window.innerWidth < 760) {
-      nudgeShown = true;
-      nudgeEl.hidden = false;
+    if (prog) prog.style.strokeDashoffset = String(1 - Math.min(1, s.used / s.limit));
+    const dialLabel = $("[data-dial-label]");
+    if (dialLabel && s.playing && !s.loading && !s.capped) {
+      dialLabel.innerHTML = `<b>${s.place.name}</b>${fmtLeft(left)} left in preview`;
+    }
+    const miniSub = $("[data-mini-sub]");
+    if (miniSub && s.playing) miniSub.textContent = `${fmtLeft(left)} left in preview`;
+    const embedStatus = $("[data-embed-status]");
+    if (embedStatus && s.playing && !s.loading && !s.capped) {
+      embedStatus.textContent = `${fmtLeft(left)} left in preview`;
     }
   });
 

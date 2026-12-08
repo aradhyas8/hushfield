@@ -15,18 +15,18 @@ function buildNoiseGeneratorPage() {
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
-          <h1 id="nl-h">Brown, Pink &amp; White Noise</h1>
-          <p class="hero__lede">Real-time Web Audio color noise shaped for sleep, focus, and masking background noise. Blend with rain, fireplace, or ventilation stems below.</p>
+          <h1 id="nl-h">Brown, Pink &amp; White Noise Demo</h1>
+          <p class="hero__lede">An interactive 2:30 browser preview of color noise for sleep, focus, and masking background noise. Blend with rain or airflow stems below—and take Hushfield to bed on iOS and Android.</p>
           <div class="hero__ctas">${renderStoreButtons("noise_lab")}</div>
         </div>
-        ${renderPlayDial("Synthesized Brown Noise", "Play Brown Noise")}
+        ${renderPlayDial("Synthesized Brown Noise", "Preview Brown Noise")}
       </div>
     </section>
 
     <section class="section" aria-labelledby="nl-pick-h">
       <div class="section__inner tool-panel">
         <div class="section__head">
-          <h2 id="nl-pick-h">Choose your noise profile</h2>
+          <h2 id="nl-pick-h">Choose a noise profile to preview</h2>
         </div>
         <div class="noise-cards">
           <button class="noise-card is-active" type="button" data-noise-color="synth:brown">
@@ -46,20 +46,13 @@ function buildNoiseGeneratorPage() {
         <div class="ui sheet">
           <div class="mixer__head">
             <div>
-              <p class="ui__title">Tone &amp; Timer</p>
-              <p class="ui__sub" data-timer-status>Continuous playback.</p>
+              <p class="ui__title">Tone &amp; Preview</p>
+              <p class="ui__sub">2:30 interactive browser preview · <a href="#get" style="color:var(--color-link)">15m–2h sleep timer in app →</a></p>
             </div>
           </div>
           <div class="layer" style="grid-template-columns:1fr;margin-top:1rem">
             <div class="layer__top"><b>Warmth (Low-pass filter)</b><span data-tone-val>Open</span></div>
             <input type="range" min="350" max="18000" value="18000" step="50" style="--v:100%" data-tone-slider aria-label="Tone warmth filter" oninput="this.style.setProperty('--v', ((this.value - 350) / 17650 * 100) + '%')">
-          </div>
-          <p class="ui__label">Web sleep timer</p>
-          <div class="add">
-            <button class="chip is-active" type="button" data-sleep-min="0">Continuous</button>
-            <button class="chip" type="button" data-sleep-min="15">15 min</button>
-            <button class="chip" type="button" data-sleep-min="30">30 min</button>
-            <button class="chip" type="button" data-sleep-min="60">60 min</button>
           </div>
         </div>
       </div>
@@ -68,22 +61,26 @@ function buildNoiseGeneratorPage() {
     <section class="section" aria-labelledby="nl-mix-h">
       <div class="section__inner">
         <div class="section__head">
-          <h2 id="nl-mix-h">Layer real recordings on top</h2>
-          <p>Add up to three Hushfield stems—like Rain on the Window or Air Conditioner—and share your mix.</p>
+          <h2 id="nl-mix-h">Preview real recordings on top</h2>
+          <p>Blend up to three Hushfield stems—like Rain on the Window or Air Conditioner—in this interactive demo, then save mixes on-device in the mobile app.</p>
         </div>
         ${renderMixerSheet("Noise Lab", 1, true)}
       </div>
     </section>
 
-    ${renderGetBand({ placement: "noise_lab_bottom" })}
+    ${renderGetBand({
+      heading: "Mask noise all night, screen off.",
+      lede: "Browser previews stop at 2:30 or when your phone locks. Keep brown noise and layered rain running offline until morning in Hushfield.",
+      placement: "noise_lab_bottom"
+    })}
   </main>`;
 
   return {
     path: "/noise-generator/",
     html: renderLayout({
-      title: "Free Brown, Pink & White Noise Generator Online",
+      title: "Noise Lab Interactive Preview · Brown, Pink & White Noise",
       description:
-        "Synthesize pure brown, pink, and white noise in your browser with zero ads, a tone filter, sleep timer, and real rain/ambient layering.",
+        "Try Hushfield's interactive browser demo for brown, pink, and white noise with a warmth filter and ambient layering. Get the full app on iOS and Android.",
       path: "/noise-generator/",
       hasPlayer: true,
       extraScripts: ["/scripts/tools.js"],
@@ -102,21 +99,21 @@ function buildFocusTimerPage() {
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Focus Timer" }])}
-          <h1 id="ft-h">Focus Timer</h1>
-          <p class="hero__lede">Pair structured deep-work blocks with a steady Hushfield room. Audio starts with your focus block and pauses gently at break time.</p>
+          <h1 id="ft-h">Focus Timer Demo</h1>
+          <p class="hero__lede">Try an interactive 5-minute focus session paired with a Hushfield room preview. Download Hushfield on iOS and Android for full work sessions with your screen off.</p>
+          <div class="hero__ctas">${renderStoreButtons("focus_timer_hero")}</div>
         </div>
         <div class="ui sheet" style="text-align:center">
-          <p class="eyebrow" data-timer-mode>Focus block</p>
-          <div class="timer-display" data-timer-display style="margin:.5rem 0">25:00</div>
-          <p class="ui__sub" data-timer-sessions>0 completed</p>
-          <div class="add" style="justify-content:center;margin-top:1rem">
-            <button class="chip is-active" type="button" data-preset="25/5">25 / 5</button>
-            <button class="chip" type="button" data-preset="50/10">50 / 10</button>
-            <button class="chip" type="button" data-preset="90/15">90 / 15</button>
-          </div>
-          <div style="display:flex;justify-content:center;gap:.5rem;margin-top:1rem">
-            <button class="btn btn--accent" type="button" data-timer-start>Start focus block</button>
+          <p class="eyebrow" data-timer-mode>5-minute demonstration</p>
+          <div class="timer-display" data-timer-display style="margin:.5rem 0">05:00</div>
+          <p class="ui__sub" data-timer-sub>Audio pauses gently when the 5-minute demo finishes.</p>
+          <div style="display:flex;justify-content:center;gap:.5rem;margin-top:1.25rem">
+            <button class="btn btn--accent" type="button" data-timer-start>Start 5m demo</button>
             <button class="btn" type="button" data-timer-reset>Reset</button>
+          </div>
+          <div data-focus-demo-done hidden style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--color-rule)">
+            <p class="ui__sub" style="color:var(--color-ink);margin-bottom:.75rem">5-minute Focus Demo complete. Continue full sessions screen-off in Hushfield.</p>
+            ${renderStoreButtons("focus_timer_demo_end")}
           </div>
         </div>
       </div>
@@ -125,7 +122,7 @@ function buildFocusTimerPage() {
     <section class="section" aria-labelledby="ft-room-h">
       <div class="section__inner tool-panel">
         <div class="section__head">
-          <h2 id="ft-room-h">Choose your focus room</h2>
+          <h2 id="ft-room-h">Choose a focus room to preview</h2>
         </div>
         <label style="display:grid;gap:.35rem;max-width:24rem">
           <span class="ui__label" style="margin:0">Active Place</span>
@@ -135,18 +132,23 @@ function buildFocusTimerPage() {
       </div>
     </section>
 
-    ${renderGetBand({ placement: "focus_timer_bottom" })}
+    ${renderGetBand({
+      mode: "focus",
+      heading: "Carry this focus room into full sessions.",
+      placement: "focus_timer_bottom"
+    })}
   </main>`;
 
   return {
     path: "/focus-timer/",
     html: renderLayout({
-      title: "Focus Timer with Ambient Rain & Brown Noise",
+      title: "Interactive Focus Timer Demo · Ambient Rain & Brown Noise",
       description:
-        "Free Pomodoro and deep-work focus timer paired with Hushfield's ambient Places and 4-layer sound mixer. No account or ads.",
+        "Try Hushfield's 5-minute interactive focus timer demo paired with ambient Place previews and a 4-layer sound mixer. Get the full app on iOS and Android.",
       path: "/focus-timer/",
       hasPlayer: true,
       defaultPlace: "empty-office-rain-outside",
+      bodyAttrs: 'data-preview-limit="300" data-preview-key="hushfield.focus_demo"',
       extraScripts: ["/scripts/tools.js"],
       content
     })
@@ -159,15 +161,16 @@ function buildMixPage() {
       <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
       <div class="hero__inner">
         <div>
-          ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Shared Room" }])}
+          ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Room Preview" }])}
           <h1 id="mix-page-h" data-mix-place>Corner Table, Rain Outside</h1>
-          <p class="hero__lede">Listen to this custom 4-layer ambient room, tweak the levels, copy a shareable link, or embed it in Notion and blogs.</p>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.25rem">
-            <button class="btn btn--accent" type="button" data-copy-mix>Copy room link</button>
+          <p class="hero__lede">Preview this custom 4-layer Hushfield room in your browser, adjust the levels, or download Hushfield on iOS and Android to save mixes on-device.</p>
+          <div class="hero__ctas">${renderStoreButtons("mix_hero")}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem">
+            <button class="btn" type="button" data-copy-mix>Copy preview link</button>
             <button class="btn" type="button" data-export-card>Download room card</button>
           </div>
         </div>
-        ${renderPlayDial("Corner Table, Rain Outside", "Play custom room")}
+        ${renderPlayDial("Corner Table, Rain Outside", "Preview custom room")}
       </div>
     </section>
 
@@ -177,7 +180,7 @@ function buildMixPage() {
         ${renderMixerSheet("Corner Table, Rain Outside", 3, false)}
 
         <div class="ui sheet">
-          <p class="ui__title">Embed this room</p>
+          <p class="ui__title">Embed this preview</p>
           <p class="ui__sub">Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
           <textarea data-embed-code aria-label="Embed code" readonly rows="3" style="width:100%;margin-top:.75rem;padding:.75rem;border-radius:10px;background:var(--color-paper);color:var(--color-ink-2);border:1px solid var(--color-rule);font-family:monospace;font-size:.82rem"></textarea>
           <div style="margin-top:.75rem">
@@ -187,15 +190,15 @@ function buildMixPage() {
       </div>
     </section>
 
-    ${renderGetBand({ placement: "mix_bottom" })}
+    ${renderGetBand({ mode: "mix", placement: "mix_bottom" })}
   </main>`;
 
   return {
     path: "/mix/",
     html: renderLayout({
-      title: "Custom Ambient Room · Shareable Mix",
+      title: "Interactive Room Preview · Hushfield",
       description:
-        "Listen to and customize a shareable 4-layer Hushfield ambient sound room, or embed it in Notion and websites.",
+        "Preview and adjust a 4-layer Hushfield ambient room in your browser. Download Hushfield on iOS and Android for all-night offline playback.",
       path: "/mix/",
       hasPlayer: true,
       extraScripts: ["/scripts/tools.js"],
@@ -210,7 +213,7 @@ function buildEmbedPage() {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Hushfield Embed Player</title>
+  <title>Hushfield Interactive Preview Embed</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/styles/tokens.css">
@@ -231,10 +234,10 @@ function buildEmbedPage() {
         </button>
         <div style="min-width:0">
           <b data-mix-place style="display:block;font-family:var(--font-display);font-size:1.2rem;line-height:1.15">Corner Table, Rain Outside</b>
-          <span class="eyebrow" style="text-transform:none;letter-spacing:0;margin-top:.2rem">Tap to listen · Hushfield</span>
+          <span class="eyebrow" data-embed-status style="text-transform:none;letter-spacing:0;margin-top:.2rem">Tap to preview · Hushfield</span>
         </div>
       </div>
-      <a class="btn" href="${SITE.domain}/mix/" target="_blank" rel="noopener" style="flex-shrink:0">Open in Hushfield ↗</a>
+      <a class="btn" href="${SITE.domain}/#get" target="_blank" rel="noopener" style="flex-shrink:0">Get Hushfield ↗</a>
     </div>
   </div>
 </body>

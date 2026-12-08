@@ -3,6 +3,7 @@ import { USE_CASES, COMPARISONS } from "../data/acquisition.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import {
+  renderAppShowcase,
   renderBreadcrumbs,
   renderGetBand,
   renderMixerSheet,
@@ -27,9 +28,10 @@ function buildPlacesIndex() {
     <div class="section__inner">
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}
       <div class="section__head">
-        <span class="eyebrow">12 Curated Rooms</span>
-        <h1>All Hushfield Places</h1>
-        <p>Every Place blends real recordings into a distinct room for sleep, focus, relaxation, or noise masking. Open any room to listen and customize its layers.</p>
+        <span class="eyebrow">Web Preview Catalog</span>
+        <h1>Preview 12 Hushfield Places</h1>
+        <p>Try 2:30 previews of 12 starter Places in your browser. Install Hushfield on iOS and Android for offline downloads, Living Places, and a growing library.</p>
+        <div style="margin-top:1.25rem">${renderStoreButtons("places_index")}</div>
       </div>
       <div class="card-grid">${cards}</div>
     </div>
@@ -38,8 +40,8 @@ function buildPlacesIndex() {
   return {
     path: "/places/",
     html: renderLayout({
-      title: "Ambient Places for Sleep, Focus & Quiet",
-      description: "Explore all 12 curated ambient sound Places in Hushfield. Play in-browser with no account or install for iOS and Android.",
+      title: "Ambient Places Preview · Sleep, Focus & Quiet",
+      description: "Explore 12 starter ambient sound Places in Hushfield. Preview rooms in your browser with no account, or download the app for iOS and Android.",
       path: "/places/",
       content
     })
@@ -98,9 +100,9 @@ function buildPlacePages() {
       <section class="section" aria-labelledby="mix-h">
         <div class="section__inner">
           <div class="section__head">
-            <span class="eyebrow">Live Mixer</span>
-            <h2 id="mix-h">Tune ${escapeHtml(p.name)}</h2>
-            <p>Adjust any layer below, add up to four sounds, or copy a link to share this custom room.</p>
+            <span class="eyebrow">Interactive Preview</span>
+            <h2 id="mix-h">Preview ${escapeHtml(p.name)}</h2>
+            <p>Adjust any layer below or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device.</p>
           </div>
           ${renderMixerSheet(p.name, p.layers.length, true)}
         </div>
@@ -127,7 +129,8 @@ function buildPlacePages() {
       </section>
 
       ${renderGetBand({
-        heading: `Take ${p.name} to bed.`,
+        mode: p.intent === "focus" ? "focus" : "sleep",
+        heading: p.intent === "focus" ? `Work inside ${p.name}.` : `Take ${p.name} to bed.`,
         lede: `Keep ${p.name} playing with your phone screen off, download it for offline travel, or set a 15m–2h fade-out timer in Hushfield.`,
         placement: `place_bottom_${p.id}`
       })}
@@ -166,9 +169,10 @@ function buildSoundsIndex() {
     <div class="section__inner">
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Sounds" }])}
       <div class="section__head">
-        <span class="eyebrow">19 Sound Layers</span>
-        <h1>Individual Ambient Sounds</h1>
-        <p>Every Hushfield Place is built from real, loop-trimmed recordings. Preview any individual layer or blend it in our Noise Lab.</p>
+        <span class="eyebrow">Sound Layers</span>
+        <h1>Preview Individual Ambient Sounds</h1>
+        <p>Every Hushfield Place is built from real, loop-trimmed recordings. Preview individual layers in your browser or install the app for full mixes.</p>
+        <div style="margin-top:1.25rem">${renderStoreButtons("sounds_index")}</div>
       </div>
       <div class="card-grid">${cards}</div>
     </div>
@@ -225,8 +229,8 @@ function buildSoundPages() {
       <section class="section" aria-labelledby="mix-sound-h">
         <div class="section__inner">
           <div class="section__head">
-            <span class="eyebrow">Layer in your browser</span>
-            <h2 id="mix-sound-h">Blend ${escapeHtml(s.name)} with other sounds</h2>
+            <span class="eyebrow">Interactive preview</span>
+            <h2 id="mix-sound-h">Preview ${escapeHtml(s.name)} with other sounds</h2>
           </div>
           ${renderMixerSheet(s.name, 1, true)}
         </div>
@@ -260,7 +264,11 @@ function buildSoundPages() {
           : ""
       }
 
-      ${renderGetBand({ placement: `sound_bottom_${id}` })}
+      ${renderGetBand({
+        heading: `Keep ${s.name} playing, screen off.`,
+        lede: `Preview ${s.name} in your browser, or download it for offline playback, 4-layer saving, and a 15m–2h fade-out timer in Hushfield.`,
+        placement: `sound_bottom_${id}`
+      })}
     </main>`;
 
     // Preload this single sound via inline script hydration once Hush loads
@@ -329,7 +337,7 @@ function buildUseCasePages() {
         <div class="section__inner">
           <div class="section__head">
             <span class="eyebrow">Recommended rooms</span>
-            <h2 id="uc-places-h">Best Places for ${escapeHtml(uc.title.replace("Ambient ", ""))}</h2>
+            <h2 id="uc-places-h">Best Places for ${escapeHtml(uc.slug.replace("-", " "))}</h2>
             <p>${uc.highlights.map(escapeHtml).join(" · ")}</p>
           </div>
           <div class="card-grid">${matchedPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
@@ -339,8 +347,8 @@ function buildUseCasePages() {
       <section class="section" aria-labelledby="uc-mix-h">
         <div class="section__inner">
           <div class="section__head">
-            <span class="eyebrow">Customize</span>
-            <h2 id="uc-mix-h">Adjust your ${escapeHtml(uc.slug.replace("-", " "))} room</h2>
+            <span class="eyebrow">Interactive preview</span>
+            <h2 id="uc-mix-h">Preview your ${escapeHtml(uc.slug.replace("-", " "))} room</h2>
           </div>
           ${renderMixerSheet(defaultP.name, defaultP.layers.length, true)}
         </div>
@@ -360,7 +368,8 @@ function buildUseCasePages() {
         </div>
       </section>
 
-      ${renderGetBand({ placement: `for_bottom_${uc.slug}` })}
+      ${renderAppShowcase()}
+      ${renderGetBand({ mode: uc.mode || "sleep", placement: `for_bottom_${uc.slug}` })}
     </main>`;
 
     return {
@@ -440,8 +449,8 @@ function buildComparisonPages() {
       <section class="section" aria-labelledby="comp-try-h">
         <div class="section__inner">
           <div class="section__head">
-            <span class="eyebrow">Try before you install</span>
-            <h2 id="comp-try-h">Test the 4-layer mixer right here</h2>
+            <span class="eyebrow">Interactive preview</span>
+            <h2 id="comp-try-h">Preview the 4-layer mixer right here</h2>
           </div>
           ${renderMixerSheet(defaultP.name, defaultP.layers.length, true)}
         </div>
@@ -454,7 +463,8 @@ function buildComparisonPages() {
         </div>
       </section>
 
-      ${renderGetBand({ placement: `compare_bottom_${c.slug}` })}
+      ${renderAppShowcase()}
+      ${renderGetBand({ mode: c.mode || "sleep", placement: `compare_bottom_${c.slug}` })}
     </main>`;
 
     return {

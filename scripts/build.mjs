@@ -41,7 +41,7 @@ export async function buildSite({ loadModules = [] } = {}) {
   copyDir(path.resolve("src/styles"), path.join(DIST, "styles"));
   copyDir(path.resolve("src/scripts"), path.join(DIST, "scripts"));
 
-  for (const rootFile of ["favicon.svg", "llms.txt", ".nojekyll"]) {
+  for (const rootFile of ["favicon.svg", "llms.txt", "product.md", ".nojekyll"]) {
     if (fs.existsSync(rootFile)) {
       fs.copyFileSync(path.resolve(rootFile), path.join(DIST, rootFile));
     }

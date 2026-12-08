@@ -41,10 +41,10 @@ export function buildHomePage() {
       <div class="hero__inner">
         <div>
           <h1 id="greet" class="reveal" style="--i:0" data-greet="auto">Still awake?</h1>
-          <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ambient sound app with places you can step into for sleep, focus, or a quieter moment.</p>
+          <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
           <div class="reveal" style="--i:2">
             ${renderStoreButtons("hero")}
-            <p class="hero__hint">No account, no ads. Press play, then <a href="#choose">choose a place</a> and make it yours.</p>
+            <p class="hero__hint">2:30 browser preview · No account, no ads. Press play, then <a href="#choose">choose a place</a> or get the app.</p>
           </div>
         </div>
         ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}
@@ -147,11 +147,11 @@ export function build404Page() {
     <div class="section__inner prose">
       <span class="eyebrow">404</span>
       <h1>That room isn't here.</h1>
-      <p>The page you followed doesn't exist or moved. Step back into a Place, explore individual sounds, or open our free Noise Lab.</p>
+      <p>The page you followed doesn't exist or moved. Step back into a Place, explore individual sounds, or try our Noise Lab preview.</p>
       <div class="stores" style="margin-top:1.5rem">
         <a class="btn btn--accent" href="/">Back to Hushfield</a>
         <a class="btn" href="/places/">Browse Places</a>
-        <a class="btn" href="/noise-generator/">Open Noise Lab</a>
+        <a class="btn" href="/noise-generator/">Preview Noise Lab</a>
       </div>
     </div>
   </main>${renderGetBand({ placement: "404" })}`;

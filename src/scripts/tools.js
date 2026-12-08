@@ -1,18 +1,15 @@
-// Hushfield Interactive Tools: Noise Lab, Focus Timer, Room Card & Embed Builder
+// Hushfield Interactive Tools: Noise Lab Demo, 5-Min Focus Timer Demo, Room Card & Embed Builder
 (() => {
   const H = window.Hush;
   if (!H) return;
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => [...root.querySelectorAll(s)];
 
-  // 1. Noise Lab (/noise-generator/)
+  // 1. Noise Lab Demo (/noise-generator/)
   const noiseRoot = q("[data-noise-lab]");
   if (noiseRoot) {
     let activeColor = "synth:brown";
-    H.importFromQuery(`?m=${activeColor}:60`);
-    const label = q("[data-dial-label]");
-    if (label) label.innerHTML = `<b>Synthesized Brown Noise</b>Tap to listen`;
-    qa("[data-mix-place]").forEach((el) => (el.textContent = "Noise Lab"));
+    H.setVirtualPlace("noise-lab", "Noise Lab", [[activeColor, 0.6]]);
 
     qa("[data-noise-color]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -21,8 +18,7 @@
         const nonSynth = H.state.mix.filter((l) => !l.id.startsWith("synth:"));
         const nextMix = [{ id: activeColor, vol: 0.6 }, ...nonSynth].slice(0, H.MAX_LAYERS);
         H.play(null, nextMix);
-        if (label) label.innerHTML = `<b>${H.getSoundMeta(activeColor).name}</b>Playing`;
-        window.HushTrack?.("tool_used", { tool: "noise_lab", color: activeColor });
+        window.HushTrack?.("tool_used", { tool: "noise_lab_demo", color: activeColor });
       });
     });
 
@@ -35,35 +31,21 @@
         if (toneVal) toneVal.textContent = hz >= 16000 ? "Open" : `${hz} Hz`;
       });
     }
-
-    qa("[data-sleep-min]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const min = Number(btn.dataset.sleepMin);
-        qa("[data-sleep-min]").forEach((b) => b.classList.toggle("is-active", b === btn));
-        H.setSleepTimer(min);
-        const status = q("[data-timer-status]");
-        if (status) status.textContent = min > 0 ? `Fading out in ${min} minutes.` : "Continuous playback.";
-        window.HushTrack?.("tool_used", { tool: "noise_lab_timer", minutes: min });
-      });
-    });
   }
 
-  // 2. Focus Timer (/focus-timer/)
+  // 2. 5-Minute Focus Timer Demo (/focus-timer/)
   const timerRoot = q("[data-focus-timer]");
   if (timerRoot) {
-    let workMin = 25;
-    let breakMin = 5;
-    let mode = "work";
-    let remainingSec = workMin * 60;
+    const DEMO_SEC = 300;
+    let remainingSec = Math.max(0, Math.round(DEMO_SEC - H.state.used));
     let running = false;
     let iv = null;
-    let sessions = 0;
 
     const displayEl = q("[data-timer-display]");
     const modeEl = q("[data-timer-mode]");
     const startBtn = q("[data-timer-start]");
     const resetBtn = q("[data-timer-reset]");
-    const countEl = q("[data-timer-sessions]");
+    const doneBox = q("[data-focus-demo-done]");
 
     const fmt = (sec) => {
       const m = String(Math.floor(sec / 60)).padStart(2, "0");
@@ -73,9 +55,18 @@
 
     const renderTimer = () => {
       if (displayEl) displayEl.textContent = fmt(remainingSec);
-      if (modeEl) modeEl.textContent = mode === "work" ? "Focus block" : "Short break";
-      if (startBtn) startBtn.textContent = running ? "Pause timer" : "Start focus block";
-      if (countEl) countEl.textContent = `${sessions} completed`;
+      if (H.state.capped || remainingSec <= 0) {
+        if (modeEl) modeEl.textContent = "Demo finished";
+        if (startBtn) startBtn.disabled = true;
+        if (doneBox) doneBox.hidden = false;
+      } else {
+        if (modeEl) modeEl.textContent = "5-minute demonstration";
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.textContent = running ? "Pause demo" : "Start 5m demo";
+        }
+        if (doneBox) doneBox.hidden = true;
+      }
     };
 
     const playChime = () => {
@@ -94,22 +85,9 @@
       } catch {}
     };
 
-    qa("[data-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [w, b] = btn.dataset.preset.split("/").map(Number);
-        workMin = w;
-        breakMin = b;
-        running = false;
-        clearInterval(iv);
-        mode = "work";
-        remainingSec = workMin * 60;
-        qa("[data-preset]").forEach((x) => x.classList.toggle("is-active", x === btn));
-        renderTimer();
-      });
-    });
-
     if (startBtn) {
       startBtn.addEventListener("click", () => {
+        if (H.state.capped) return;
         if (running) {
           running = false;
           clearInterval(iv);
@@ -117,24 +95,16 @@
         } else {
           running = true;
           if (!H.state.playing) H.play();
-          window.HushTrack?.("tool_used", { tool: "focus_timer", preset: `${workMin}/${breakMin}` });
+          window.HushTrack?.("tool_used", { tool: "focus_timer_demo" });
           iv = setInterval(() => {
-            remainingSec -= 1;
-            if (remainingSec <= 0) {
+            remainingSec = Math.max(0, Math.round(DEMO_SEC - H.state.used));
+            if (remainingSec <= 0 || H.state.capped) {
+              running = false;
+              clearInterval(iv);
               playChime();
-              if (mode === "work") {
-                sessions += 1;
-                mode = "break";
-                remainingSec = breakMin * 60;
-                H.pause(0.8);
-              } else {
-                mode = "work";
-                remainingSec = workMin * 60;
-                H.play();
-              }
             }
             renderTimer();
-          }, 1000);
+          }, 500);
         }
         renderTimer();
       });
@@ -144,17 +114,22 @@
       resetBtn.addEventListener("click", () => {
         running = false;
         clearInterval(iv);
-        mode = "work";
-        remainingSec = workMin * 60;
+        H.pause();
+        remainingSec = Math.max(0, Math.round(DEMO_SEC - H.state.used));
         renderTimer();
       });
     }
 
+    document.addEventListener("hush:capped", () => {
+      running = false;
+      clearInterval(iv);
+      remainingSec = 0;
+      renderTimer();
+    });
+
     const placeSelect = q("[data-focus-place]");
     if (placeSelect) {
-      placeSelect.addEventListener("change", () => {
-        H.play(placeSelect.value);
-      });
+      placeSelect.addEventListener("change", () => H.play(placeSelect.value));
     }
 
     renderTimer();
@@ -218,7 +193,7 @@
 
       c.fillStyle = "#c4bcb0";
       c.font = "400 30px system-ui, sans-serif";
-      c.fillText("Custom Hushfield Room", 80, 280);
+      c.fillText("Hushfield Room Preview", 80, 280);
 
       s.mix.forEach((l, idx) => {
         const y = 440 + idx * 110;

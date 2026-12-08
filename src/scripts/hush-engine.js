@@ -1,15 +1,22 @@
-// Hushfield Shared Web Audio Engine (places, stems, and synthesized noise).
+// Hushfield Shared Web Audio Engine (centralized preview caps, crossfades, and noise synthesis).
 (() => {
   const CAT = window.HUSH_CATALOG || { places: [], sounds: {} };
   const scriptEl = document.currentScript;
   const BASE = (scriptEl && scriptEl.dataset.assets) || "/assets/";
   const MAX_LAYERS = 4;
   const XFADE = 1.4;
+  const DEFAULT_PREVIEW = 150; // 2.5-minute web preview
+  const FADE_OUT = 6;          // 6-second gentle fade-out at end
+  const DAY_MS = 864e5;
+  const KEY = "hushfield.preview";
+
+  const previewLimit = Number(document.body?.dataset?.previewLimit) || DEFAULT_PREVIEW;
+  const storageKey = document.body?.dataset?.previewKey || KEY;
 
   const SYNTH_DEFS = {
-    "synth:brown": { name: "Synthesized Brown Noise", short: "Deep low-frequency warmth (0 KB)" },
-    "synth:pink": { name: "Synthesized Pink Noise", short: "Balanced, natural spectrum (0 KB)" },
-    "synth:white": { name: "Synthesized White Noise", short: "Crisp full-spectrum masking (0 KB)" }
+    "synth:brown": { name: "Synthesized Brown Noise", short: "Deep low-frequency warmth" },
+    "synth:pink": { name: "Synthesized Pink Noise", short: "Balanced, natural spectrum" },
+    "synth:white": { name: "Synthesized White Noise", short: "Crisp full-spectrum masking" }
   };
 
   const placeById = Object.fromEntries(CAT.places.map((p) => [p.id, p]));
@@ -18,7 +25,6 @@
   let master = null;
   let analyser = null;
   let bus = null;
-  let timerHandle = null;
   let timerEndAt = 0;
 
   const defaultPlaceId =
@@ -41,10 +47,31 @@
     playing: false,
     loading: false,
     hasPlayed: false,
-    elapsed: 0,
+    used: 0,
+    limit: previewLimit,
+    capped: false,
+    fading: false,
     timerEndsAt: 0,
     toneHz: 18000
   };
+
+  // Persist preview usage across pages & reloads (24h window)
+  function readSaved(key) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (saved && Date.now() - saved.at < DAY_MS) return Number(saved.used) || 0;
+    } catch {}
+    return 0;
+  }
+
+  state.used = readSaved(storageKey);
+  state.capped = state.used >= state.limit;
+
+  function persist() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ used: state.used, at: Date.now() }));
+    } catch {}
+  }
 
   let clock = null;
   let lastT = 0;
@@ -85,7 +112,6 @@
           b6 = white * 0.115926;
         }
       } else {
-        // Brown noise
         let lastOut = 0;
         for (let i = 0; i < length; i++) {
           const white = Math.random() * 2 - 1;
@@ -93,7 +119,6 @@
           data[i] = lastOut * 1.8;
         }
       }
-      // Crossfade last 2048 samples into start for click-free loop
       const fade = 2048;
       for (let i = 0; i < fade; i++) {
         const t = i / fade;
@@ -199,23 +224,44 @@
     clock = setInterval(() => {
       const now = performance.now();
       if (!state.loading && state.playing) {
-        state.elapsed += (now - lastT) / 1000;
+        state.used = Math.min(state.limit, state.used + (now - lastT) / 1000);
+        persist();
       }
       lastT = now;
+
+      const left = state.limit - state.used;
+      if (left <= FADE_OUT && !state.fading && state.playing) {
+        state.fading = true;
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+        master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, left));
+      }
+
+      if (left <= 0) {
+        api.pause(0.1);
+        state.capped = true;
+        persist();
+        emit();
+        document.dispatchEvent(new CustomEvent("hush:capped", { detail: api.state }));
+        return;
+      }
+
       if (timerEndAt && Date.now() >= timerEndAt) {
         timerEndAt = 0;
         state.timerEndsAt = 0;
         api.pause(1.8);
         document.dispatchEvent(new CustomEvent("hush:timer-end"));
       }
+
       emit("hush:tick");
-    }, 500);
+    }, 250);
   }
 
   const api = {
     catalog: CAT,
     synthDefs: SYNTH_DEFS,
     MAX_LAYERS,
+    PREVIEW: state.limit,
     getSoundMeta(id) {
       return SYNTH_DEFS[id] || CAT.sounds[id] || { name: id, short: "" };
     },
@@ -237,6 +283,10 @@
       return Math.min(1, Math.sqrt(s / a.length) * 4);
     },
     async play(placeId, customMix) {
+      if (state.capped) {
+        document.dispatchEvent(new CustomEvent("hush:capped", { detail: api.state }));
+        return;
+      }
       ensureCtx();
       if (ctx.state === "suspended") await ctx.resume();
       const targetPlace = placeId && placeById[placeId] ? placeById[placeId] : null;
@@ -250,6 +300,7 @@
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
       state.playing = true;
+      state.fading = false;
       state.hasPlayed = true;
       startClock();
       document.dispatchEvent(new CustomEvent("hush:play", { detail: api.state }));
@@ -260,7 +311,9 @@
       if (!ctx || !state.playing) return;
       master.gain.setTargetAtTime(0, ctx.currentTime, fadeSec);
       state.playing = false;
+      state.fading = false;
       clearInterval(clock);
+      persist();
       setTimeout(() => {
         if (!state.playing && ctx && ctx.state === "running") ctx.suspend();
       }, Math.max(500, fadeSec * 4000));
@@ -323,7 +376,6 @@
       emit();
     },
     setSleepTimer(minutes) {
-      clearTimeout(timerHandle);
       if (!minutes || minutes <= 0) {
         timerEndAt = 0;
         state.timerEndsAt = 0;
@@ -340,6 +392,12 @@
       url.searchParams.set("p", state.place.id);
       url.searchParams.set("m", encoded);
       return url.toString();
+    },
+    setVirtualPlace(id, name, layers, artId = state.place.id) {
+      state.place = { id, artId, name, short: "", intent: "relax", also: [], layers };
+      state.mix = layers.map(([lid, vol]) => ({ id: lid, vol }));
+      emit();
+      return api.state;
     },
     importFromQuery(search = location.search) {
       const params = new URLSearchParams(search);
