@@ -175,20 +175,14 @@ function buildFocusTimerPage() {
     </button>`;
   }).join("");
 
-  const watchStops = [5, 10, 15, 20, 25, 30]
-    .map(
-      (m) => `<div class="ft-watch__stop" role="option" id="dur-opt-${m}" data-value="${m}" aria-selected="${m === 25 ? "true" : "false"}">
-        <span class="ft-watch__ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span class="ft-watch__num">${m}<small>m</small></span>
-      </div>`
-    )
-    .join("");
-
-  const presetPills = [5, 10, 15, 20, 25, 30]
-    .map(
-      (m) =>
-        `<button class="ft-dur-pill${m === 25 ? " is-active" : ""}" type="button" data-dur-pill="${m}" aria-pressed="${m === 25 ? "true" : "false"}">${m}m</button>`
-    )
+  const watchStops = Array.from({ length: 26 }, (_, i) => i + 5)
+    .map((m) => {
+      const major = m % 5 === 0;
+      return `<div class="ft-watch__stop${major ? " ft-watch__stop--major" : ""}" role="option" id="dur-opt-${m}" data-value="${m}" aria-label="${m} minutes" aria-selected="${m === 25 ? "true" : "false"}">
+        <span class="ft-watch__tick" aria-hidden="true"></span>
+        <span class="ft-watch__num">${m}</span>
+      </div>`;
+    })
     .join("");
 
   const content = `<main class="ft-main" data-focus-timer data-focus-state="idle">
@@ -238,15 +232,7 @@ function buildFocusTimerPage() {
                 ${watchStops}
               </div>
             </div>
-            <div class="ft-dur-rail">
-              <button class="ft-dur-step" type="button" data-dur-step="-1" aria-label="Decrease duration">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-              </button>
-              <div class="ft-dur-pills" role="group" aria-label="Preset durations">${presetPills}</div>
-              <button class="ft-dur-step" type="button" data-dur-step="1" aria-label="Increase duration">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              </button>
-            </div>
+            <p class="ft-watch__hint" aria-hidden="true">Drag or scroll · 1 min increments (5 to 30m)</p>
           </div>
 
           <div class="ft-session-meta" data-session-meta hidden>

@@ -375,10 +375,11 @@ body.is-focus-mode .ft-room-jump {
 
 .ft-watch {
   position: relative;
-  height: 54px;
+  height: 58px;
   border-radius: 14px;
-  background: oklch(14% 0.014 222 / 0.76);
+  background: linear-gradient(180deg, oklch(16% 0.015 222 / 0.84) 0%, oklch(12% 0.013 222 / 0.88) 100%);
   border: 1px solid oklch(36% 0.02 220 / 0.78);
+  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.05);
   overflow: hidden;
   user-select: none;
 }
@@ -390,7 +391,7 @@ body.is-focus-mode .ft-room-jump {
   bottom: 0;
   width: 2px;
   transform: translateX(-50%);
-  background: linear-gradient(180deg, var(--color-accent-hi) 0%, oklch(66% 0.16 50 / 0.2) 100%);
+  background: linear-gradient(180deg, var(--color-accent-hi) 0%, oklch(66% 0.16 50 / 0.18) 100%);
   pointer-events: none;
   z-index: 2;
 }
@@ -407,7 +408,7 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-watch__track {
-  --stop-w: 64px;
+  --stop-w: 44px;
   position: relative;
   z-index: 1;
   display: flex;
@@ -416,7 +417,7 @@ body.is-focus-mode .ft-room-jump {
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
   cursor: grab;
   touch-action: pan-x;
@@ -434,9 +435,13 @@ body.is-focus-mode .ft-room-jump {
   display: none;
 }
 
-.ft-watch__track.is-dragging {
+.ft-watch__track.is-dragging,
+.ft-watch__track.is-momentum {
   scroll-snap-type: none;
   scroll-behavior: auto;
+}
+
+.ft-watch__track.is-dragging {
   cursor: grabbing;
 }
 
@@ -445,33 +450,28 @@ body.is-focus-mode .ft-room-jump {
   display: grid;
   align-content: space-between;
   justify-items: center;
-  padding: 5px 0 7px;
+  padding: 6px 0 8px;
   scroll-snap-align: center;
   cursor: pointer;
   color: var(--color-ink-2);
-  opacity: var(--opt-opacity, 0.48);
-  transform: scale(var(--opt-scale, 0.9));
-  transition: opacity 120ms var(--ease-out), color 120ms var(--ease-out);
+  opacity: var(--opt-opacity, 0.45);
+  transform: scale(var(--opt-scale, 0.88));
+  transition: color 120ms var(--ease-out);
+  will-change: transform, opacity;
 }
 
-.ft-watch__ticks {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  height: 10px;
-}
-
-.ft-watch__ticks i {
+.ft-watch__tick {
   display: block;
   width: 1px;
-  height: 5px;
-  background: oklch(82% 0.02 80 / 0.34);
+  height: 8px;
+  border-radius: 1px;
+  background: oklch(82% 0.02 80 / 0.36);
 }
 
-.ft-watch__ticks i:nth-child(3) {
+.ft-watch__stop--major .ft-watch__tick {
   width: 1.5px;
-  height: 10px;
-  background: oklch(90% 0.02 80 / 0.6);
+  height: 13px;
+  background: oklch(90% 0.02 80 / 0.65);
 }
 
 .ft-watch__stop[aria-selected="true"] {
@@ -480,102 +480,38 @@ body.is-focus-mode .ft-room-jump {
   color: var(--color-ink);
 }
 
-.ft-watch__stop[aria-selected="true"] .ft-watch__ticks i:nth-child(3) {
+.ft-watch__stop[aria-selected="true"] .ft-watch__tick {
+  width: 2px;
+  height: 15px;
   background: var(--color-accent-hi);
 }
 
 .ft-watch__num {
-  font: 600 0.95rem / 1 var(--font-body);
+  font: 500 0.78rem / 1 var(--font-body);
   font-variant-numeric: tabular-nums;
   color: inherit;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
 }
 
-.ft-watch__num small {
-  font-size: 0.72em;
-  font-weight: 500;
+.ft-watch__stop--major .ft-watch__num {
+  font-weight: 600;
+  font-size: 0.9rem;
+  opacity: 0.88;
+}
+
+.ft-watch__stop[aria-selected="true"] .ft-watch__num {
+  font-weight: 600;
+  font-size: 0.98rem;
+  opacity: 1;
+}
+
+.ft-watch__hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
   color: var(--color-ink-3);
-  margin-left: 1px;
-}
-
-.ft-dur-rail {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.ft-dur-step {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
-  border: 1px solid oklch(36% 0.02 220 / 0.78);
-  background: oklch(18% 0.015 222 / 0.72);
-  color: var(--color-ink-2);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 140ms var(--ease-out);
-}
-
-.ft-dur-step svg {
-  width: 16px;
-  height: 16px;
-}
-
-.ft-dur-step:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-.ft-dur-step:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-.ft-dur-pills {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: oklch(14% 0.014 222 / 0.76);
-  border: 1px solid oklch(36% 0.02 220 / 0.78);
-}
-
-.ft-dur-pill {
-  min-height: 44px;
-  min-width: 0;
-  padding: 0 0.2rem;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-ink-2);
-  font: 500 var(--text-xs) var(--font-body);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
-}
-
-.ft-dur-pill:active {
-  transform: scale(0.96);
-}
-
-.ft-dur-pill.is-active {
-  background: var(--color-teal-lo);
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 1px var(--color-teal);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ft-dur-step:hover:not(:disabled) {
-    border-color: var(--color-ink-3);
-    color: var(--color-ink);
-    background: oklch(24% 0.018 220 / 0.8);
-  }
-  .ft-dur-pill:hover:not(.is-active) {
-    color: var(--color-ink);
-    background: oklch(22% 0.016 220 / 0.7);
-  }
 }
 
 /* ---- Active Session Summary & Controls ---- */
@@ -1203,12 +1139,6 @@ body.is-focus-mode .ft-room-jump {
 }
 
 @media (max-width: 30rem) {
-  .ft-dur-rail {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ft-dur-step {
-    display: none;
-  }
   .ft-btn-primary {
     flex: 1 1 auto;
     min-width: 0;

@@ -124,8 +124,6 @@
     const ftRoomEl = q("[data-ft-room]");
     const ftRoomThumb = q("[data-ft-room-thumb]");
     const ftRoomDesc = q("[data-ft-room-desc]");
-    const durPills = qa("[data-dur-pill]");
-    const durSteps = qa("[data-dur-step]");
     const focusToggleBtn = q("[data-focus-mode-toggle]");
     const focusModeLabel = q("[data-focus-mode-label]");
     const modeBtns = qa("[data-timer-mode-btn]");
@@ -154,13 +152,13 @@
       const exact = wheel.scrollLeft / stopW;
       options.forEach((opt, idx) => {
         if (reduce) {
-          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.48");
+          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.45");
           opt.style.setProperty("--opt-scale", "1");
           return;
         }
         const dist = Math.abs(idx - exact);
-        const opacity = Math.max(0.42, 1 - dist * 0.25);
-        const scale = Math.max(0.86, 1 - dist * 0.06);
+        const opacity = Math.max(0.28, 1 - dist * 0.22);
+        const scale = Math.max(0.82, 1 - dist * 0.055);
         opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
         opt.style.setProperty("--opt-scale", scale.toFixed(3));
       });
@@ -340,33 +338,32 @@
     };
 
     let programmaticScrollUntil = 0;
-    const commitIndex = (idx, scroll = false, instant = false) => {
+    const setSelectedIndex = (idx) => {
       if (!options.length) return;
-      selectedIdx = Math.max(0, Math.min(options.length - 1, idx));
+      const clamped = Math.max(0, Math.min(options.length - 1, idx));
+      if (clamped === selectedIdx && options[clamped].getAttribute("aria-selected") === "true") return;
+      selectedIdx = clamped;
       selectedMin = Number(options[selectedIdx].dataset.value) || 25;
       if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
       options.forEach((o, i) => o.setAttribute("aria-selected", String(i === selectedIdx)));
       wheel.setAttribute("aria-activedescendant", options[selectedIdx].id);
+      syncFtEmbedCode();
+      renderTimer();
+    };
+
+    const commitIndex = (idx, scroll = false, instant = false) => {
+      if (!options.length) return;
+      const clamped = Math.max(0, Math.min(options.length - 1, idx));
+      setSelectedIndex(clamped);
       if (scroll) {
         const useAuto = reduce || instant;
-        programmaticScrollUntil = useAuto ? 0 : performance.now() + 480;
+        programmaticScrollUntil = useAuto ? 0 : performance.now() + 420;
         wheel.scrollTo({
-          left: selectedIdx * getStopW(),
+          left: clamped * getStopW(),
           behavior: useAuto ? "auto" : "smooth"
         });
       }
-      durPills.forEach((pill) => {
-        const isCurrent = Number(pill.dataset.durPill) === selectedMin;
-        pill.classList.toggle("is-active", isCurrent);
-        pill.setAttribute("aria-pressed", String(isCurrent));
-      });
-      durSteps.forEach((step) => {
-        const dir = Number(step.dataset.durStep);
-        step.disabled = dir < 0 ? selectedIdx <= 0 : selectedIdx >= options.length - 1;
-      });
       updateWheelVisuals();
-      syncFtEmbedCode();
-      renderTimer();
     };
 
     modeBtns.forEach((btn) => {
@@ -390,25 +387,84 @@
       });
     });
 
-    durPills.forEach((pill) => {
-      pill.addEventListener("click", () => {
-        const min = Number(pill.dataset.durPill);
-        const idx = options.findIndex((o) => Number(o.dataset.value) === min);
-        if (idx >= 0) commitIndex(idx, true);
-      });
-    });
-
-    durSteps.forEach((step) => {
-      step.addEventListener("click", () => {
-        commitIndex(selectedIdx + Number(step.dataset.durStep), true);
-      });
-    });
-
     if (wheel && options.length) {
       let wheelRaf = null;
       let settleTimer = null;
+      let momentumRaf = null;
       let drag = null;
       let moved = false;
+
+      const cancelMomentum = () => {
+        if (momentumRaf) {
+          cancelAnimationFrame(momentumRaf);
+          momentumRaf = null;
+        }
+        wheel.classList.remove("is-momentum");
+      };
+
+      const snapToNearest = () => {
+        const stopW = getStopW();
+        const targetIdx = Math.max(0, Math.min(options.length - 1, Math.round(wheel.scrollLeft / stopW)));
+        if (reduce) {
+          commitIndex(targetIdx, true, true);
+          return;
+        }
+        const targetLeft = targetIdx * stopW;
+        cancelMomentum();
+        wheel.classList.add("is-momentum");
+        let lastT = performance.now();
+        const step = (now) => {
+          const dt = Math.min(0.05, (now - lastT) / 1000);
+          lastT = now;
+          const diff = targetLeft - wheel.scrollLeft;
+          if (Math.abs(diff) < 0.6) {
+            wheel.scrollLeft = targetLeft;
+            wheel.classList.remove("is-momentum");
+            momentumRaf = null;
+            commitIndex(targetIdx, false);
+            return;
+          }
+          wheel.scrollLeft += diff * Math.min(1, dt * 14);
+          setSelectedIndex(Math.round(wheel.scrollLeft / stopW));
+          updateWheelVisuals();
+          momentumRaf = requestAnimationFrame(step);
+        };
+        momentumRaf = requestAnimationFrame(step);
+      };
+
+      const startMomentum = (initialVx) => {
+        cancelMomentum();
+        if (reduce || Math.abs(initialVx) <= 60) {
+          snapToNearest();
+          return;
+        }
+        wheel.classList.add("is-momentum");
+        let v = Math.max(-2200, Math.min(2200, initialVx));
+        let lastT = performance.now();
+        const maxScroll = (options.length - 1) * getStopW();
+        const step = (now) => {
+          const dt = Math.min(0.05, (now - lastT) / 1000);
+          lastT = now;
+          v *= Math.exp(-dt / 0.28);
+          const next = wheel.scrollLeft + v * dt;
+          if (next <= 0 || next >= maxScroll) {
+            wheel.scrollLeft = Math.max(0, Math.min(maxScroll, next));
+            momentumRaf = null;
+            snapToNearest();
+            return;
+          }
+          wheel.scrollLeft = next;
+          setSelectedIndex(Math.round(next / getStopW()));
+          updateWheelVisuals();
+          if (Math.abs(v) < 32) {
+            momentumRaf = null;
+            snapToNearest();
+            return;
+          }
+          momentumRaf = requestAnimationFrame(step);
+        };
+        momentumRaf = requestAnimationFrame(step);
+      };
 
       commitIndex(selectedIdx, true, true);
 
@@ -416,42 +472,66 @@
         if (!wheelRaf) {
           wheelRaf = requestAnimationFrame(() => {
             wheelRaf = null;
+            if (!momentumRaf) {
+              setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
+            }
             updateWheelVisuals();
           });
         }
         clearTimeout(settleTimer);
         settleTimer = setTimeout(() => {
-          if (drag || performance.now() < programmaticScrollUntil) return;
-          const settled = Math.round(wheel.scrollLeft / getStopW());
-          if (settled !== selectedIdx) commitIndex(settled, false);
-        }, 110);
+          if (drag || momentumRaf || performance.now() < programmaticScrollUntil) return;
+          const settled = Math.max(0, Math.min(options.length - 1, Math.round(wheel.scrollLeft / getStopW())));
+          commitIndex(settled, true, reduce);
+        }, 120);
       });
 
       wheel.addEventListener("touchstart", () => {
         programmaticScrollUntil = 0;
+        cancelMomentum();
       }, { passive: true });
 
       wheel.addEventListener("pointerdown", (e) => {
         programmaticScrollUntil = 0;
+        cancelMomentum();
         if (e.pointerType === "touch" || e.button !== 0) return;
-        drag = { id: e.pointerId, x0: e.clientX, left0: wheel.scrollLeft };
+        drag = {
+          id: e.pointerId,
+          x0: e.clientX,
+          left0: wheel.scrollLeft,
+          lastX: e.clientX,
+          lastT: performance.now(),
+          vx: 0
+        };
         moved = false;
       });
       wheel.addEventListener("pointermove", (e) => {
         if (!drag || e.pointerId !== drag.id) return;
+        const now = performance.now();
+        const dt = Math.max(0.001, (now - drag.lastT) / 1000);
+        const instVx = -((e.clientX - drag.lastX) / dt);
+        drag.vx = instVx * 0.65 + drag.vx * 0.35;
+        drag.lastX = e.clientX;
+        drag.lastT = now;
+
         const dx = e.clientX - drag.x0;
         if (!moved && Math.abs(dx) > 4) {
           moved = true;
           wheel.classList.add("is-dragging");
           try { wheel.setPointerCapture(e.pointerId); } catch {}
         }
-        if (moved) wheel.scrollLeft = drag.left0 - dx;
+        if (moved) {
+          wheel.scrollLeft = drag.left0 - dx;
+          setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
+          updateWheelVisuals();
+        }
       });
       const endDrag = () => {
         if (!drag) return;
+        const releaseVx = performance.now() - drag.lastT < 90 ? drag.vx : 0;
         drag = null;
         wheel.classList.remove("is-dragging");
-        if (moved) commitIndex(Math.round(wheel.scrollLeft / getStopW()), true);
+        if (moved) startMomentum(releaseVx);
       };
       wheel.addEventListener("pointerup", endDrag);
       wheel.addEventListener("pointercancel", endDrag);
@@ -459,9 +539,15 @@
       const handleWheelStep = (e) => {
         if (H.state.focusActive) return;
         const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if (Math.abs(raw) >= 18 || e.deltaMode === 1) {
-          e.preventDefault();
+        if (!raw) return;
+        e.preventDefault();
+        cancelMomentum();
+        if (e.deltaMode === 1) {
           commitIndex(selectedIdx + Math.sign(raw), true);
+        } else {
+          wheel.scrollLeft += raw * 0.9;
+          setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
+          updateWheelVisuals();
         }
       };
       (watchWrap || wheel).addEventListener("wheel", handleWheelStep, { passive: false });
@@ -480,6 +566,12 @@
         } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
           e.preventDefault();
           commitIndex(selectedIdx - 1, true, true);
+        } else if (e.key === "PageDown") {
+          e.preventDefault();
+          commitIndex(selectedIdx + 5, true, true);
+        } else if (e.key === "PageUp") {
+          e.preventDefault();
+          commitIndex(selectedIdx - 5, true, true);
         } else if (e.key === "Home") {
           e.preventDefault();
           commitIndex(0, true, true);
