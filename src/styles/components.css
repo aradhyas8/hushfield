@@ -1781,6 +1781,84 @@
   margin-top: var(--space-xl);
 }
 
+.qr-handoff {
+  display: none;
+}
+
+@media (min-width: 52rem) and (hover: hover) {
+  .qr-handoff {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: var(--space-md);
+    padding: 0.65rem 0.9rem 0.65rem 0.65rem;
+    border-radius: var(--radius-md);
+    background: color-mix(in oklch, var(--color-paper-2) 86%, transparent);
+    border: 1px solid var(--color-rule);
+    text-align: left;
+  }
+}
+
+.qr-handoff__code {
+  width: 78px;
+  height: 78px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #f7f4ed;
+  box-shadow: 0 2px 8px oklch(6% 0.012 222 / 0.35);
+}
+
+.qr-handoff__code svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qr-handoff__meta {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.qr-handoff__title {
+  margin: 0 !important;
+  font-size: var(--text-xs) !important;
+  font-weight: 500;
+  color: var(--color-ink-2) !important;
+}
+
+.qr-handoff__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  width: fit-content;
+}
+
+.qr-handoff__btn {
+  min-height: 28px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink-2);
+  font: 500 var(--text-xs) var(--font-body);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.qr-handoff__btn:hover:not(.is-active) {
+  color: var(--color-ink);
+}
+
+.qr-handoff__btn.is-active {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+
 .get .promise {
   margin-top: var(--space-xl);
   font-size: var(--text-sm);
@@ -2031,6 +2109,17 @@ body.show-mini .site-foot {
 
 .cap form {
   margin-top: var(--space-sm);
+}
+
+.cap__alt {
+  margin-top: var(--space-sm);
+  font-size: var(--text-xs);
+  color: var(--color-ink-3);
+}
+
+.cap__alt a {
+  color: var(--color-link);
+  font-weight: 500;
 }
 
 /* ---- Tools ---- */

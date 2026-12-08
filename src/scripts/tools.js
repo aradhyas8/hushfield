@@ -112,6 +112,9 @@
     const startLabelEl = q("[data-timer-start-label]");
     const endBtn = q("[data-timer-end]");
     const doneBox = q("[data-focus-demo-done]");
+    const doneLeadEl = q("[data-ft-done-lead]");
+    const doneRestartBtn = q("[data-ft-restart]");
+    const doneNextRoomEl = q("[data-ft-next-room]");
     const wheelGroup = q("[data-wheel-group]");
     const sessionMeta = q("[data-session-meta]");
     const sessionBlockEl = q("[data-session-block]");
@@ -301,6 +304,25 @@
         if (subEl) subEl.textContent = isPomodoro && pomodoroSetDone ? "Pomodoro set finished" : `${blockMin} min focused`;
         if (startLabelEl) startLabelEl.textContent = isPomodoro && pomodoroSetDone ? "Start new set" : `Start ${selectedMin}m again`;
         if (startBtn) startBtn.setAttribute("aria-label", isPomodoro && pomodoroSetDone ? "Start new Pomodoro set" : `Start ${selectedMin} minute session again`);
+        if (doneLeadEl) {
+          doneLeadEl.textContent = isPomodoro && pomodoroSetDone
+            ? "Four Pomodoro cycles complete. Take a longer rest."
+            : `${blockMin} min focus block complete. Take a breath before your next block.`;
+        }
+        if (doneNextRoomEl) {
+          const pid = s.place?.id || "";
+          const catPlace = H.catalog.places.find((p) => p.id === pid);
+          if (pid === "fireside-rain-on-the-glass") {
+            doneNextRoomEl.href = "/for/sleep/";
+            doneNextRoomEl.textContent = "Explore Sleep Sounds →";
+          } else if (catPlace?.intent === "sleep" || catPlace?.intent === "relax") {
+            doneNextRoomEl.href = "/for/focus/";
+            doneNextRoomEl.textContent = "Explore Focus Places →";
+          } else {
+            doneNextRoomEl.href = "/places/fireside-rain-on-the-glass/";
+            doneNextRoomEl.textContent = "Wind down in Fireside, Rain on the Glass →";
+          }
+        }
         document.title = originalDocTitle;
       } else if (isPomodoro) {
         if (modeEl) modeEl.textContent = "Focus · 25 min";
@@ -566,6 +588,12 @@
           pomodoroSetDone = true;
         }
         renderTimer();
+      });
+    }
+
+    if (doneRestartBtn) {
+      doneRestartBtn.addEventListener("click", () => {
+        startBtn?.click();
       });
     }
 

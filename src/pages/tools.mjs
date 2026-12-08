@@ -8,6 +8,7 @@ import {
   renderLinkRow,
   renderMixerSheet,
   renderPlayDial,
+  renderQrHandoff,
   renderStoreButtons
 } from "../templates/components.mjs";
 
@@ -275,7 +276,12 @@ function buildFocusTimerPage() {
           </a>
 
           <div class="ft-done" data-focus-demo-done hidden>
-            <p>Session complete. Pick another block above, or <a href="#get">take Hushfield offline</a>.</p>
+            <p class="ft-done__lead" data-ft-done-lead>Session complete. Take a breath before your next block.</p>
+            <div class="ft-done__actions">
+              <button class="btn ft-done__btn" type="button" data-ft-restart>Start another block</button>
+              <a class="ft-done__link" data-ft-next-room href="/places/fireside-rain-on-the-glass/">Wind down in Fireside, Rain on the Glass →</a>
+              <a class="ft-done__link" href="#get">Take this room screen-off on your phone →</a>
+            </div>
           </div>
 
           <p class="ft-keys" aria-hidden="true">
@@ -367,7 +373,10 @@ function buildFocusTimerPage() {
           )}
           <p class="ft-get__meta">Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
         </div>
-        ${renderStoreButtons("focus_timer_bottom")}
+        <div class="ft-get__actions">
+          ${renderStoreButtons("focus_timer_bottom")}
+          ${renderQrHandoff("focus_timer_bottom")}
+        </div>
       </div>
     </section>
   </main>`;

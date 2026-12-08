@@ -58,6 +58,7 @@ export function renderLayout({
       <p>Keep listening in the Hushfield app for iPhone and Android, with a sleep timer that fades out, screen-off playback, and saved mixes.</p>
       ${renderStoreButtons("preview-end")}
       <form method="dialog"><button class="text-btn">Not now</button></form>
+      <p class="cap__alt">Need a 5 to 30 minute study timer? <a href="/focus-timer/">Try Focus Timer →</a></p>
     </div>
   </dialog>
   <aside class="mini" aria-label="Now playing">
@@ -107,7 +108,7 @@ export function renderLayout({
   <script src="/scripts/nav.js" defer></script>
   ${playerScripts}
   ${moreScripts}
-  <script src="/scripts/analytics.js" defer></script>
+  <script src="/scripts/analytics.js" defer></script>${hasPlayer || content.includes("data-qr-handoff") ? '\n  <script src="/scripts/qr.js" defer></script>' : ""}
 </head>
 <body${bodyAttrs ? ` ${bodyAttrs}` : ""}>
   <div class="amb" aria-hidden="true"></div>
