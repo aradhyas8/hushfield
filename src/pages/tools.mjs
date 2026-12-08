@@ -15,8 +15,7 @@ function buildNoiseGeneratorPage() {
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
-          <span class="pill">0 KB synthesized · No ads · No account</span>
-          <h1 id="nl-h">Brown, Pink &amp; White Noise Generator</h1>
+          <h1 id="nl-h">Brown, Pink &amp; White Noise</h1>
           <p class="hero__lede">Real-time Web Audio color noise shaped for sleep, focus, and masking background noise. Blend with rain, fireplace, or ventilation stems below.</p>
           <div class="hero__ctas">${renderStoreButtons("noise_lab")}</div>
         </div>
@@ -27,7 +26,6 @@ function buildNoiseGeneratorPage() {
     <section class="section" aria-labelledby="nl-pick-h">
       <div class="section__inner tool-panel">
         <div class="section__head">
-          <span class="eyebrow">Step 1 · Color spectrum</span>
           <h2 id="nl-pick-h">Choose your noise profile</h2>
         </div>
         <div class="noise-cards">
@@ -52,9 +50,9 @@ function buildNoiseGeneratorPage() {
               <p class="ui__sub" data-timer-status>Continuous playback.</p>
             </div>
           </div>
-          <div style="margin-top:1rem">
+          <div class="layer" style="grid-template-columns:1fr;margin-top:1rem">
             <div class="layer__top"><b>Warmth (Low-pass filter)</b><span data-tone-val>Open</span></div>
-            <input type="range" min="350" max="18000" value="18000" step="50" style="width:100%;accent-color:var(--color-accent)" data-tone-slider aria-label="Tone warmth filter">
+            <input type="range" min="350" max="18000" value="18000" step="50" style="--v:100%" data-tone-slider aria-label="Tone warmth filter" oninput="this.style.setProperty('--v', ((this.value - 350) / 17650 * 100) + '%')">
           </div>
           <p class="ui__label">Web sleep timer</p>
           <div class="add">
@@ -70,7 +68,6 @@ function buildNoiseGeneratorPage() {
     <section class="section" aria-labelledby="nl-mix-h">
       <div class="section__inner">
         <div class="section__head">
-          <span class="eyebrow">Step 2 · Blend</span>
           <h2 id="nl-mix-h">Layer real recordings on top</h2>
           <p>Add up to three Hushfield stems—like Rain on the Window or Air Conditioner—and share your mix.</p>
         </div>
@@ -97,7 +94,7 @@ function buildNoiseGeneratorPage() {
 
 function buildFocusTimerPage() {
   const options = PLACES.map(
-    (p) => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.intent)})</option>`
+    (p) => `<option value="${p.id}"${p.id === "empty-office-rain-outside" ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.intent)})</option>`
   ).join("");
 
   const content = `<main data-focus-timer>
@@ -105,8 +102,7 @@ function buildFocusTimerPage() {
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Focus Timer" }])}
-          <span class="pill">Pomodoro + Ambient Sound</span>
-          <h1 id="ft-h">Focus Timer with Ambient Places</h1>
+          <h1 id="ft-h">Focus Timer</h1>
           <p class="hero__lede">Pair structured deep-work blocks with a steady Hushfield room. Audio starts with your focus block and pauses gently at break time.</p>
         </div>
         <div class="ui sheet" style="text-align:center">
@@ -129,8 +125,7 @@ function buildFocusTimerPage() {
     <section class="section" aria-labelledby="ft-room-h">
       <div class="section__inner tool-panel">
         <div class="section__head">
-          <span class="eyebrow">Workspace soundscape</span>
-          <h2 id="ft-room-h">Choose and tune your focus room</h2>
+          <h2 id="ft-room-h">Choose your focus room</h2>
         </div>
         <label style="display:grid;gap:.35rem;max-width:24rem">
           <span class="ui__label" style="margin:0">Active Place</span>
@@ -165,7 +160,6 @@ function buildMixPage() {
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Shared Room" }])}
-          <span class="pill">Shareable Room · Stateless URL</span>
           <h1 id="mix-page-h" data-mix-place>Corner Table, Rain Outside</h1>
           <p class="hero__lede">Listen to this custom 4-layer ambient room, tweak the levels, copy a shareable link, or embed it in Notion and blogs.</p>
           <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.25rem">
@@ -185,7 +179,7 @@ function buildMixPage() {
         <div class="ui sheet">
           <p class="ui__title">Embed this room</p>
           <p class="ui__sub">Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
-          <textarea data-embed-code readonly rows="3" style="width:100%;margin-top:.75rem;padding:.75rem;border-radius:10px;background:var(--color-paper);color:var(--color-ink-2);border:1px solid var(--color-rule);font-family:monospace;font-size:.82rem"></textarea>
+          <textarea data-embed-code aria-label="Embed code" readonly rows="3" style="width:100%;margin-top:.75rem;padding:.75rem;border-radius:10px;background:var(--color-paper);color:var(--color-ink-2);border:1px solid var(--color-rule);font-family:monospace;font-size:.82rem"></textarea>
           <div style="margin-top:.75rem">
             <button class="btn" type="button" data-copy-embed>Copy embed code</button>
           </div>

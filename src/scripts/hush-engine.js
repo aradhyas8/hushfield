@@ -353,7 +353,9 @@
         const parsed = m
           .split(",")
           .map((pair) => {
-            const [id, pct] = pair.split(":");
+            const lastColon = pair.lastIndexOf(":");
+            const id = lastColon > 0 ? pair.slice(0, lastColon) : pair;
+            const pct = lastColon > 0 ? pair.slice(lastColon + 1) : "50";
             if (!id || (!CAT.sounds[id] && !SYNTH_DEFS[id])) return null;
             const vol = Math.max(0.05, Math.min(1, (Number(pct) || 50) / 100));
             return { id, vol };

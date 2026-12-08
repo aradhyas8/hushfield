@@ -35,67 +35,51 @@ export function buildHomePage() {
     description: SITE.description
   };
 
-  const content = `<main>
-    <section class="hero" aria-labelledby="hero-h">
+  const content = `<main class="page">
+    <section class="hero" aria-labelledby="greet">
       <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
       <div class="hero__inner">
         <div>
-          <span class="eyebrow" data-greet="auto">Still awake?</span>
-          <h1 id="hero-h">Ambient places for sleep, focus, and quiet.</h1>
-          <p class="hero__lede">Step into a curated soundscape, blend up to four real recordings in your browser with no time limit, or take Hushfield to bed on iPhone and Android.</p>
-          <div class="hero__ctas">
+          <h1 id="greet" class="reveal" style="--i:0" data-greet="auto">Still awake?</h1>
+          <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ambient sound app with places you can step into for sleep, focus, or a quieter moment.</p>
+          <div class="reveal" style="--i:2">
             ${renderStoreButtons("hero")}
-            <p class="hero__meta">Free to download · No account · No ads · <a href="#choose">Browse all 12 Places</a></p>
+            <p class="hero__hint">No account, no ads. Press play, then <a href="#choose">choose a place</a> and make it yours.</p>
           </div>
         </div>
-        ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside")}
+        ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}
       </div>
     </section>
 
-    <section class="section" id="choose" aria-labelledby="choose-h">
-      <div class="section__inner">
-        <div class="section__head">
-          <span class="eyebrow">By intent</span>
-          <h2 id="choose-h">Tell it how you want to feel.</h2>
-          <p>Say what this moment is for and Hushfield steps into a room that fits.</p>
+    <section class="note" id="choose" aria-labelledby="choose-h">
+      <h2 id="choose-h">Tell it how you want to feel.</h2>
+      <p>No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits.</p>
+      <div class="ui sheet">
+        <p class="ui__title">Take me somewhere</p>
+        <p class="ui__sub">Let Hushfield choose a place for you.</p>
+        <div class="rows">
+          <button class="row" type="button" data-intent="sleep"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span><b>Sleep</b><small>Drift into restful, undisturbed quiet</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+          <button class="row" type="button" data-intent="focus"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span><b>Focus</b><small>Clear soundscapes for deep concentration</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+          <button class="row" type="button" data-intent="relax"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4C10 4 5 9 5 19"/><path d="M20 4c0 9-5 14-14 14"/><path d="M5 19l7-7"/></svg></span><span><b>Relax</b><small>Calm your mind and gently unwind</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+          <button class="row" type="button" data-intent="mask"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></span><span><b>Mask Noise</b><small>Shelter from background distractions</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+          <button class="row row--accent" type="button" data-intent=""><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2 2M15.5 15.5l2 2M6.5 17.5l2-2M15.5 8.5l2-2"/></svg></span><span><b>Surprise Me</b><small>Let Hushfield pick a serene escape</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
         </div>
-        <div class="ui sheet">
-          <p class="ui__title">Take me somewhere</p>
-          <p class="ui__sub">Let Hushfield choose a Place for you.</p>
-          <div class="rows">
-            <button class="row" type="button" data-intent="sleep"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span><b>Sleep</b><small>Drift into restful, undisturbed quiet</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-            <button class="row" type="button" data-intent="focus"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span><b>Focus</b><small>Clear soundscapes for deep concentration</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-            <button class="row" type="button" data-intent="relax"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4C10 4 5 9 5 19"/><path d="M20 4c0 9-5 14-14 14"/><path d="M5 19l7-7"/></svg></span><span><b>Relax</b><small>Calm your mind and gently unwind</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-            <button class="row" type="button" data-intent="mask"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></span><span><b>Mask Noise</b><small>Shelter from background distractions</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-            <button class="row row--accent" type="button" data-intent=""><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2 2M15.5 15.5l2 2M6.5 17.5l2-2M15.5 8.5l2-2"/></svg></span><span><b>Surprise Me</b><small>Let Hushfield pick a serene escape</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          </div>
-          <p class="picked" data-picked></p>
-        </div>
+        <p class="picked" data-picked></p>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="places-h">
-      <div class="section__inner">
-        <div class="section__head">
-          <span class="eyebrow">12 Places</span>
-          <h2 id="places-h">Or pick the room yourself.</h2>
-          <p>Each Place layers real recordings into an atmosphere. Play one here or open its dedicated room.</p>
-        </div>
-      </div>
-      <div class="places-wrap">
-        <div class="places" role="region" aria-label="Places"><ul data-places></ul></div>
-      </div>
+    <section class="note" aria-labelledby="places-h">
+      <h2 id="places-h">Or pick the room yourself.</h2>
+      <p>Each place is a few real recordings layered into a room. Tap one to step inside.</p>
     </section>
+    <div class="places" role="region" aria-label="Places"><ul data-places></ul>
+      <p class="places__hint" aria-hidden="true"><span class="places__hint-arrow">←&nbsp;→</span><span class="hint-fine">Drag to browse, click a place to step inside</span><span class="hint-touch">Swipe to browse, tap a place to step inside</span></p>
+    </div>
 
-    <section class="section" aria-labelledby="tune-h">
-      <div class="section__inner">
-        <div class="section__head">
-          <span class="eyebrow">4-Layer Mixer</span>
-          <h2 id="tune-h">Then make the room yours.</h2>
-          <p>Less café, more rain. Add firelight or brown noise—up to four layers, shareable by link.</p>
-        </div>
-        ${renderMixerSheet("Corner Table, Rain Outside", 3, true)}
-      </div>
+    <section class="note" aria-labelledby="tune-h">
+      <h2 id="tune-h">Then make the room yours.</h2>
+      <p>Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
+      ${renderMixerSheet("Corner Table, Rain Outside", 3, true)}
     </section>
 
     ${renderAppShowcase()}
@@ -140,7 +124,8 @@ export function buildLegalPages() {
 
   return pages.map((p) => {
     const inner = extractMain(p.source);
-    const content = `<main class="section"><div class="section__inner prose">${inner}</div></main>${renderGetBand({
+    const legalFooter = p.path === "/support/" ? `<p class="fineprint">${SITE.operator}</p>` : "";
+    const content = `<main class="section"><div class="prose">${inner}${legalFooter}</div></main>${renderGetBand({
       heading: "Somewhere quieter, on your phone.",
       lede: "Step into a place for sleep, focus, or a quieter moment. Free to download, no account needed.",
       placement: "legal"

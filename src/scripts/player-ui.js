@@ -1,170 +1,374 @@
-// Hushfield Shared Player, Mixer, Mini-Player & Mobile Nudge UI Controller
+// Hushfield Shared Player UI: Restored Original Carousel, Hero Crossfade, Ambient Wash & Mixer
 (() => {
   const H = window.Hush;
   if (!H) return;
 
   const CAT = H.catalog;
   const BASE = (document.currentScript && document.currentScript.dataset.assets) || "/assets/";
-  const q = (s, root = document) => root.querySelector(s);
-  const qa = (s, root = document) => [...root.querySelectorAll(s)];
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const art = (id, sm) => `${BASE}places/${id}${sm ? "-sm" : ""}.webp`;
+  const sname = (id) => H.getSoundMeta(id).name;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const body = document.body;
 
   // Hydrate from URL (?p=...&m=...) if present
   if (location.search.includes("p=") || location.search.includes("m=")) {
     H.importFromQuery(location.search);
   }
 
-  // Dynamic time-of-day greeting on homepage hero if [data-greet="auto"]
-  const greetEl = q("[data-greet='auto']");
+  // Time-of-day greeting
+  const greetEl = $("[data-greet='auto']");
   if (greetEl) {
     const hr = new Date().getHours();
     greetEl.textContent =
-      hr < 5 ? "Still awake?" :
-      hr < 12 ? "Morning. Need to focus?" :
-      hr < 18 ? "Need somewhere quieter?" :
-      "Evening. Somewhere quieter?";
+      hr >= 21 || hr < 5
+        ? "Still awake?"
+        : hr < 11
+          ? "Morning. Need to focus?"
+          : hr < 17
+            ? "Need somewhere quieter?"
+            : "Evening. Somewhere quieter?";
   }
 
-  // Render Places Carousel if [data-places] exists
-  const placesList = q("[data-places]");
-  if (placesList) {
-    placesList.innerHTML = CAT.places
-      .map(
-        (p) => `
-      <li class="place">
-        <button class="place__card" type="button" data-place="${p.id}">
-          <img src="${BASE}places/${p.id}-sm.webp" alt="${p.name}" width="480" height="600" loading="lazy">
-          <span class="place__body">
-            <b>${p.name}</b>
-            <span>${p.short}</span>
-          </span>
-        </button>
-        <div class="place__footer">
-          <span>${p.intent}</span>
-          <a href="/places/${p.id}/">Open room →</a>
-        </div>
-      </li>`
-      )
-      .join("");
-
-    placesList.addEventListener("click", (e) => {
-      const card = e.target.closest("[data-place]");
-      if (!card) return;
-      const id = card.dataset.place;
-      window.HushTrack?.("place_selected", { place_id: id, source: "carousel" });
-      H.play(id);
-    });
+  // ---- Ambient layers: hero room crossfade + faint fixed wash behind the whole page ----
+  let lastPlace = "";
+  let ambOn = 0;
+  const amb = $$(".amb");
+  function setPlaceArt(id) {
+    if (!id || id === "custom" || id === lastPlace) return;
+    lastPlace = id;
+    const img = new Image();
+    img.onload = () => {
+      const arts = $$(".hero__art");
+      if (arts.length) {
+        const cur = arts[arts.length - 1];
+        const next = cur.cloneNode();
+        next.style.backgroundImage = `url(${art(id)})`;
+        next.classList.add("is-entering");
+        cur.after(next);
+        requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove("is-entering")));
+        setTimeout(() => $$(".hero__art").slice(0, -1).forEach((el) => el.remove()), 900);
+      }
+      if (amb.length >= 2) {
+        ambOn ^= 1;
+        amb[ambOn].style.backgroundImage = `url(${art(id, true)})`;
+        amb[ambOn].classList.add("is-on");
+        amb[ambOn ^ 1].classList.remove("is-on");
+      }
+    };
+    img.src = art(id);
   }
 
-  // Intent rows
-  qa("[data-intent]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const intent = btn.dataset.intent;
-      qa("[data-intent]").forEach((b) => b.classList.toggle("is-active", b === btn));
-      window.HushTrack?.("intent_selected", { intent: intent || "surprise" });
-      H.surprise(intent).then(() => {
-        const picked = q("[data-picked]");
-        if (picked) picked.textContent = `Stepped into ${H.state.place.name}.`;
-      });
-    });
-  });
+  // ---- Original Immersive Places Carousel ----
+  const track = $("[data-places]");
+  if (track && CAT.places.length > 1) {
+    const card = (p, clone) => `
+      <li${clone ? ' aria-hidden="true"' : ""}><button class="place" type="button" data-place="${p.id}" aria-pressed="false"${clone ? ' tabindex="-1"' : ""}>
+        <img src="${art(p.id, true)}" alt="${clone ? "" : p.name}" width="480" height="600">
+        <span class="place__meta"><b>${p.name}</b><small>${p.short}</small></span>
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button></li>`;
 
-  // Toggle Play buttons (hero dial, mini player, etc.)
-  qa("[data-toggle-play]").forEach((btn) => {
-    btn.addEventListener("click", () => H.toggle());
-  });
+    track.innerHTML = CAT.places.map((p) => card(p)).join("") + CAT.places.map((p) => card(p, true)).join("");
 
-  // Mixer rendering
-  const layersEl = q("[data-layers]");
-  const addEl = q("[data-add]");
-  const fullEl = q("[data-full]");
-  const resetBtn = q("[data-reset]");
+    const n = CAT.places.length;
+    let loopW = 0;
+    let step = 1;
+    const measure = () => {
+      const k = track.children;
+      if (k.length > n) {
+        loopW = k[n].offsetLeft - k[0].offsetLeft;
+        step = k[1].offsetLeft - k[0].offsetLeft || 1;
+      }
+    };
+    measure();
+    addEventListener("resize", measure);
 
-  function renderMixer(s) {
-    if (!layersEl) return;
-    layersEl.innerHTML = s.mix
-      .map((l) => {
-        const meta = H.getSoundMeta(l.id);
-        const pct = Math.round(l.vol * 100);
-        const iconSrc = l.id.startsWith("synth:")
-          ? `${BASE}brand/hushfield-symbol.svg`
-          : `${BASE}sounds/${l.id}.webp`;
-        return `
-        <li class="layer" data-layer-id="${l.id}">
-          <img class="layer__icon" src="${iconSrc}" alt="" width="36" height="36">
-          <div class="layer__info">
-            <div class="layer__top">
-              <b>${meta.name}</b>
-              <span data-pct>${pct}%</span>
-            </div>
-            <input type="range" min="0" max="100" value="${pct}" aria-label="${meta.name} level" data-vol="${l.id}">
-          </div>
-          <button class="text-btn" type="button" data-remove="${l.id}" ${s.mix.length <= 1 ? "disabled" : ""} aria-label="Remove ${meta.name}">✕</button>
-        </li>`;
-      })
-      .join("");
+    const DRIFT = 22;
+    const RESPONSE = 0.5;
+    const SK = ((2 * Math.PI) / RESPONSE) ** 2;
+    const SC = (4 * Math.PI) / RESPONSE;
+    const project = (vel) => ((vel / 1000) * 0.998) / (1 - 0.998);
+    const nearest = (pos) => Math.round(pos / step) * step;
 
-    const countEl = q("[data-count]");
-    if (countEl) countEl.textContent = `${s.mix.length} of ${H.MAX_LAYERS} layers`;
-    if (fullEl) fullEl.hidden = s.mix.length < H.MAX_LAYERS;
+    let x = 0;
+    let v = 0;
+    let mode = "drift";
+    let target = 0;
+    let driftV = 0;
+    let hold = false;
+    let resumeAt = 0;
+    let inView = false;
+    let last = 0;
+    let dragged = false;
+    let drag = null;
+    let wheelT = 0;
+    let tau = 0.5;
 
-    if (addEl) {
-      const activeIds = new Set(s.mix.map((l) => l.id));
-      const allIds = [...Object.keys(CAT.sounds), ...Object.keys(H.synthDefs)];
-      addEl.innerHTML = allIds
-        .filter((id) => !activeIds.has(id))
-        .map((id) => {
-          const meta = H.getSoundMeta(id);
-          return `<button class="chip" type="button" data-add-id="${id}" ${s.mix.length >= H.MAX_LAYERS ? "disabled" : ""}>+ ${meta.name}</button>`;
-        })
-        .join("");
+    const pauseFor = (ms) => {
+      resumeAt = performance.now() + ms;
+    };
+    const springTo = (to, vel = 0) => {
+      target = to;
+      v = vel;
+      mode = "spring";
+    };
+    const glideTo = (to, vel) => {
+      const dist = to - x;
+      if (Math.abs(vel) < 60 || dist * vel <= 0) return springTo(to);
+      tau = Math.min(0.9, Math.max(0.16, dist / vel));
+      target = to;
+      v = vel;
+      mode = "glide";
+    };
+
+    const placesEl = track.parentElement;
+    const used = () => placesEl.classList.add("is-used");
+    let nudged = false;
+    let rafId = null;
+
+    function frame(t) {
+      if (!inView || document.hidden) {
+        rafId = null;
+        last = 0;
+        return;
+      }
+      const dt = last ? Math.min(1 / 30, (t - last) / 1000) : 0;
+      last = t;
+      if (mode === "glide") {
+        const e = Math.exp(-dt / tau);
+        x += v * tau * (1 - e);
+        v *= e;
+        if (Math.abs(v) < 12 || Math.abs(target - x) < 0.5) springTo(target, v);
+      } else if (mode === "spring") {
+        for (let i = 0, h = dt / 4; i < 4; i++) {
+          v += (-SK * (x - target) - SC * v) * h;
+          x += v * h;
+        }
+        if (Math.abs(x - target) < 0.25 && Math.abs(v) < 4) {
+          x = target;
+          v = 0;
+          mode = "drift";
+          driftV = 0;
+        }
+      } else if (mode === "drift") {
+        const want = inView && !hold && t > resumeAt && !reduce ? DRIFT : 0;
+        driftV += (want - driftV) * (1 - Math.exp(-dt / 0.6));
+        x += driftV * dt;
+      }
+      if (loopW > 0 && (x < 0 || x >= loopW)) {
+        const off = Math.floor(x / loopW) * loopW;
+        x -= off;
+        target -= off;
+        if (drag) drag.xStart -= off;
+      }
+      track.style.transform = `translate3d(${-x}px,0,0)`;
+      rafId = requestAnimationFrame(frame);
     }
+
+    const ensureCarouselLoop = () => {
+      if (inView && !document.hidden && !rafId) {
+        rafId = requestAnimationFrame(frame);
+      }
+    };
+
+    new IntersectionObserver(
+      ([e]) => {
+        inView = e.isIntersecting;
+        if (inView && !nudged && !reduce && e.intersectionRatio > 0.6) {
+          nudged = true;
+          placesEl.classList.add("is-seen");
+          springTo(x + 140);
+          pauseFor(1200);
+        }
+        ensureCarouselLoop();
+      },
+      { threshold: [0, 0.6] }
+    ).observe(placesEl);
+
+    document.addEventListener("visibilitychange", ensureCarouselLoop);
+
+    track.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") hold = true;
+    });
+    track.addEventListener("pointerleave", () => {
+      hold = false;
+      pauseFor(400);
+    });
+    track.addEventListener("focusin", (e) => {
+      if (!e.target.matches(":focus-visible")) return;
+      hold = true;
+      const li = e.target.closest("li");
+      const box = placesEl.getBoundingClientRect();
+      const r = li && li.getBoundingClientRect();
+      if (r && (r.left < box.left + 24 || r.right > box.right - 24)) {
+        springTo(li.offsetLeft - track.children[0].offsetLeft);
+      }
+    });
+    track.addEventListener("focusout", () => {
+      hold = false;
+      pauseFor(1500);
+    });
+    track.addEventListener("pointerdown", (e) => {
+      if (e.button > 0) return;
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, xStart: x, hist: [[e.clientX, e.timeStamp]] };
+      v = 0;
+      driftV = 0;
+      mode = "drag";
+      dragged = false;
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x0;
+      const dy = e.clientY - drag.y0;
+      if (!dragged) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+        dragged = true;
+        drag.x0 = e.clientX;
+        drag.xStart = x;
+        try {
+          track.setPointerCapture(e.pointerId);
+        } catch {}
+        track.classList.add("is-dragging");
+      }
+      x = drag.xStart - (e.clientX - drag.x0);
+      drag.hist.push([e.clientX, e.timeStamp]);
+      while (drag.hist.length > 2 && e.timeStamp - drag.hist[0][1] > 100) drag.hist.shift();
+    });
+    const release = (e) => {
+      if (!drag) return;
+      const h = drag.hist;
+      const wasDrag = dragged;
+      drag = null;
+      track.classList.remove("is-dragging");
+      used();
+      if (!wasDrag) {
+        mode = "drift";
+        driftV = 0;
+        pauseFor(4000);
+        return;
+      }
+      const [x1, t1] = h[0];
+      const [x2, t2] = h[h.length - 1];
+      let vel = t2 > t1 ? (-(x2 - x1) / (t2 - t1)) * 1000 : 0;
+      if (e && e.timeStamp - t2 > 80) vel = 0;
+      vel = Math.max(-5000, Math.min(5000, vel));
+      glideTo(nearest(x + project(vel)), vel);
+      pauseFor(3200);
+    };
+    track.addEventListener("pointerup", release);
+    track.addEventListener("pointercancel", () => {
+      if (drag) {
+        drag = null;
+        dragged = false;
+        track.classList.remove("is-dragging");
+        springTo(nearest(x));
+      }
+    });
+    placesEl.addEventListener(
+      "wheel",
+      (e) => {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        used();
+        mode = "free";
+        v = 0;
+        driftV = 0;
+        x += e.deltaX;
+        clearTimeout(wheelT);
+        wheelT = setTimeout(() => {
+          springTo(nearest(x));
+          pauseFor(3000);
+        }, 120);
+      },
+      { passive: false }
+    );
+    track.addEventListener("click", (e) => {
+      if (dragged) {
+        e.preventDefault();
+        dragged = false;
+        return;
+      }
+      const b = e.target.closest("[data-place]");
+      if (b) {
+        window.HushTrack?.("place_selected", { place_id: b.dataset.place, source: "carousel" });
+        H.play(b.dataset.place);
+      }
+    });
   }
+
+  // ---- Purpose sheet, dial, mixer ----
+  const pickedEl = $("[data-picked]");
+  $$("[data-intent]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const intent = b.dataset.intent;
+      $$("[data-intent]").forEach((x) => x.classList.toggle("is-active", x === b));
+      window.HushTrack?.("intent_selected", { intent: intent || "surprise" });
+      if (pickedEl) pickedEl.classList.toggle("is-on", false);
+      await H.surprise(intent || null);
+      if (pickedEl) {
+        pickedEl.innerHTML = `Now playing <b>${H.state.place.name}</b>. <a href="#tune-h">Make it yours</a>`;
+        requestAnimationFrame(() => pickedEl.classList.add("is-on"));
+      }
+    })
+  );
+
+  $$("[data-toggle-play]").forEach((b) => b.addEventListener("click", () => H.toggle()));
+
+  const layersEl = $("[data-layers]");
+  const addEl = $("[data-add]");
+  const paint = (r) => r.style.setProperty("--v", `${r.value}%`);
+  const ADDABLE = [
+    "fireplace-crackle",
+    "rainy-window",
+    "soft-wind",
+    "subtle-crickets",
+    "forest-stream",
+    "city-rain-night",
+    "coffee-shop-murmur",
+    "soft-brown-noise",
+    "close-ocean-waves",
+    "distant-thunder"
+  ];
 
   if (layersEl) {
     layersEl.addEventListener("input", (e) => {
-      const slider = e.target.closest("[data-vol]");
-      if (!slider) return;
-      const id = slider.dataset.vol;
-      const pct = Number(slider.value);
-      H.setVolume(id, pct / 100);
-      const pctEl = slider.closest(".layer")?.querySelector("[data-pct]");
-      if (pctEl) pctEl.textContent = `${pct}%`;
-    });
-
-    layersEl.addEventListener("change", (e) => {
-      const slider = e.target.closest("[data-vol]");
-      if (slider) {
-        window.HushTrack?.("mixer_customized", { action: "volume", sound_id: slider.dataset.vol });
+      if (e.target.matches("input[type=range]")) {
+        H.setVolume(e.target.dataset.id, e.target.value / 100);
+        paint(e.target);
       }
     });
-
+    layersEl.addEventListener("change", (e) => {
+      if (e.target.matches("input[type=range]")) {
+        window.HushTrack?.("mixer_customized", { action: "volume", sound_id: e.target.dataset.id });
+      }
+    });
     layersEl.addEventListener("click", (e) => {
-      const rem = e.target.closest("[data-remove]");
-      if (!rem) return;
-      window.HushTrack?.("mixer_customized", { action: "remove", sound_id: rem.dataset.remove });
-      H.removeLayer(rem.dataset.remove);
+      const b = e.target.closest("[data-remove]");
+      if (b) {
+        window.HushTrack?.("mixer_customized", { action: "remove", sound_id: b.dataset.remove });
+        H.removeLayer(b.dataset.remove);
+      }
     });
   }
 
   if (addEl) {
     addEl.addEventListener("click", (e) => {
-      const chip = e.target.closest("[data-add-id]");
-      if (!chip) return;
-      window.HushTrack?.("mixer_customized", { action: "add", sound_id: chip.dataset.addId });
-      H.addLayer(chip.dataset.addId);
+      const b = e.target.closest("[data-addid]");
+      if (b) {
+        window.HushTrack?.("mixer_customized", { action: "add", sound_id: b.dataset.addid });
+        H.addLayer(b.dataset.addid);
+      }
     });
   }
 
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      window.HushTrack?.("mixer_customized", { action: "reset" });
-      H.resetMix();
-    });
-  }
+  $("[data-reset]")?.addEventListener("click", () => {
+    window.HushTrack?.("mixer_customized", { action: "reset" });
+    H.resetMix();
+  });
 
-  // Share Mix URL / Copy Room Link
-  qa("[data-copy-mix]").forEach((btn) => {
+  $$("[data-copy-mix]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const url = H.exportMixUrl("/mix/");
       try {
@@ -179,116 +383,151 @@
     });
   });
 
-  // Hero visibility + Mini-player + rAF dial halo (paused when idle/offscreen/hidden)
-  let heroVisible = true;
-  const heroDial = q(".dial__btn") || q(".hero");
-  if (heroDial && "IntersectionObserver" in window) {
-    new IntersectionObserver(
-      ([entry]) => {
-        heroVisible = entry.isIntersecting;
-        syncMini(H.state);
-        syncHaloLoop();
-      },
-      { threshold: 0.1 }
-    ).observe(heroDial);
+  let mixKey = "";
+  let prevIds = [];
+  function renderMixer(s) {
+    if (!layersEl) return;
+    const key = s.place.id + "|" + s.mix.map((l) => l.id).join(",");
+    const mixPlaceEl = $("[data-mix-place]");
+    if (mixPlaceEl) mixPlaceEl.textContent = s.place.name;
+    const countEl = $("[data-count]");
+    if (countEl) countEl.textContent = `${s.mix.length} of ${H.MAX_LAYERS} layers`;
+    if (key === mixKey) return;
+
+    const firstRender = !mixKey;
+    const samePlace = mixKey.split("|")[0] === s.place.id;
+    mixKey = key;
+    const fresh = (id) => (prevIds.length && !prevIds.includes(id) ? " is-new" : "");
+
+    layersEl.innerHTML = s.mix
+      .map((l) => {
+        const iconSrc = l.id.startsWith("synth:")
+          ? `${BASE}brand/hushfield-symbol.svg`
+          : `${BASE}sounds/${l.id}.webp`;
+        return `
+      <li class="layer${samePlace ? fresh(l.id) : " is-new"}">
+        <img src="${iconSrc}" alt="" width="44" height="44">
+        <label class="layer__body"><span class="layer__name">${sname(l.id)}</span>
+          <input type="range" min="0" max="100" value="${Math.round(l.vol * 100)}" data-id="${l.id}" aria-label="${sname(l.id)} volume"></label>
+        <button class="icon-btn" type="button" data-remove="${l.id}" aria-label="Remove ${sname(l.id)}" ${s.mix.length <= 1 ? "disabled" : ""}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </li>`;
+      })
+      .join("");
+
+    if (firstRender) $$(".is-new", layersEl).forEach((el) => el.classList.toggle("is-new", false));
+    prevIds = s.mix.map((l) => l.id);
+    $$("input[type=range]", layersEl).forEach(paint);
+
+    const full = s.mix.length >= H.MAX_LAYERS;
+    if (addEl) {
+      addEl.innerHTML = ADDABLE.filter((id) => CAT.sounds[id] && !s.mix.some((l) => l.id === id))
+        .slice(0, 8)
+        .map(
+          (id) =>
+            `<button class="chip" type="button" data-addid="${id}" ${full ? "disabled" : ""}><img src="${BASE}sounds/${id}.webp" alt="" width="22" height="22">${sname(id)}</button>`
+        )
+        .join("");
+    }
+    const fullEl = $("[data-full]");
+    if (fullEl) fullEl.hidden = !full;
   }
 
+  // ---- Mini player + Hero visibility + Halo loop ----
+  let heroVisible = true;
+  const heroEl = $(".hero");
+  if (heroEl && "IntersectionObserver" in window) {
+    new IntersectionObserver(
+      ([e]) => {
+        heroVisible = e.isIntersecting;
+        body.classList.toggle("show-mini", Boolean(H.state.hasPlayed && !heroVisible));
+        syncHaloLoop();
+      },
+      { threshold: 0.15 }
+    ).observe(heroEl);
+  }
+
+  const halo = $(".dial__halo");
   let haloRaf = null;
-  function haloFrame() {
-    const s = H.state;
-    if (!s.playing || !heroVisible || document.hidden || reducedMotion) {
+  function haloLoop() {
+    if (!halo || !H.state.playing || !heroVisible || document.hidden || reduce) {
       haloRaf = null;
       return;
     }
-    const lvl = H.level();
-    document.documentElement.style.setProperty("--lvl", lvl.toFixed(3));
-    haloRaf = requestAnimationFrame(haloFrame);
+    const l = H.level();
+    halo.style.transform = `scale(${1 + l * 0.18})`;
+    halo.style.opacity = String(0.35 + l * 0.65);
+    haloRaf = requestAnimationFrame(haloLoop);
   }
-
   function syncHaloLoop() {
-    const s = H.state;
-    if (s.playing && heroVisible && !document.hidden && !reducedMotion) {
-      if (!haloRaf) haloRaf = requestAnimationFrame(haloFrame);
+    if (halo && H.state.playing && heroVisible && !document.hidden && !reduce) {
+      if (!haloRaf) haloRaf = requestAnimationFrame(haloLoop);
     } else if (haloRaf) {
       cancelAnimationFrame(haloRaf);
       haloRaf = null;
-      document.documentElement.style.setProperty("--lvl", "0");
+      if (halo) {
+        halo.style.transform = "scale(1)";
+        halo.style.opacity = "0.35";
+      }
     }
   }
-
   document.addEventListener("visibilitychange", syncHaloLoop);
-
-  function syncMini(s) {
-    document.body.classList.toggle("show-mini", Boolean(s.hasPlayed && !heroVisible));
-  }
 
   // Context-triggered mobile screen-off nudge after 180s
   let nudgeShown = false;
   let nudgeDismissed = false;
-  const nudgeEl = q("[data-mobile-nudge]");
-  const nudgeDismissBtn = q("[data-nudge-dismiss]");
-  if (nudgeDismissBtn && nudgeEl) {
-    nudgeDismissBtn.addEventListener("click", () => {
-      nudgeDismissed = true;
-      nudgeEl.hidden = true;
-    });
-  }
+  const nudgeEl = $("[data-mobile-nudge]");
+  $("[data-nudge-dismiss]")?.addEventListener("click", () => {
+    nudgeDismissed = true;
+    if (nudgeEl) nudgeEl.hidden = true;
+  });
 
-  function syncUI(s) {
-    document.body.classList.toggle("is-playing", s.playing);
-    qa("[data-toggle-play]").forEach((b) => b.setAttribute("aria-pressed", String(s.playing)));
+  function render() {
+    const s = H.state;
+    body.classList.toggle("is-playing", s.playing);
+    body.classList.toggle("is-loading", s.loading);
+    body.classList.toggle("show-mini", Boolean(s.hasPlayed && !heroVisible));
+    setPlaceArt(s.place.id);
 
-    const heroArt = q(".hero__art");
-    if (heroArt && s.place?.id && s.place.id !== "custom") {
-      heroArt.style.backgroundImage = `url(${BASE}places/${s.place.id}.webp)`;
-    }
-
-    const dialLabel = q("[data-dial-label]");
+    const dialLabel = $("[data-dial-label]");
     if (dialLabel) {
-      const sub = s.loading ? "Loading room…" : s.playing ? "Playing · Tap to pause" : "Tap to listen";
-      dialLabel.innerHTML = `<b>${s.place.name}</b>${sub}`;
+      dialLabel.innerHTML = s.loading
+        ? `<b>${s.place.name}</b>Opening the room…`
+        : s.playing
+          ? `<b>${s.place.name}</b>Playing · Tap to pause`
+          : `<b>${s.place.name}</b>Tap to listen`;
     }
 
-    qa("[data-mix-place], [data-get-place], [data-mini-name]").forEach((el) => {
-      el.textContent = s.place.name;
+    $$("[data-toggle-play]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(s.playing));
+      b.setAttribute("aria-label", s.playing ? `Pause ${s.place.name}` : `Play ${s.place.name}`);
     });
 
-    const miniArt = q("[data-mini-art]");
-    if (miniArt && s.place?.id && s.place.id !== "custom") {
-      miniArt.src = `${BASE}places/${s.place.id}-sm.webp`;
-    }
+    const miniName = $("[data-mini-name]");
+    if (miniName) miniName.textContent = s.place.name;
+    const miniSub = $("[data-mini-sub]");
+    if (miniSub) miniSub.textContent = s.playing ? s.mix.map((l) => sname(l.id)).join(" · ") : "Paused";
+    const miniArt = $("[data-mini-art]");
+    if (miniArt && s.place.id !== "custom") miniArt.src = art(s.place.id, true);
 
-    const miniSub = q("[data-mini-sub]");
-    if (miniSub) {
-      miniSub.textContent = s.playing ? "Playing" : "Paused";
-    }
-
-    qa("[data-place]").forEach((card) => {
-      card.classList.toggle("is-active", card.dataset.place === s.place.id);
-    });
+    $$("[data-place]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.place === s.place.id)));
+    if (track) track.classList.toggle("is-live", s.playing);
+    $$("[data-get-place]").forEach((el) => (el.textContent = s.place.name));
 
     renderMixer(s);
-    syncMini(s);
     syncHaloLoop();
   }
 
-  document.addEventListener("hush:change", (e) => syncUI(e.detail));
+  document.addEventListener("hush:change", render);
   document.addEventListener("hush:tick", (e) => {
     const s = e.detail;
-    const prog = Math.min(1, (s.elapsed % 60) / 60);
-    document.documentElement.style.setProperty("--p", s.playing ? prog.toFixed(3) : "0");
-
-    if (
-      nudgeEl &&
-      !nudgeShown &&
-      !nudgeDismissed &&
-      s.elapsed >= 180 &&
-      window.innerWidth < 760
-    ) {
+    const prog = $(".prog");
+    if (prog) prog.style.strokeDashoffset = String(s.playing ? 1 - Math.min(1, (s.elapsed % 60) / 60) : 1);
+    if (nudgeEl && !nudgeShown && !nudgeDismissed && s.elapsed >= 180 && window.innerWidth < 760) {
       nudgeShown = true;
       nudgeEl.hidden = false;
     }
   });
 
-  syncUI(H.state);
+  render();
 })();

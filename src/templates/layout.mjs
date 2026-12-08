@@ -112,10 +112,7 @@ export function renderLayout({
   </header>
   ${content}
   <footer class="site-foot">
-    <div>
-      <a class="logo" href="/"><img src="/assets/brand/hushfield-symbol.svg" alt="" width="28" height="28">hushfield</a>
-      <p style="margin-top:.35rem">${escapeHtml(SITE.operator)}</p>
-    </div>
+    <a class="logo" href="/"><img src="/assets/brand/hushfield-symbol.svg" alt="" width="28" height="28">hushfield</a>
     <nav aria-label="Footer">
       <a href="/places/">Places</a>
       <a href="/sounds/">Sounds</a>

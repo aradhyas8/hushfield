@@ -10,19 +10,19 @@ import {
   renderStoreButtons
 } from "../templates/components.mjs";
 
-function renderPlaceCard(p) {
+function renderPlaceCard(p, headingTag = "h3") {
   return `<a class="card" href="/places/${p.id}/">
-    <img class="card__img" src="/assets/places/${p.id}-sm.webp" alt="${escapeHtml(p.name)}" width="480" height="300" loading="lazy">
+    <img class="card__img" src="/assets/places/${p.id}-sm.webp" alt="${escapeHtml(p.name)}" width="480" height="300">
     <div class="card__body">
       <span class="eyebrow">${escapeHtml(p.intent)} · ${escapeHtml(p.duration)}</span>
-      <h3>${escapeHtml(p.name)}</h3>
+      <${headingTag}>${escapeHtml(p.name)}</${headingTag}>
       <p>${escapeHtml(p.short)}</p>
     </div>
   </a>`;
 }
 
 function buildPlacesIndex() {
-  const cards = PLACES.map(renderPlaceCard).join("");
+  const cards = PLACES.map((p) => renderPlaceCard(p, "h2")).join("");
   const content = `<main class="section">
     <div class="section__inner">
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}
@@ -65,7 +65,7 @@ function buildPlacePages() {
       (other) => other.id !== p.id && (other.intent === p.intent || other.also.includes(p.intent))
     )
       .slice(0, 3)
-      .map(renderPlaceCard)
+      .map((other) => renderPlaceCard(other))
       .join("");
 
     const jsonLd = {
@@ -122,7 +122,7 @@ function buildPlacePages() {
             <span class="eyebrow">Similar atmospheres</span>
             <h2 id="related-h">Related Places</h2>
           </div>
-          <div class="card-grid">${related}</div>
+          <div class="card-grid">${related.length ? related : ""}</div>
         </div>
       </section>
 
@@ -155,7 +155,7 @@ function buildSoundsIndex() {
       ([id, s]) => `<a class="card" href="/sounds/${id}/">
       <div class="card__body">
         <span class="eyebrow">${escapeHtml(s.category)}</span>
-        <h3>${escapeHtml(s.name)}</h3>
+        <h2>${escapeHtml(s.name)}</h2>
         <p>${escapeHtml(s.short)}</p>
       </div>
     </a>`
@@ -240,7 +240,7 @@ function buildSoundPages() {
                   <span class="eyebrow">Featured in</span>
                   <h2 id="places-in-h">Places using ${escapeHtml(s.name)}</h2>
                 </div>
-                <div class="card-grid">${featuredIn.map(renderPlaceCard).join("")}</div>
+                <div class="card-grid">${featuredIn.map((p) => renderPlaceCard(p)).join("")}</div>
               </div>
             </section>`
           : ""
@@ -317,7 +317,6 @@ function buildUseCasePages() {
               { label: "Home", href: "/" },
               { label: uc.title }
             ])}
-            <span class="pill">Use case · Free in browser</span>
             <h1 id="uc-h">${escapeHtml(uc.h1)}</h1>
             <p class="hero__lede">${escapeHtml(uc.intro)}</p>
             <div class="hero__ctas">${renderStoreButtons(`for_${uc.slug}`)}</div>
@@ -333,7 +332,7 @@ function buildUseCasePages() {
             <h2 id="uc-places-h">Best Places for ${escapeHtml(uc.title.replace("Ambient ", ""))}</h2>
             <p>${uc.highlights.map(escapeHtml).join(" · ")}</p>
           </div>
-          <div class="card-grid">${matchedPlaces.map(renderPlaceCard).join("")}</div>
+          <div class="card-grid">${matchedPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
         </div>
       </section>
 
@@ -413,7 +412,6 @@ function buildComparisonPages() {
               { label: "Home", href: "/" },
               { label: `vs ${c.competitor}` }
             ])}
-            <span class="pill">Honest comparison</span>
             <h1 id="comp-h">${escapeHtml(c.h1)}</h1>
             <p class="hero__lede">${escapeHtml(c.summary)}</p>
             <div class="hero__ctas">${renderStoreButtons(`compare_${c.slug}`)}</div>

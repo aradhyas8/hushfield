@@ -8,4 +8,7 @@
   if (dialLabel && meta.name) {
     dialLabel.innerHTML = `<b>${meta.name}</b>Tap to listen`;
   }
+  document.querySelectorAll("[data-mix-place]").forEach((el) => {
+    if (meta.name) el.textContent = meta.name;
+  });
 })();

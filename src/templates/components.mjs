@@ -11,8 +11,8 @@ export function renderStoreButtons(placement = "get") {
   </div>`;
 }
 
-export function renderPlayDial(placeName, ariaLabel) {
-  return `<div class="dial">
+export function renderPlayDial(placeName, ariaLabel, extraClass = "") {
+  return `<div class="dial${extraClass ? ` ${extraClass}` : ""}">
     <button class="dial__btn" type="button" data-toggle-play aria-pressed="false" aria-label="${escapeHtml(ariaLabel || `Play ${placeName}`)}">
       <span class="dial__halo"></span>
       <svg class="dial__ring" viewBox="0 0 100 100" aria-hidden="true">
@@ -36,7 +36,7 @@ export function renderMixerSheet(placeName, layerCount = 3, showShare = true) {
         <p class="ui__sub"><b data-mix-place>${escapeHtml(placeName)}</b> · <span data-count>${layerCount} of 4 layers</span></p>
       </div>
       <div class="mixer__actions">
-        ${showShare ? `<button class="btn" type="button" data-copy-mix>Copy room link</button>` : ""}
+        ${showShare ? `<button class="text-btn" type="button" data-copy-mix>Copy room link</button>` : ""}
         <button class="text-btn" type="button" data-reset>Reset</button>
       </div>
     </div>
@@ -57,15 +57,12 @@ export function renderAppShowcase() {
     )
     .join("");
 
-  return `<section class="section" aria-labelledby="inside-h">
-    <div class="section__inner">
-      <div class="section__head">
-        <span class="eyebrow">Inside the app</span>
-        <h2 id="inside-h">Designed for dark rooms, not bright feeds.</h2>
-        <p>No account walls, no third-party ads, and your saved mixes and listening history stay on your device.</p>
-      </div>
-      <div class="showcase-grid">${shots}</div>
+  return `<section aria-labelledby="inside-h">
+    <div class="note">
+      <h2 id="inside-h">Inside Hushfield.</h2>
+      <p>No account walls, no third-party ads, and your saved mixes and listening history stay on your device.</p>
     </div>
+    <div class="showcase-grid">${shots}</div>
   </section>`;
 }
 
@@ -84,8 +81,8 @@ export function renderGetBand({
       <li><b>Places that live</b><span>Some places subtly evolve as you listen, keeping the atmosphere natural.</span></li>
     </ul>
     ${renderStoreButtons(placement)}
-    <p class="fineprint">Free to download · No account required · No third-party ads · Optional in-app purchases</p>
-    <p class="fineprint">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
+    <p class="fineprint">Free to download · No account · Optional in-app purchases</p>
+    <p class="promise">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
   </section>`;
 }
 
