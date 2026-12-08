@@ -718,15 +718,15 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-done__btn {
-  min-height: 38px;
-  padding: 0.4rem 1rem;
+  min-height: 44px;
+  padding: 0.45rem 1.05rem;
   font-size: var(--text-xs);
 }
 
 .ft-done__link {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 40px;
   color: var(--color-link);
   font-size: var(--text-xs);
   font-weight: 500;
@@ -906,13 +906,15 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-mixer [data-copy-mix] {
-  min-height: 36px;
-  padding: 0 0.75rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
   font-size: var(--text-xs);
 }
 
 .ft-mixer .text-btn[data-reset] {
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.35rem;
   font-size: var(--text-xs);
 }
 
