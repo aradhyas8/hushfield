@@ -62,4 +62,45 @@
   --col: 44rem;
   --max-width: 72rem;
   --amb-opacity: 0.32;
+
+  /* Atmospheric Nocturnal Glows & Surface Depth */
+  --atm-sleep-a: oklch(25% 0.055 245 / 0.48);
+  --atm-sleep-b: oklch(25% 0.048 196 / 0.34);
+  --atm-sleep-c: oklch(23% 0.036 225 / 0.28);
+
+  --atm-focus-a: oklch(26% 0.042 204 / 0.46);
+  --atm-focus-b: oklch(24% 0.032 178 / 0.32);
+  --atm-focus-c: oklch(25% 0.038 212 / 0.26);
+
+  --atm-relax-a: oklch(29% 0.072 52 / 0.44);
+  --atm-relax-b: oklch(25% 0.048 182 / 0.32);
+  --atm-relax-c: oklch(27% 0.056 56 / 0.26);
+
+  --atm-mask-a: oklch(24% 0.038 228 / 0.5);
+  --atm-mask-b: oklch(26% 0.044 190 / 0.34);
+  --atm-mask-c: oklch(22% 0.032 220 / 0.28);
+
+  --amb-tint-primary: oklch(27% 0.048 194 / 0.46);
+  --amb-tint-secondary: oklch(29% 0.064 52 / 0.34);
+  --amb-tint-lower: oklch(25% 0.042 182 / 0.28);
+
+  --amb-glow-cool: radial-gradient(
+    ellipse 68% 54% at 14% 12%,
+    oklch(27% 0.048 194 / 0.46) 0%,
+    oklch(20% 0.028 212 / 0.18) 50%,
+    transparent 78%
+  );
+  --amb-glow-warm: radial-gradient(
+    ellipse 62% 50% at 86% 24%,
+    oklch(29% 0.064 52 / 0.34) 0%,
+    oklch(21% 0.032 48 / 0.14) 48%,
+    transparent 76%
+  );
+
+  --surface-elevated: color-mix(in oklch, var(--color-paper-2) 90%, oklch(26% 0.022 210));
+  --surface-elevated-hi: color-mix(in oklch, var(--color-paper-3) 86%, oklch(30% 0.026 206));
+  --surface-sheen: inset 0 1px 0 oklch(95% 0.016 82 / 0.075);
+  --surface-sheen-hi: inset 0 1px 0 oklch(95% 0.018 82 / 0.13);
+  --surface-glow-radial: radial-gradient(120% 80% at 50% 0%, oklch(34% 0.034 192 / 0.14) 0%, transparent 66%);
+  --surface-shadow: 0 24px 60px oklch(6% 0.012 222 / 0.48);
 }

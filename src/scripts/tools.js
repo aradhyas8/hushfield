@@ -90,81 +90,187 @@
     syncLabState();
   }
 
-  // 2. Focus Timer (/focus-timer/) — 5–30m Watch-Style Wheel Picker + Central Session Enforcement
+  // 2. Focus Timer (/focus-timer/) — 5–30m Watch-Style Studio + Full Lifecycle + Sound Mixing
   const timerRoot = q("[data-focus-timer]");
   if (timerRoot) {
     const wheel = q("[data-wheel-listbox]");
+    const watchWrap = q("[data-watch-wrap]");
+    const clockWrap = q("[data-clock-wrap]");
     const options = wheel ? qa("[role='option']", wheel) : [];
-    const ITEM_H = 44;
+    const getStopW = () => (options[0]?.offsetWidth || 64);
     let selectedMin = H.state.focusDurationMin || 25;
     let selectedIdx = Math.max(0, options.findIndex((o) => Number(o.dataset.value) === selectedMin));
 
     const displayEl = q("[data-timer-display]");
     const modeEl = q("[data-timer-mode]");
+    const subEl = q("[data-timer-sub]");
     const startBtn = q("[data-timer-start]");
+    const startLabelEl = q("[data-timer-start-label]");
     const endBtn = q("[data-timer-end]");
     const doneBox = q("[data-focus-demo-done]");
     const wheelGroup = q("[data-wheel-group]");
+    const sessionMeta = q("[data-session-meta]");
+    const sessionBlockEl = q("[data-session-block]");
+    const sessionRoomEl = q("[data-session-room]");
     const placeSelect = q("[data-focus-place]");
+    const quickPlaceBtns = qa("[data-quick-place]");
     const ftRoomEl = q("[data-ft-room]");
+    const ftRoomThumb = q("[data-ft-room-thumb]");
+    const ftRoomDesc = q("[data-ft-room-desc]");
     const durPills = qa("[data-dur-pill]");
     const durSteps = qa("[data-dur-step]");
+    const focusToggleBtn = q("[data-focus-mode-toggle]");
+    const focusModeLabel = q("[data-focus-mode-label]");
+    const progCircle = q(".ft-clock__prog");
+    const clockHalo = q(".ft-clock__halo");
 
+    const miniLink = q(".mini__info");
+    if (miniLink) miniLink.setAttribute("href", "#ft-stage");
+
+    const originalDocTitle = document.title;
+    const endTimeFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
     const fmt = (sec) => {
       const s = Math.max(0, Math.ceil(sec));
       const m = String(Math.floor(s / 60)).padStart(2, "0");
       const r = String(s % 60).padStart(2, "0");
       return `${m}:${r}`;
     };
+    const fmtEndAt = (msFromNow) => endTimeFmt.format(new Date(Date.now() + Math.max(0, msFromNow)));
 
     const updateWheelVisuals = () => {
       if (!wheel || !options.length) return;
-      const exact = wheel.scrollTop / ITEM_H;
+      const stopW = getStopW();
+      const exact = wheel.scrollLeft / stopW;
       options.forEach((opt, idx) => {
         if (reduce) {
-          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.45");
+          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.48");
+          opt.style.setProperty("--opt-scale", "1");
           return;
         }
         const dist = Math.abs(idx - exact);
-        const opacity = Math.max(0.42, 1 - dist * 0.24);
+        const opacity = Math.max(0.42, 1 - dist * 0.25);
         const scale = Math.max(0.86, 1 - dist * 0.06);
-        const tilt = Math.max(-20, Math.min(20, (idx - exact) * -9));
         opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
         opt.style.setProperty("--opt-scale", scale.toFixed(3));
-        opt.style.setProperty("--opt-tilt", `${tilt.toFixed(1)}deg`);
       });
     };
 
     let sessionCompleted = false;
+    let lastThumbId = "";
+    const getSoundDescription = (place) => {
+      if (!place) return "";
+      if (place.short) return place.short;
+      if (place.id?.startsWith("sound-")) {
+        const sid = place.id.slice(6);
+        return H.getSoundMeta(sid).short || "Individual ambient layer";
+      }
+      const catPlace = H.catalog.places.find((p) => p.id === place.id);
+      return catPlace?.short || "Custom ambient room";
+    };
+
     const renderTimer = () => {
       const s = H.state;
-      const active = s.focusActive && s.focusEndAt > Date.now();
-      const remainingSec = active ? (s.focusEndAt - Date.now()) / 1000 : selectedMin * 60;
+      const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
+      const paused = Boolean(active && s.focusPaused);
+      const running = Boolean(active && !paused);
+      const lifecycle = running ? "running" : paused ? "paused" : sessionCompleted ? "completed" : "idle";
 
+      timerRoot.dataset.focusState = lifecycle;
+      document.body.classList.toggle("is-focus-running", lifecycle === "running");
+      document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
+      document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
+
+      const blockMin = s.focusDurationMin || selectedMin;
+      const remainingSec = running
+        ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
+        : paused
+          ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
+          : sessionCompleted
+            ? 0
+            : selectedMin * 60;
+
+      const progRatio =
+        running || paused
+          ? Math.min(1, Math.max(0, 1 - remainingSec / (blockMin * 60)))
+          : sessionCompleted
+            ? 1
+            : 0;
+
+      if (progCircle) progCircle.style.strokeDashoffset = String(1 - progRatio);
       if (displayEl) displayEl.textContent = fmt(remainingSec);
       if (wheelGroup) wheelGroup.hidden = active;
-      if (displayEl) displayEl.hidden = !active;
+      if (sessionMeta) sessionMeta.hidden = !active;
       if (endBtn) endBtn.hidden = !active;
       if (doneBox) doneBox.hidden = active || !sessionCompleted;
-      if (ftRoomEl) ftRoomEl.textContent = s.place.name;
 
-      if (active) {
-        if (modeEl) modeEl.textContent = s.playing ? "Focus session active" : "Session paused";
-        if (startBtn) startBtn.textContent = s.playing ? "Pause audio" : "Resume audio";
+      if (sessionBlockEl) sessionBlockEl.textContent = `${blockMin} min block`;
+      if (sessionRoomEl) sessionRoomEl.textContent = s.place.name;
+      if (ftRoomEl) ftRoomEl.textContent = s.place.name;
+      if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
+
+      const artId = s.place.artId || s.place.id;
+      if (ftRoomThumb && artId && artId !== "custom" && artId !== lastThumbId) {
+        lastThumbId = artId;
+        ftRoomThumb.src = `/assets/places/${artId}-sm.webp`;
+      }
+
+      quickPlaceBtns.forEach((btn) => {
+        const isCurrent = btn.dataset.quickPlace === s.place.id;
+        btn.classList.toggle("is-active", isCurrent);
+        btn.setAttribute("aria-pressed", String(isCurrent));
+      });
+
+      if (placeSelect) {
+        const targetVal = s.place.id?.startsWith("sound-")
+          ? `sound:${s.place.id.slice(6)}`
+          : `place:${s.place.id}`;
+        if ([...placeSelect.options].some((o) => o.value === targetVal) && placeSelect.value !== targetVal) {
+          placeSelect.value = targetVal;
+        }
+      }
+
+      if (lifecycle === "running") {
+        if (modeEl) modeEl.textContent = s.loading ? "Opening room…" : "Focusing";
+        if (subEl) subEl.textContent = `Ends at ${fmtEndAt(remainingSec * 1000)}`;
+        if (startLabelEl) startLabelEl.textContent = "Pause";
+        if (startBtn) startBtn.setAttribute("aria-label", "Pause focus session");
+        document.title = `${fmt(remainingSec)} · Focus Timer · Hushfield`;
+      } else if (lifecycle === "paused") {
+        if (modeEl) modeEl.textContent = "Paused";
+        if (subEl) subEl.textContent = `${blockMin} min block · paused`;
+        if (startLabelEl) startLabelEl.textContent = "Resume";
+        if (startBtn) startBtn.setAttribute("aria-label", "Resume focus session");
+        document.title = `Paused ${fmt(remainingSec)} · Focus Timer · Hushfield`;
+      } else if (lifecycle === "completed") {
+        if (modeEl) modeEl.textContent = "Session complete";
+        if (subEl) subEl.textContent = `${blockMin} min focused`;
+        if (startLabelEl) startLabelEl.textContent = `Start ${selectedMin}m again`;
+        if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute session again`);
+        document.title = originalDocTitle;
       } else {
-        if (modeEl) modeEl.textContent = sessionCompleted ? "Session complete" : "Select duration";
-        if (startBtn) startBtn.textContent = sessionCompleted ? `Start ${selectedMin}m again` : `Start ${selectedMin}m session`;
+        if (modeEl) modeEl.textContent = `Ready · ${selectedMin} min`;
+        if (subEl) subEl.textContent = `Ends ~${fmtEndAt(selectedMin * 60000)} · fades at 0:00`;
+        if (startLabelEl) startLabelEl.textContent = `Start ${selectedMin}m session`;
+        if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute focus session`);
+        document.title = originalDocTitle;
       }
     };
 
-    const commitIndex = (idx, scroll = false) => {
+    let programmaticScrollUntil = 0;
+    const commitIndex = (idx, scroll = false, instant = false) => {
       if (!options.length) return;
       selectedIdx = Math.max(0, Math.min(options.length - 1, idx));
       selectedMin = Number(options[selectedIdx].dataset.value) || 25;
+      if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
       options.forEach((o, i) => o.setAttribute("aria-selected", String(i === selectedIdx)));
       wheel.setAttribute("aria-activedescendant", options[selectedIdx].id);
       if (scroll) {
-        wheel.scrollTo({ top: selectedIdx * ITEM_H, behavior: reduce ? "auto" : "smooth" });
+        const useAuto = reduce || instant;
+        programmaticScrollUntil = useAuto ? 0 : performance.now() + 480;
+        wheel.scrollTo({
+          left: selectedIdx * getStopW(),
+          behavior: useAuto ? "auto" : "smooth"
+        });
       }
       durPills.forEach((pill) => {
         const isCurrent = Number(pill.dataset.durPill) === selectedMin;
@@ -199,9 +305,7 @@
       let drag = null;
       let moved = false;
 
-      // Initialize wheel position
-      wheel.scrollTop = selectedIdx * ITEM_H;
-      commitIndex(selectedIdx, false);
+      commitIndex(selectedIdx, true, true);
 
       wheel.addEventListener("scroll", () => {
         if (!wheelRaf) {
@@ -212,45 +316,51 @@
         }
         clearTimeout(settleTimer);
         settleTimer = setTimeout(() => {
-          const settled = Math.round(wheel.scrollTop / ITEM_H);
+          if (drag || performance.now() < programmaticScrollUntil) return;
+          const settled = Math.round(wheel.scrollLeft / getStopW());
           if (settled !== selectedIdx) commitIndex(settled, false);
-        }, 90);
+        }, 110);
       });
 
+      wheel.addEventListener("touchstart", () => {
+        programmaticScrollUntil = 0;
+      }, { passive: true });
+
       wheel.addEventListener("pointerdown", (e) => {
+        programmaticScrollUntil = 0;
         if (e.pointerType === "touch" || e.button !== 0) return;
-        drag = { id: e.pointerId, y0: e.clientY, top0: wheel.scrollTop };
+        drag = { id: e.pointerId, x0: e.clientX, left0: wheel.scrollLeft };
         moved = false;
       });
       wheel.addEventListener("pointermove", (e) => {
         if (!drag || e.pointerId !== drag.id) return;
-        const dy = e.clientY - drag.y0;
-        if (!moved && Math.abs(dy) > 4) {
+        const dx = e.clientX - drag.x0;
+        if (!moved && Math.abs(dx) > 4) {
           moved = true;
           wheel.classList.add("is-dragging");
           try { wheel.setPointerCapture(e.pointerId); } catch {}
         }
-        if (moved) wheel.scrollTop = drag.top0 - dy;
+        if (moved) wheel.scrollLeft = drag.left0 - dx;
       });
       const endDrag = () => {
         if (!drag) return;
         drag = null;
         wheel.classList.remove("is-dragging");
-        if (moved) commitIndex(Math.round(wheel.scrollTop / ITEM_H), true);
+        if (moved) commitIndex(Math.round(wheel.scrollLeft / getStopW()), true);
       };
       wheel.addEventListener("pointerup", endDrag);
       wheel.addEventListener("pointercancel", endDrag);
 
-      wheel.addEventListener(
-        "wheel",
-        (e) => {
-          if (Math.abs(e.deltaY) >= 40 || e.deltaMode === 1) {
-            e.preventDefault();
-            commitIndex(selectedIdx + Math.sign(e.deltaY), true);
-          }
-        },
-        { passive: false }
-      );
+      const handleWheelStep = (e) => {
+        if (H.state.focusActive) return;
+        const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(raw) >= 18 || e.deltaMode === 1) {
+          e.preventDefault();
+          commitIndex(selectedIdx + Math.sign(raw), true);
+        }
+      };
+      (watchWrap || wheel).addEventListener("wheel", handleWheelStep, { passive: false });
+      clockWrap?.addEventListener("wheel", handleWheelStep, { passive: false });
 
       wheel.addEventListener("click", (e) => {
         if (moved) { moved = false; return; }
@@ -259,10 +369,26 @@
       });
 
       wheel.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowDown") { e.preventDefault(); commitIndex(selectedIdx + 1, true); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); commitIndex(selectedIdx - 1, true); }
-        else if (e.key === "Home") { e.preventDefault(); commitIndex(0, true); }
-        else if (e.key === "End") { e.preventDefault(); commitIndex(options.length - 1, true); }
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+          e.preventDefault();
+          commitIndex(selectedIdx + 1, true, true);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          commitIndex(selectedIdx - 1, true, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          commitIndex(0, true, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          commitIndex(options.length - 1, true, true);
+        }
+      });
+
+      addEventListener("resize", () => {
+        if (!H.state.focusActive) {
+          wheel.scrollLeft = selectedIdx * getStopW();
+          updateWheelVisuals();
+        }
       });
     }
 
@@ -288,26 +414,40 @@
         const pid = val.slice(6);
         const placeObj = H.catalog.places.find((p) => p.id === pid);
         if (placeObj) {
-          if (autoplay && H.state.focusActive) H.play(pid);
+          if (autoplay) H.play(pid);
           else H.setVirtualPlace(placeObj.id, placeObj.name, placeObj.layers, placeObj.id);
         }
       } else if (val.startsWith("sound:")) {
         const sid = val.slice(6);
         const meta = H.getSoundMeta(sid);
-        if (autoplay && H.state.focusActive) H.play(null, [[sid, 0.65]]);
-        else H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[sid, 0.65]], H.state.place.artId || "empty-office-rain-outside");
+        const matched = H.catalog.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
+        const artId = matched ? matched.id : "empty-office-rain-outside";
+        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[sid, 0.65]], artId);
+        if (autoplay) H.play(null, [[sid, 0.65]]);
       }
     };
 
     if (placeSelect) {
-      placeSelect.addEventListener("change", () => applySoundChoice(placeSelect.value, H.state.focusActive));
+      placeSelect.addEventListener("change", () => {
+        const livePlay = H.state.focusActive && !H.state.focusPaused;
+        applySoundChoice(placeSelect.value, livePlay);
+      });
     }
+
+    quickPlaceBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const livePlay = H.state.focusActive && !H.state.focusPaused;
+        applySoundChoice(`place:${btn.dataset.quickPlace}`, livePlay);
+      });
+    });
 
     if (startBtn) {
       startBtn.addEventListener("click", () => {
         const s = H.state;
-        if (s.focusActive && s.focusEndAt > Date.now()) {
-          H.toggle();
+        const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
+        if (active) {
+          if (s.focusPaused || !s.playing) H.resumeFocusSession();
+          else H.pauseFocusSession();
         } else {
           sessionCompleted = false;
           H.startFocusSession(selectedMin);
@@ -319,17 +459,88 @@
 
     if (endBtn) {
       endBtn.addEventListener("click", () => {
+        sessionCompleted = false;
         H.endFocusSession();
+        requestAnimationFrame(() => {
+          if (wheel) wheel.scrollLeft = selectedIdx * getStopW();
+          updateWheelVisuals();
+        });
         renderTimer();
       });
     }
 
+    const setFocusMode = (on) => {
+      document.body.classList.toggle("is-focus-mode", on);
+      if (focusToggleBtn) focusToggleBtn.setAttribute("aria-pressed", String(on));
+      if (focusModeLabel) focusModeLabel.textContent = on ? "Exit focus" : "Focus view";
+    };
+
+    if (focusToggleBtn) {
+      focusToggleBtn.addEventListener("click", () => {
+        setFocusMode(!document.body.classList.contains("is-focus-mode"));
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+      if (e.code === "Space") {
+        if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY" || e.target?.closest("[role='listbox']")) return;
+        e.preventDefault();
+        startBtn?.click();
+      } else if (e.code === "KeyR" && H.state.focusActive) {
+        e.preventDefault();
+        endBtn?.click();
+      } else if (e.code === "KeyF") {
+        e.preventDefault();
+        setFocusMode(!document.body.classList.contains("is-focus-mode"));
+      } else if (e.key === "Escape" && document.body.classList.contains("is-focus-mode")) {
+        const navMenu = q("details.nav-menu");
+        if (!navMenu?.open) setFocusMode(false);
+      }
+    });
+
+    let clockHaloRaf = null;
+    const syncClockHalo = () => {
+      if (clockHalo && H.state.playing && !document.hidden && !reduce) {
+        if (!clockHaloRaf) {
+          const step = () => {
+            if (!H.state.playing || document.hidden || reduce) {
+              clockHaloRaf = null;
+              return;
+            }
+            const l = H.level();
+            clockHalo.style.transform = `scale(${1 + l * 0.14})`;
+            clockHalo.style.opacity = String(0.28 + l * 0.55);
+            clockHaloRaf = requestAnimationFrame(step);
+          };
+          clockHaloRaf = requestAnimationFrame(step);
+        }
+      } else {
+        if (clockHaloRaf) {
+          cancelAnimationFrame(clockHaloRaf);
+          clockHaloRaf = null;
+        }
+        if (clockHalo) {
+          clockHalo.style.transform = "scale(1)";
+          clockHalo.style.opacity = "";
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", syncClockHalo);
+
     document.addEventListener("hush:tick", renderTimer);
-    document.addEventListener("hush:change", renderTimer);
+    document.addEventListener("hush:change", () => {
+      renderTimer();
+      syncClockHalo();
+    });
     document.addEventListener("hush:focus-end", () => {
       sessionCompleted = true;
       playChime();
       renderTimer();
+      syncClockHalo();
     });
     document.addEventListener("hush:focus-required", () => {
       if (!startBtn) return;
@@ -348,6 +559,7 @@
     });
 
     renderTimer();
+    syncClockHalo();
   }
 
   // 3. Shareable Mix, Preset Switcher & Embed Code (/mix/ & /embed/)

@@ -358,13 +358,15 @@
   background-repeat: no-repeat;
   filter: blur(22px) brightness(0.72) saturate(1.15);
   transform: scale(1.06);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 66%, rgb(0 0 0 / 0.55) 83%, transparent 93%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 66%, rgb(0 0 0 / 0.55) 83%, transparent 93%);
   transition: filter var(--dur-scene) var(--ease-out), transform var(--dur-scene) var(--ease-out), opacity 700ms var(--ease-out);
 }
 
 .hero--compact .hero__art {
-  filter: blur(22px) brightness(0.58) saturate(1.15);
-  -webkit-mask-image: radial-gradient(ellipse 90% 84% at 60% 48%, #000 28%, transparent 92%);
-  mask-image: radial-gradient(ellipse 90% 84% at 60% 48%, #000 28%, transparent 92%);
+  filter: blur(24px) brightness(0.54) saturate(1.12);
+  -webkit-mask-image: radial-gradient(ellipse 80% 52% at 62% 40%, #000 14%, rgb(0 0 0 / 0.44) 52%, transparent 92%);
+  mask-image: radial-gradient(ellipse 80% 52% at 62% 40%, #000 14%, rgb(0 0 0 / 0.44) 52%, transparent 92%);
 }
 
 .hero__art.is-entering {
@@ -376,16 +378,17 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, oklch(12% 0.012 222 / 0.58) 0%, transparent 22%),
-    linear-gradient(90deg, var(--color-scrim) 0%, transparent 70%),
-    linear-gradient(0deg, var(--color-paper) 0%, transparent 30%);
+  background: linear-gradient(180deg, oklch(12% 0.012 222 / 0.56) 0%, transparent 22%),
+    linear-gradient(90deg, var(--color-scrim) 0%, oklch(12% 0.012 222 / 0.36) 50%, transparent 76%),
+    linear-gradient(0deg, oklch(14% 0.014 222 / 0.36) 0%, transparent 24%);
   pointer-events: none;
 }
 
 .hero--compact::after {
-  background: linear-gradient(180deg, var(--color-paper) 0%, transparent 24%),
-    linear-gradient(90deg, var(--color-scrim) 0%, transparent 72%),
-    linear-gradient(0deg, var(--color-paper) 0%, oklch(16% 0.014 222 / 0.55) 20%, transparent 52%);
+  background: linear-gradient(180deg, oklch(13% 0.012 222 / 0.54) 0%, transparent 24%),
+    linear-gradient(90deg, var(--color-scrim) 0%, oklch(12% 0.012 222 / 0.38) 54%, transparent 82%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
 }
 
 .is-playing .hero__art {
@@ -592,11 +595,11 @@
   }
   .hero::after {
     background: linear-gradient(180deg, oklch(12% 0.012 222 / 0.68) 0%, transparent 24%),
-      linear-gradient(0deg, var(--color-paper) 8%, oklch(16% 0.014 222 / 0.58) 62%, transparent);
+      linear-gradient(0deg, transparent 0%, oklch(13% 0.013 222 / 0.62) 22%, oklch(14% 0.014 222 / 0.5) 60%, transparent 90%);
   }
   .hero--compact::after {
-    background: linear-gradient(180deg, var(--color-paper) 0%, transparent 24%),
-      linear-gradient(0deg, var(--color-paper) 4%, oklch(16% 0.014 222 / 0.58) 60%, transparent);
+    background: linear-gradient(180deg, oklch(13% 0.012 222 / 0.58) 0%, transparent 24%),
+      linear-gradient(0deg, transparent 0%, oklch(13% 0.013 222 / 0.52) 26%, oklch(14% 0.014 222 / 0.42) 62%, transparent 92%);
   }
   .hero--home .dial {
     order: -1;
@@ -677,20 +680,58 @@
   margin-top: var(--space-sm);
 }
 
+/* Subtle blurred Place artwork header backdrop for non-hero directories */
+.page-with-backdrop {
+  position: relative;
+}
+
+.page-backdrop {
+  position: absolute;
+  inset: -8rem 0 auto 0;
+  height: clamp(28rem, 56svh, 38rem);
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.page-backdrop__art {
+  position: absolute;
+  inset: -12%;
+  background-image: var(--backdrop-art);
+  background-position: 62% 38%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(34px) brightness(0.42) saturate(1.16);
+  opacity: 0.78;
+  -webkit-mask-image: radial-gradient(ellipse 84% 52% at 62% 38%, #000 10%, rgb(0 0 0 / 0.42) 52%, transparent 92%);
+  mask-image: radial-gradient(ellipse 84% 52% at 62% 38%, #000 10%, rgb(0 0 0 / 0.42) 52%, transparent 92%);
+}
+
+.page-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, oklch(12% 0.014 222 / 0.76) 0%, oklch(12% 0.014 222 / 0.34) 55%, transparent 88%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+}
+
 .ui {
   font-family: var(--font-body);
   color: var(--color-ink);
-  background: var(--color-paper-2);
+  background: var(--surface-glow-radial), var(--surface-elevated);
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
   max-width: var(--col);
+  box-shadow: var(--surface-sheen), 0 18px 48px oklch(6% 0.012 222 / 0.34);
 }
 
 .sheet {
   position: relative;
-  background: color-mix(in oklch, var(--color-paper-2) 92%, transparent);
-  box-shadow: 0 30px 80px oklch(8% 0.01 222 / 0.45);
+  background: var(--surface-glow-radial), color-mix(in oklch, var(--surface-elevated) 88%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--surface-sheen), var(--surface-shadow);
 }
 
 .ui__title {
@@ -1385,7 +1426,8 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--color-rule);
-  background: var(--color-paper-2);
+  background: var(--surface-glow-radial), var(--surface-elevated);
+  box-shadow: var(--surface-sheen), 0 18px 44px oklch(6% 0.012 222 / 0.35);
   padding: 0.5rem;
 }
 
@@ -1428,10 +1470,11 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-md);
-  background: var(--color-paper-2);
+  background: var(--surface-glow-radial), var(--surface-elevated);
   border: 1px solid var(--color-rule);
+  box-shadow: var(--surface-sheen), 0 14px 36px oklch(6% 0.012 222 / 0.3);
   overflow: hidden;
-  transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+  transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), background var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
 }
 
 .card__link {
@@ -1447,6 +1490,8 @@
 .card:hover {
   transform: translateY(-2px);
   border-color: var(--color-ink-3);
+  background: var(--surface-glow-radial), var(--surface-elevated-hi);
+  box-shadow: var(--surface-sheen-hi), 0 22px 50px oklch(6% 0.012 222 / 0.44);
 }
 
 .card:active {
@@ -1539,8 +1584,9 @@
   margin: var(--space-lg) 0;
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-md);
-  background: var(--color-paper-2);
+  background: var(--surface-glow-radial), var(--surface-elevated);
   border: 1px solid var(--color-rule);
+  box-shadow: var(--surface-sheen), 0 14px 36px oklch(6% 0.012 222 / 0.28);
 }
 
 .toc-title {
@@ -1569,7 +1615,8 @@
   overflow-x: auto;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-rule);
-  background: var(--color-paper-2);
+  background: var(--surface-glow-radial), var(--surface-elevated);
+  box-shadow: var(--surface-sheen), 0 20px 52px oklch(6% 0.012 222 / 0.38);
 }
 
 .compare-table {
@@ -1609,13 +1656,15 @@
 .faq-item {
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-md);
-  background: var(--color-paper-2);
+  background: var(--surface-glow-radial), var(--surface-elevated);
+  box-shadow: var(--surface-sheen), 0 12px 30px oklch(6% 0.012 222 / 0.24);
   padding: 0.9rem 1.1rem;
-  transition: border-color var(--dur-short) var(--ease-out);
+  transition: border-color var(--dur-short) var(--ease-out), background var(--dur-short) var(--ease-out);
 }
 
 .faq-item:hover {
   border-color: var(--color-ink-3);
+  background: var(--surface-glow-radial), var(--surface-elevated-hi);
 }
 
 .faq-item summary {
@@ -1651,10 +1700,28 @@
 
 /* ---- Get the App & Footer ---- */
 .get {
+  position: relative;
+  isolation: isolate;
   max-width: calc(var(--col) + 2 * var(--gutter));
   margin: 0 auto;
   padding: var(--space-2xl) var(--gutter);
   text-align: center;
+}
+
+.get::before {
+  content: "";
+  position: absolute;
+  top: -3rem;
+  bottom: -2rem;
+  left: 50%;
+  width: min(74rem, 100vw);
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 42%, var(--amb-tint-primary) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 42% at 50% 30%, var(--amb-tint-secondary) 0%, transparent 68%);
+  opacity: 0.56;
 }
 
 .get h2 {
@@ -1690,8 +1757,10 @@
 .perks li {
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-md);
-  background: color-mix(in oklch, var(--color-paper-2) 88%, transparent);
+  background: var(--surface-glow-radial), color-mix(in oklch, var(--surface-elevated) 86%, transparent);
   border: 1px solid var(--color-rule);
+  box-shadow: var(--surface-sheen), 0 16px 40px oklch(6% 0.012 222 / 0.28);
+  backdrop-filter: blur(8px);
 }
 
 .perks b {
@@ -1980,15 +2049,16 @@ body.show-mini .site-foot {
   padding: var(--space-md);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-rule);
-  background: var(--color-paper-2);
+  background: var(--surface-glow-radial), var(--surface-elevated);
+  box-shadow: var(--surface-sheen), 0 12px 32px oklch(6% 0.012 222 / 0.26);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur-short) var(--ease-out), background var(--dur-short) var(--ease-out), transform 140ms var(--ease-out);
+  transition: border-color var(--dur-short) var(--ease-out), background var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform 140ms var(--ease-out);
 }
 
 .noise-card:hover {
   border-color: var(--color-ink-3);
-  background: var(--color-paper-3);
+  background: var(--surface-glow-radial), var(--surface-elevated-hi);
 }
 
 .noise-card:active {
@@ -1997,7 +2067,8 @@ body.show-mini .site-foot {
 
 .noise-card.is-active {
   border-color: var(--color-accent);
-  background: var(--color-paper-3);
+  background: radial-gradient(120% 80% at 50% 0%, oklch(58% 0.16 45 / 0.14) 0%, transparent 66%), var(--surface-elevated-hi);
+  box-shadow: var(--surface-sheen-hi), 0 16px 40px oklch(6% 0.012 222 / 0.36);
 }
 
 .timer-display {
@@ -2022,8 +2093,8 @@ body.show-mini .site-foot {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-rule);
-  background: var(--color-paper-2);
-  box-shadow: 0 20px 50px oklch(6% 0.01 222 / 0.45);
+  background: var(--surface-glow-radial), var(--surface-elevated);
+  box-shadow: var(--surface-sheen), 0 20px 50px oklch(6% 0.01 222 / 0.45);
 }
 
 .embed-card b {

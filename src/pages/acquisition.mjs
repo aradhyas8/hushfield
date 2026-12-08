@@ -52,7 +52,8 @@ function buildPlacesIndex() {
     (i) =>
       `<button class="chip" type="button" data-filter="${escapeHtml(i.id)}" aria-pressed="false">${escapeHtml(i.id === "mask" ? "Mask" : i.name)}</button>`
   ).join("");
-  const content = `<main class="section">
+  const content = `<main class="section page-with-backdrop">
+    <div class="page-backdrop" style="--backdrop-art:url(/assets/places/corner-table-rain-outside.webp)" aria-hidden="true"><div class="page-backdrop__art"></div></div>
     <div class="section__inner">
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}
       <div class="section__head">
@@ -183,6 +184,7 @@ function buildPlacePages() {
         overlayHeader: true,
         hasPlayer: true,
         defaultPlace: p.id,
+        bodyAttrs: `data-atmosphere="${escapeHtml(p.intent)}"`,
         jsonLd,
         content
       })
@@ -216,7 +218,8 @@ function buildSoundsIndex() {
     )
     .join("");
 
-  const content = `<main class="section">
+  const content = `<main class="section page-with-backdrop">
+    <div class="page-backdrop" style="--backdrop-art:url(/assets/places/top-floor-in-the-rain.webp)" aria-hidden="true"><div class="page-backdrop__art"></div></div>
     <div class="section__inner">
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Sounds" }])}
       <div class="section__head">
@@ -239,6 +242,7 @@ function buildSoundsIndex() {
       title: "19 Ambient Sound Layers · Rain, Brown Noise, Fire & Surf",
       description: "Explore all 19 ambient sound layers in Hushfield—from rainy windows and hearth firelight to deep brown noise and ocean surf.",
       path: "/sounds/",
+      bodyAttrs: 'data-atmosphere="sleep"',
       content
     })
   };
@@ -249,6 +253,15 @@ function buildSoundPages() {
   return entries.map(([id, s]) => {
     const featuredIn = PLACES.filter((p) => p.layers.some(([lid]) => lid === id));
     const defaultPlace = featuredIn[0]?.id || "corner-table-rain-outside";
+    const atmosphere =
+      featuredIn[0]?.intent ||
+      (s.category === "Fire & Warmth"
+        ? "relax"
+        : s.category === "Indoor Spaces"
+          ? "focus"
+          : s.category === "Color Noise" || s.category === "Mechanical & Room"
+            ? "mask"
+            : "sleep");
     const sameCategory = entries
       .filter(([oid, os]) => oid !== id && os.category === s.category)
       .slice(0, 3)
@@ -342,7 +355,7 @@ function buildSoundPages() {
         overlayHeader: true,
         hasPlayer: true,
         defaultPlace,
-        bodyAttrs: `data-default-sound="${id}"`,
+        bodyAttrs: `data-default-sound="${escapeHtml(id)}" data-atmosphere="${escapeHtml(atmosphere)}"`,
         extraScripts: ["/scripts/sound-init.js"],
         content
       })
@@ -447,6 +460,7 @@ function buildUseCasePages() {
         overlayHeader: true,
         hasPlayer: true,
         defaultPlace: defaultP.id,
+        bodyAttrs: `data-atmosphere="${escapeHtml(uc.intents[0] || "sleep")}"`,
         content
       })
     };
@@ -542,6 +556,7 @@ function buildComparisonPages() {
         overlayHeader: true,
         hasPlayer: true,
         defaultPlace: defaultP.id,
+        bodyAttrs: `data-atmosphere="${escapeHtml(c.slug === "noisli-alternative" ? "focus" : defaultP.intent)}"`,
         content
       })
     };

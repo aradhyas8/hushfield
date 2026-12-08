@@ -18,7 +18,12 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-paper);
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(ellipse 84% 40% at 16% 18%, var(--amb-tint-primary) 0%, transparent 72%),
+    radial-gradient(ellipse 76% 36% at 86% 50%, var(--amb-tint-secondary) 0%, transparent 70%),
+    radial-gradient(ellipse 88% 44% at 48% 88%, var(--amb-tint-lower) 0%, transparent 74%);
+  background-repeat: no-repeat;
   color: var(--color-ink);
   font: 400 var(--text-base) / 1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -91,20 +96,69 @@ p {
   display: none !important;
 }
 
-/* Faint fixed wash of the current place behind the whole page */
+/* Contextual atmospheric tinting by primary intent */
+[data-atmosphere="sleep"] {
+  --amb-tint-primary: var(--atm-sleep-a);
+  --amb-tint-secondary: var(--atm-sleep-b);
+  --amb-tint-lower: var(--atm-sleep-c);
+}
+
+[data-atmosphere="focus"],
+body:has([data-focus-timer]) {
+  --amb-tint-primary: var(--atm-focus-a);
+  --amb-tint-secondary: var(--atm-focus-b);
+  --amb-tint-lower: var(--atm-focus-c);
+}
+
+[data-atmosphere="relax"] {
+  --amb-tint-primary: var(--atm-relax-a);
+  --amb-tint-secondary: var(--atm-relax-b);
+  --amb-tint-lower: var(--atm-relax-c);
+}
+
+[data-atmosphere="mask"],
+body:has([data-noise-lab]) {
+  --amb-tint-primary: var(--atm-mask-a);
+  --amb-tint-secondary: var(--atm-mask-b);
+  --amb-tint-lower: var(--atm-mask-c);
+}
+
+/* Faint fixed wash of the current place (or nocturnal radial pools when idle/non-player) */
 .amb {
   position: fixed;
   inset: -10%;
   z-index: -3;
+  background-image: radial-gradient(
+    ellipse 68% 54% at 14% 12%,
+    var(--amb-tint-primary) 0%,
+    oklch(20% 0.028 212 / 0.16) 50%,
+    transparent 78%
+  );
   background-size: cover;
   background-position: center;
-  filter: blur(60px) saturate(1.3);
-  opacity: 0;
+  filter: blur(56px) saturate(1.2);
+  opacity: 0.85;
   transition: opacity 1.6s var(--ease-out);
   pointer-events: none;
+  will-change: opacity;
 }
 
-.amb.is-on {
+.amb--warm {
+  background-image: radial-gradient(
+    ellipse 62% 50% at 86% 24%,
+    var(--amb-tint-secondary) 0%,
+    oklch(21% 0.032 48 / 0.14) 48%,
+    transparent 76%
+  );
+  opacity: 0.72;
+}
+
+.amb[style*="background-image"] {
+  filter: blur(60px) saturate(1.3);
+  opacity: 0;
+}
+
+.amb[style*="background-image"].is-on {
   opacity: var(--amb-opacity);
 }
 

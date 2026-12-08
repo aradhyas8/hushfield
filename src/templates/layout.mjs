@@ -21,6 +21,7 @@ export function renderLayout({
   hasPlayer = false,
   noindex = false,
   defaultPlace = "corner-table-rain-outside",
+  extraStyles = [],
   extraScripts = [],
   content = ""
 }) {
@@ -36,6 +37,10 @@ export function renderLayout({
   <script src="/scripts/hush-engine.js" data-assets="/assets/" data-default-place="${escapeHtml(defaultPlace)}" defer></script>
   <script src="/scripts/player-ui.js" data-assets="/assets/" defer></script>`
     : "";
+
+  const moreStyles = extraStyles
+    .map((href) => `<link rel="stylesheet" href="${href}">`)
+    .join("\n  ");
 
   const moreScripts = extraScripts
     .map((src) => `<script src="${src}" defer></script>`)
@@ -97,6 +102,7 @@ export function renderLayout({
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/base.css">
   <link rel="stylesheet" href="/styles/components.css">
+  ${moreStyles}
   ${ldScript}
   <script src="/scripts/nav.js" defer></script>
   ${playerScripts}
