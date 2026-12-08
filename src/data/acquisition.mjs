@@ -3,6 +3,9 @@ export const USE_CASES = Object.freeze([
     id: "sleep",
     slug: "sleep",
     title: "Ambient Sounds for Sleep",
+    placesHeading: "Best Places for Sleep",
+    mixerHeading: "Preview your sleep room",
+    cardSummary: "Rain on glass, gentle airflow, and deep brown noise.",
     h1: "Ambient places built for quiet nights.",
     metaDesc:
       "Preview rain on glass, gentle ventilation, and deep brown noise in your browser. Take Hushfield to bed on iPhone and Android with a fade-out sleep timer.",
@@ -10,7 +13,7 @@ export const USE_CASES = Object.freeze([
     intents: ["sleep"],
     mode: "sleep",
     intro:
-      "Sudden volume spikes and obvious audio loops wake light sleepers. Hushfield layers real recordings with softened highs and steady room tone—designed to settle in the background while you drift off.",
+      "Sudden volume spikes and obvious audio loops wake light sleepers. Hushfield layers real recordings with softened highs and steady room tone, designed to settle in the background while you drift off.",
     highlights: [
       "Low-transient rain, airflow, and deep brown noise rooms",
       "Gradual 15-minute to 2-hour fade-out timer in the mobile app",
@@ -31,6 +34,9 @@ export const USE_CASES = Object.freeze([
     id: "focus",
     slug: "focus",
     title: "Ambient Soundscapes for Focus",
+    placesHeading: "Best Places for Focus",
+    mixerHeading: "Preview your focus room",
+    cardSummary: "Zero-lyric café rain, quiet office tone, and waterfall brown noise.",
     h1: "Steady rooms for uninterrupted focus.",
     metaDesc:
       "Preview café rain, empty office room tone, and waterfall brown noise in your browser. Built for deep work and reading on iPhone and Android.",
@@ -41,8 +47,8 @@ export const USE_CASES = Object.freeze([
       "Silence can feel stark, while music with lyrics pulls at verbal attention. Hushfield pairs architectural room tone, distant rain, and soft café murmur to anchor your workspace.",
     highlights: [
       "Zero-lyric acoustic backdrops for writing, coding, and reading",
-      "Blend up to four layers—add brown noise or soften café chatter",
-      "Try an interactive 5-minute Focus Timer demo in your browser"
+      "Blend up to four layers, add brown noise or soften café chatter",
+      "Pair any room with the 5 to 30 minute Focus Timer in your browser"
     ],
     faqs: [
       {
@@ -51,7 +57,7 @@ export const USE_CASES = Object.freeze([
       },
       {
         q: "Can I save my custom focus mix?",
-        a: "Yes—copy a preview link for your mix in the browser, or save custom mixes on-device in the iOS and Android app."
+        a: "Yes. Copy a preview link for your mix in the browser, or save custom mixes on-device in the iOS and Android app."
       }
     ]
   },
@@ -59,9 +65,12 @@ export const USE_CASES = Object.freeze([
     id: "relax",
     slug: "relax",
     title: "Relaxing Nature & Fireside Soundscapes",
+    placesHeading: "Best Places for Relaxation",
+    mixerHeading: "Preview your relaxation room",
+    cardSummary: "Hearth firelight, woodland streams, and coastal surf.",
     h1: "Unwind in a quieter room.",
     metaDesc:
-      "Preview hearth firelight, woodland streams, and coastal surf in your browser. Download Hushfield on iOS and Android for offline playback—no ads or account required.",
+      "Preview hearth firelight, woodland streams, and coastal surf in your browser. Download Hushfield on iOS and Android for offline, ad-free playback.",
     defaultPlace: "fireside-rain-on-the-glass",
     intents: ["relax"],
     mode: "sleep",
@@ -83,6 +92,9 @@ export const USE_CASES = Object.freeze([
     id: "noise-masking",
     slug: "noise-masking",
     title: "Acoustic Noise Masking for Sleep & Apartments",
+    placesHeading: "Best Places for Noise Masking",
+    mixerHeading: "Preview your noise-masking room",
+    cardSummary: "Deep brown noise, waterfall roar, and steady air-conditioner hum.",
     h1: "Soften street traffic and noisy rooms.",
     metaDesc:
       "Preview deep brown noise, waterfall roar, and steady air-conditioner hum in your browser, or run all-night noise masking on iOS and Android.",
@@ -107,18 +119,21 @@ export const USE_CASES = Object.freeze([
     id: "concentration",
     slug: "concentration",
     title: "Background Noise for Studying & Concentration",
+    placesHeading: "Best Places for Studying",
+    mixerHeading: "Preview your study room",
+    cardSummary: "Rain, café ambience, and soft brown noise for study sessions.",
     h1: "Build a study room that holds your attention.",
     metaDesc:
-      "Preview study soundscapes combining rain, café ambience, and soft brown noise, plus an interactive 5-minute focus timer demo. Get the full app on iOS and Android.",
+      "Preview study soundscapes with rain, café ambience, and soft brown noise, plus a 5 to 30 minute focus timer. Get Hushfield on iOS and Android.",
     defaultPlace: "corner-table-rain-outside",
-    intents: ["focus", "relax"],
+    intents: ["focus"],
     mode: "focus",
     intro:
       "Studying or working from home often swings between distracting chatter and sterile quiet. Hushfield gives you tactile control over four sound layers so you can dial in just enough texture to stay locked in.",
     highlights: [
       "Café murmur, rain on windows, and soft brown noise in one mixer",
       "Shareable preview links for study groups and Notion dashboards",
-      "Try alongside the interactive 5-minute Focus Timer demo"
+      "Pair with the interactive 5 to 30 minute Focus Timer"
     ],
     faqs: [
       {
@@ -133,14 +148,15 @@ export const COMPARISONS = Object.freeze([
   {
     slug: "calm-alternative",
     competitor: "Calm",
-    title: "Calm Alternative Without Account Walls or Course Bloat",
+    title: "Calm Alternative Without Account Walls",
+    cardSummary: "Atmospheric rooms and 4-layer mixing without onboarding walls.",
     h1: "A quieter alternative to Calm.",
     metaDesc:
-      "Looking for a Calm app alternative for sleep and ambient sounds without mandatory accounts, quizzes, or meditation course bloat? Preview Hushfield in your browser and download on iOS and Android.",
+      "Looking for a Calm alternative without mandatory accounts or meditation courses? Preview Hushfield's sleep soundscapes free on iOS, Android, and web.",
     defaultPlace: "apartment-after-midnight",
     mode: "sleep",
     summary:
-      "Calm is a broad mental-wellness platform built around guided meditations, sleep stories, and daily check-ins. If you only want atmospheric rain, brown noise, and a customizable sound mixer without signing up, Hushfield stays focused on the room—free to download on iOS and Android with optional Pro Access (3-day free trial on iOS Annual).",
+      "Calm focuses on guided meditations and sleep stories behind an account wall. Hushfield stays focused on atmospheric rain, brown noise, and a 4-layer sound mixer.",
     rows: [
       ["Account required to start", "Yes (onboarding & profile)", "No account required"],
       ["Primary focus", "Guided meditation, stories & courses", "Curated ambient Places & 4-layer mixing"],
@@ -152,19 +168,20 @@ export const COMPARISONS = Object.freeze([
   {
     slug: "noisli-alternative",
     competitor: "Noisli",
-    title: "Noisli Alternative With Illustrated Places & Mobile Sleep Timer",
+    title: "Noisli Alternative With Mobile Sleep Timer",
+    cardSummary: "Illustrated ambient Places and an all-night mobile fade timer.",
     h1: "A calmer alternative to Noisli.",
     metaDesc:
-      "Compare Hushfield and Noisli. Illustrated ambient Places, 4-layer mixing, an interactive browser preview, and a native iOS & Android app with a fade-out sleep timer.",
+      "Compare Hushfield vs Noisli. Step into illustrated ambient Places, blend 4 sound layers, and get a mobile app with an all-night fade-out timer.",
     defaultPlace: "corner-table-rain-outside",
     mode: "focus",
     summary:
-      "Noisli focuses on browser soundboards for desk productivity with a utilitarian icon grid. Hushfield is a dedicated iOS and Android ambient app—pairing tactile 4-layer mixing with curated atmospheric Places, an all-night fade-out sleep timer, and an interactive browser preview before you install.",
+      "Noisli offers browser soundboards for desk productivity. Hushfield pairs tactile 4-layer mixing with illustrated Places and a mobile sleep timer for iOS and Android.",
     rows: [
       ["Primary experience", "Web app (1.5 hours/day on free plan)", "iOS & Android app (with 2:30 browser preview)"],
       ["Sound experience", "Icon grid soundboard", "Illustrated, curated Places + 4-layer mixer"],
       ["Color noise options", "Audio tracks", "Deep & Soft Brown Noise in-app + Noise Lab preview on web"],
-      ["Bedtime fade-out timer", "Desktop-oriented timer", "15m–2h gradual fade-out in iOS & Android app"],
+      ["Bedtime fade-out timer", "Desktop-oriented timer", "15m to 2h gradual fade-out in iOS & Android app"],
       ["Pricing", "Freemium subscription", "Free to download; optional Pro Access (3-day free trial on iOS Annual)"]
     ]
   },
@@ -172,13 +189,14 @@ export const COMPARISONS = Object.freeze([
     slug: "portal-alternative",
     competitor: "Portal",
     title: "Portal App Alternative for iOS & Android",
+    cardSummary: "Place-based ambient rooms on both iPhone and Android.",
     h1: "Place-based ambience for iOS and Android.",
     metaDesc:
       "Love Portal's place-based escapes but need Android support, custom 4-layer sound mixing, or a live browser preview? Try Hushfield.",
     defaultPlace: "the-waters-edge",
     mode: "sleep",
     summary:
-      "Portal offers Apple-only audio-visual nature escapes. Hushfield brings place-based ambient rooms to both iPhone and Android—and lets you preview rooms and customize up to four sound layers in your browser before installing.",
+      "Portal offers Apple-only nature escapes. Hushfield brings place-based ambient rooms to both iPhone and Android with a live 4-layer browser preview.",
     rows: [
       ["Supported platforms", "Apple-only (iOS/Mac/Vision)", "iOS & Android app (plus browser preview)"],
       ["Try in browser first", "Marketing site only", "Interactive 2:30 audio & 4-layer mixer preview"],

@@ -4,7 +4,7 @@ export const INTENTS = Object.freeze([
     name: "Sleep",
     short: "Drift into restful, undisturbed quiet",
     description:
-      "Sheltered, low-transient atmospheres built for falling asleep and staying asleep—pairable in the mobile app with a 15-minute to 2-hour gradual fade-out timer."
+      "Sheltered, low-transient atmospheres built for falling asleep and staying asleep, pairable in the mobile app with a 15-minute to 2-hour gradual fade-out timer."
   },
   {
     id: "focus",
@@ -47,7 +47,7 @@ export const PLACES = Object.freeze([
     id: "top-floor-in-the-rain",
     name: "Top Floor in the Rain",
     short: "Heavy overhead rain with quiet ventilation",
-    desc: "Heavy rain drums across the ceiling of an attic room, supported by the subtle hum of indoor airflow. An enveloping overhead soundscape that keeps outside distractions away.",
+    desc: "Heavy rain drums across an attic ceiling, supported by quiet indoor airflow to keep outside distractions away.",
     intent: "sleep",
     also: ["mask", "focus"],
     duration: "All-night safe",
@@ -102,7 +102,7 @@ export const PLACES = Object.freeze([
     desc: "A settled cabin fire glows with low warmth and gentle embers while rain taps against nearby glass. An intimate, sheltering atmosphere for relaxation.",
     intent: "relax",
     also: ["sleep"],
-    duration: "1–3 hours / all-night safe",
+    duration: "1 to 3 hours / all-night safe",
     layers: [
       ["rainy-window", 0.62],
       ["fireplace-crackle", 0.54]
@@ -115,7 +115,7 @@ export const PLACES = Object.freeze([
     desc: "Fast water ripples over stream pebbles alongside the gentle crackle of an outdoor fire. Subtle evening crickets add depth to a peaceful dusk setting.",
     intent: "relax",
     also: [],
-    duration: "30–120 minutes",
+    duration: "30 to 120 minutes",
     layers: [
       ["forest-stream", 0.62],
       ["fireplace-crackle", 0.44],
@@ -129,7 +129,7 @@ export const PLACES = Object.freeze([
     desc: "Indistinct café conversations and soft movement blend with rain falling outside the window. A gentle indoor air hum ties the room into a cozy workspace.",
     intent: "relax",
     also: ["focus"],
-    duration: "1–3 hours",
+    duration: "1 to 3 hours",
     layers: [
       ["coffee-shop-murmur", 0.58],
       ["city-rain-night", 0.52],
@@ -143,7 +143,7 @@ export const PLACES = Object.freeze([
     desc: "Individual waves crash and foam at the tideline against an unbroken backdrop of distant rolling surf. Two oceanic layers moving in natural harmony.",
     intent: "relax",
     also: [],
-    duration: "20–90 minutes",
+    duration: "20 to 90 minutes",
     layers: [
       ["close-ocean-waves", 0.62],
       ["distant-ocean-surf", 0.46]
@@ -156,7 +156,7 @@ export const PLACES = Object.freeze([
     desc: "A soft, continuous ocean swell heard from coastal dunes under the night sky. Rhythmic crickets in the grass provide a delicate foreground texture.",
     intent: "relax",
     also: [],
-    duration: "30–120 minutes",
+    duration: "30 to 120 minutes",
     layers: [
       ["distant-ocean-surf", 0.62],
       ["subtle-crickets", 0.24]
@@ -166,10 +166,10 @@ export const PLACES = Object.freeze([
     id: "storm-on-the-roof",
     name: "Storm on the Roof",
     short: "Overhead rain with distant rolling thunder",
-    desc: "Resonant rain drumming across an attic roof, enveloped by ambient city downpour. Distant, gentle thunder rolls through the background without startling transients.",
+    desc: "Resonant rain across an attic roof, enveloped by city downpour and distant, gentle thunder without startling transients.",
     intent: "relax",
     also: [],
-    duration: "20–45 minutes only",
+    duration: "20 to 45 minutes only",
     layers: [
       ["heavy-rain-on-roof", 0.64],
       ["city-rain", 0.44],
@@ -180,10 +180,10 @@ export const PLACES = Object.freeze([
     id: "under-the-surface",
     name: "Three Metres Down",
     short: "Submerged freshwater currents and gentle bubbles",
-    desc: "A deeply isolated underwater atmosphere where water glides softly over submerged limestone. Surface sounds vanish, leaving muffled currents and faint passing bubbles.",
+    desc: "An isolated underwater atmosphere where water glides over submerged limestone, leaving muffled currents and faint bubbles.",
     intent: "relax",
     also: [],
-    duration: "15–30 minutes",
+    duration: "15 to 30 minutes",
     layers: [["underwater-ambience", 0.7]]
   }
 ]);
@@ -271,13 +271,13 @@ export const SOUNDS = Object.freeze({
     name: "Rain Across the Rooftops",
     short: "Distant rain softened across rooftops",
     category: "Rain & Storms",
-    character: "Wide, airy exterior rainfall that blends seamlessly beneath closer window or roof layers."
+    character: "Wide, airy exterior rainfall that blends naturally beneath closer window or roof layers."
   },
   "city-traffic-rain": {
     name: "Traffic in the Rain",
     short: "Wet tires hissing over soaked roads",
     category: "Rain & Storms",
-    character: "Distant wet-asphalt tire wash softened by rain—a familiar urban bedtime backdrop."
+    character: "Distant wet-asphalt tire wash softened by rain, a familiar urban bedtime backdrop."
   },
   "close-ocean-waves": {
     name: "Breaking Waves",
@@ -295,7 +295,7 @@ export const SOUNDS = Object.freeze({
     name: "Rain on the Window",
     short: "Rain tapping close against window glass",
     category: "Rain & Storms",
-    character: "Intimate, close-mic rainfall against glass panes—sheltered, cozy, and unmistakably indoor."
+    character: "Intimate, close-mic rainfall against glass panes: sheltered, cozy, and unmistakably indoor."
   },
   "soft-wind": {
     name: "Low Wind",
