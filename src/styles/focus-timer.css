@@ -969,6 +969,10 @@ body.is-focus-mode .ft-room-jump {
   color: var(--color-ink-3) !important;
 }
 
+.ft-get__copy .link-row + .ft-get__meta {
+  margin-top: var(--space-sm);
+}
+
 .ft-get__meta a {
   display: inline-block;
   padding: 0.65rem 0.25rem;

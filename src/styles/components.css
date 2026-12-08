@@ -2235,6 +2235,6 @@ body.show-mini .site-foot {
 .link-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-xs);
   margin-top: var(--space-md);
 }

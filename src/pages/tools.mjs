@@ -55,7 +55,7 @@ function buildNoiseGeneratorPage() {
             </div>
             <div class="mixer__actions" style="align-items:center">
               <span class="eyebrow" data-lab-status style="margin:0;letter-spacing:.04em">Ready · 2:30 preview</span>
-              <button class="btn btn--accent" type="button" data-toggle-play data-lab-play aria-pressed="false" style="min-height:38px;padding:0 1rem">Play</button>
+              <button class="btn btn--accent" type="button" data-toggle-play data-lab-play aria-pressed="false" style="padding:0 1.1rem">Play</button>
             </div>
           </div>
           <div class="layer" style="grid-template-columns:1fr;margin-top:1rem">
