@@ -8,6 +8,7 @@ import {
   renderLinkRow,
   renderMixerSheet,
   renderPlayDial,
+  renderQrHandoff,
   renderStoreButtons
 } from "../templates/components.mjs";
 
@@ -20,7 +21,7 @@ function buildNoiseGeneratorPage() {
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
           <p class="eyebrow">Noise Lab</p>
           <h1 id="nl-h">Brown, Pink &amp; White Noise Generator</h1>
-          <p class="hero__lede">An interactive 2:30 ad-free browser preview of brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below—and play screen-off on iOS and Android.</p>
+          <p class="hero__lede">An interactive 30-minute daily ad-free browser generator for brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below, and play screen-off on iOS and Android.</p>
           <div class="hero__ctas">${renderStoreButtons("noise_lab")}</div>
         </div>
         ${renderPlayDial("Synthesized Brown Noise", "Preview Brown Noise")}
@@ -39,7 +40,7 @@ function buildNoiseGeneratorPage() {
           </button>
           <button class="noise-card" type="button" data-noise-color="synth:pink">
             <b>Pink Noise</b>
-            <p style="font-size:var(--text-sm);color:var(--color-ink-2);margin-top:.35rem">Balanced natural spectrum—warmer than white noise, lighter than brown.</p>
+            <p style="font-size:var(--text-sm);color:var(--color-ink-2);margin-top:.35rem">Balanced natural spectrum, warmer than white noise, lighter than brown.</p>
           </button>
           <button class="noise-card" type="button" data-noise-color="synth:white">
             <b>White Noise</b>
@@ -51,11 +52,11 @@ function buildNoiseGeneratorPage() {
           <div class="mixer__head">
             <div>
               <p class="ui__title">Tone &amp; Preview</p>
-              <p class="ui__sub">2:30 interactive browser preview · <a href="#get" style="color:var(--color-link)">15m–2h sleep timer in app →</a></p>
+              <p class="ui__sub">30-minute daily browser allowance · <a href="#get" style="color:var(--color-link)">15m to 2h sleep timer in app →</a></p>
             </div>
             <div class="mixer__actions" style="align-items:center">
-              <span class="eyebrow" data-lab-status style="margin:0;letter-spacing:.04em">Ready · 2:30 preview</span>
-              <button class="btn btn--accent" type="button" data-toggle-play data-lab-play aria-pressed="false" style="min-height:38px;padding:0 1rem">Play</button>
+              <span class="eyebrow" data-lab-status style="margin:0;letter-spacing:.04em">Ready · 30 min today</span>
+              <button class="btn btn--accent" type="button" data-toggle-play data-lab-play aria-pressed="false" style="padding:0 1.1rem">Play</button>
             </div>
           </div>
           <div class="layer" style="grid-template-columns:1fr;margin-top:1rem">
@@ -65,14 +66,15 @@ function buildNoiseGeneratorPage() {
         </div>
         ${renderLinkRow(
           [
-            { href: "/focus-timer/", label: "Focus Timer" },
-            { href: "/noise-generator/", label: "Noise Lab" },
-            { href: "/places/", label: "Browse Places" },
-            { href: "/sounds/", label: "Browse Sounds" },
+            { href: "/sounds/pink-noise/", label: "Pink Noise" },
+            { href: "/sounds/white-noise/", label: "White Noise" },
+            { href: "/sounds/deep-brown-noise/", label: "Deep Brown Noise" },
             { href: "/for/sleep/", label: "For Sleep" },
-            { href: "/for/focus/", label: "For Focus" }
+            { href: "/for/focus/", label: "For Focus" },
+            { href: "/for/noise-masking/", label: "For Noise Masking" },
+            { href: "/for/concentration/", label: "For Studying" }
           ],
-          "Explore more rooms and tools"
+          "Explore color noise & mood"
         )}
       </div>
     </section>
@@ -81,7 +83,7 @@ function buildNoiseGeneratorPage() {
       <div class="section__inner tool-panel">
         <div class="section__head">
           <h2 id="nl-mix-h">Preview real recordings on top</h2>
-          <p>Blend up to three Hushfield stems—like Rain on the Window or Soft Wind—in this interactive demo, then save mixes on-device in the mobile app.</p>
+          <p>Blend up to three Hushfield stems, like Rain on the Window or Soft Wind, in this interactive demo, then save mixes on-device in the mobile app.</p>
         </div>
         ${renderMixerSheet("Noise Lab", 1, true).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
         ${renderLinkRow(
@@ -89,9 +91,7 @@ function buildNoiseGeneratorPage() {
             { href: "/focus-timer/", label: "Focus Timer" },
             { href: "/mix/", label: "Custom Sound Mixer" },
             { href: "/places/", label: "Browse Places" },
-            { href: "/sounds/", label: "Browse Sounds" },
-            { href: "/for/noise-masking/", label: "For Noise Masking" },
-            { href: "/for/sleep/", label: "For Sleep" }
+            { href: "/sounds/", label: "Browse Sounds" }
           ],
           "Explore more rooms and tools"
         )}
@@ -100,14 +100,14 @@ function buildNoiseGeneratorPage() {
 
     ${renderGetBand({
       heading: "Mask noise all night, screen off.",
-      lede: "Browser previews stop at 2:30 or when your phone locks. Keep brown noise and layered rain running ad-free and offline until morning in Hushfield.",
+      lede: "Noise Lab includes 30 minutes of daily browser playback (separate from Places and Sounds) and stops when your phone locks. Keep brown noise and layered rain running ad-free and offline until morning in Hushfield.",
       placement: "noise_lab_bottom"
     })}
   </main>`;
 
   const title = "Brown, Pink & White Noise Generator";
   const description =
-    "Interactive 2:30 brown, pink, and white noise generator with a warmth filter and rain layering. Play ad-free in browser or screen-off in Hushfield.";
+    "Interactive brown, pink, and white noise generator with a warmth filter, rain layering, and 30 min daily browser playback. Play ad-free or screen-off.";
   const jsonLd = graphSchema(
     {
       "@type": "WebApplication",
@@ -137,6 +137,7 @@ function buildNoiseGeneratorPage() {
       path: "/noise-generator/",
       overlayHeader: true,
       hasPlayer: true,
+      bodyAttrs: 'data-preview-key="hushfield.noise_lab" data-preview-limit="1800"',
       extraScripts: ["/scripts/tools.js"],
       jsonLd,
       content
@@ -174,20 +175,14 @@ function buildFocusTimerPage() {
     </button>`;
   }).join("");
 
-  const watchStops = [5, 10, 15, 20, 25, 30]
-    .map(
-      (m) => `<div class="ft-watch__stop" role="option" id="dur-opt-${m}" data-value="${m}" aria-selected="${m === 25 ? "true" : "false"}">
-        <span class="ft-watch__ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span class="ft-watch__num">${m}<small>m</small></span>
-      </div>`
-    )
-    .join("");
-
-  const presetPills = [5, 10, 15, 20, 25, 30]
-    .map(
-      (m) =>
-        `<button class="ft-dur-pill${m === 25 ? " is-active" : ""}" type="button" data-dur-pill="${m}" aria-pressed="${m === 25 ? "true" : "false"}">${m}m</button>`
-    )
+  const watchStops = Array.from({ length: 26 }, (_, i) => i + 5)
+    .map((m) => {
+      const major = m % 5 === 0;
+      return `<div class="ft-watch__stop${major ? " ft-watch__stop--major" : ""}" role="option" id="dur-opt-${m}" data-value="${m}" aria-label="${m} minutes" aria-selected="${m === 25 ? "true" : "false"}">
+        <span class="ft-watch__tick" aria-hidden="true"></span>
+        <span class="ft-watch__num">${m}</span>
+      </div>`;
+    })
     .join("");
 
   const content = `<main class="ft-main" data-focus-timer data-focus-state="idle">
@@ -206,6 +201,11 @@ function buildFocusTimerPage() {
               </svg>
               <span data-focus-mode-label>Focus view</span>
             </button>
+          </div>
+
+          <div class="ft-mode-switch" role="group" aria-label="Timer mode" data-mode-switch>
+            <button class="ft-mode-btn is-active" type="button" data-timer-mode-btn="single" aria-pressed="true">Single</button>
+            <button class="ft-mode-btn" type="button" data-timer-mode-btn="pomodoro" aria-pressed="false">Pomodoro 25/5</button>
           </div>
 
           <div class="ft-clock" data-clock-wrap>
@@ -232,15 +232,6 @@ function buildFocusTimerPage() {
                 ${watchStops}
               </div>
             </div>
-            <div class="ft-dur-rail">
-              <button class="ft-dur-step" type="button" data-dur-step="-1" aria-label="Decrease duration">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-              </button>
-              <div class="ft-dur-pills" role="group" aria-label="Preset durations">${presetPills}</div>
-              <button class="ft-dur-step" type="button" data-dur-step="1" aria-label="Increase duration">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              </button>
-            </div>
           </div>
 
           <div class="ft-session-meta" data-session-meta hidden>
@@ -255,6 +246,9 @@ function buildFocusTimerPage() {
               <svg class="ft-btn-ico ft-btn-ico--pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
               <span data-timer-start-label>Start 25m session</span>
             </button>
+            <button class="btn ft-btn-reset" type="button" data-timer-skip-break hidden>
+              <span>Skip break</span>
+            </button>
             <button class="btn ft-btn-reset" type="button" data-timer-end hidden>
               <svg class="ft-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               <span>Reset</span>
@@ -264,11 +258,16 @@ function buildFocusTimerPage() {
           <a class="ft-room-jump" href="#ft-sound-panel">
             <img data-ft-room-thumb src="/assets/places/${DEFAULT_PLACE}-sm.webp" alt="" width="28" height="28">
             <span class="ft-room-jump__text"><strong data-ft-room>${escapeHtml(defaultPlaceObj.name)}</strong></span>
-            <span class="ft-room-jump__action">Room &amp; Mix ↓</span>
+            <span class="ft-room-jump__action">Room &amp; Mix <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="m6 9 6 6 6-6"/></svg></span>
           </a>
 
           <div class="ft-done" data-focus-demo-done hidden>
-            <p>Session complete. Pick another block above, or <a href="#get">take Hushfield offline</a>.</p>
+            <p class="ft-done__lead" data-ft-done-lead>Session complete. Take a breath before your next block.</p>
+            <div class="ft-done__actions">
+              <button class="btn ft-done__btn" type="button" data-ft-restart>Start another block</button>
+              <a class="ft-done__link" data-ft-next-room href="/places/fireside-rain-on-the-glass/">Wind down in Fireside, Rain on the Glass →</a>
+              <a class="ft-done__link" href="#get">Take this room screen-off on your phone →</a>
+            </div>
           </div>
 
           <p class="ft-keys" aria-hidden="true">
@@ -324,6 +323,20 @@ function buildFocusTimerPage() {
               </div>
             </details>
           </div>
+
+          <details class="ft-add-drawer ft-embed-drawer" data-ft-embed-drawer>
+            <summary class="ft-add-summary">
+              <span>Embed this timer</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="ft-add-body">
+              <p class="ft-embed-note">Add this focus room and countdown to Notion, Obsidian, or your site.</p>
+              <textarea class="ft-embed-code" data-ft-embed-code readonly rows="3" aria-label="Focus timer embed code"></textarea>
+              <div class="ft-embed-actions">
+                <button class="btn ft-embed-copy" type="button" data-copy-ft-embed>Copy embed code</button>
+              </div>
+            </div>
+          </details>
         </aside>
       </div>
     </section>
@@ -332,28 +345,29 @@ function buildFocusTimerPage() {
       <div class="ft-get__card">
         <div class="ft-get__copy">
           <h2 id="get-h">Keep your focus room running screen-off.</h2>
-          <p>Browser sessions run 5–30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
+          <p>Browser sessions run 5 to 30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
           ${renderLinkRow(
             [
               { href: "/noise-generator/", label: "Noise Lab" },
               { href: "/mix/", label: "Sound Mixer" },
               { href: "/places/", label: "All Places" },
-              { href: "/sounds/", label: "All Sounds" },
-              { href: "/for/focus/", label: "For Focus" },
               { href: "/for/concentration/", label: "For Studying" }
             ],
             "Explore more focus rooms and tools"
           )}
           <p class="ft-get__meta">Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
         </div>
-        ${renderStoreButtons("focus_timer_bottom")}
+        <div class="ft-get__actions">
+          ${renderStoreButtons("focus_timer_bottom")}
+          ${renderQrHandoff("focus_timer_bottom")}
+        </div>
       </div>
     </section>
   </main>`;
 
-  const title = "Ambient Focus Timer (5–30 min) · Rain & Noise";
+  const title = "Ambient Focus Timer (5 to 30 min) · Rain & Noise";
   const description =
-    "Free 5 to 30 minute ambient focus timer with rain, café murmur, and brown noise. No account or ads—audio fades gently when your study block ends.";
+    "Free 5 to 30 minute ambient focus timer with rain, café murmur, and brown noise. No account or ads. Audio fades gently when your study block ends.";
   const jsonLd = graphSchema(
     {
       "@type": "WebApplication",
@@ -461,7 +475,7 @@ function buildMixPage() {
 
   const title = "Custom Ambient Sound Mixer (4 Layers)";
   const description =
-    "Mix up to 4 ambient sound layers—rain, fire, wind, and brown noise—in a 2:30 ad-free browser preview. Save custom mixes on-device in Hushfield.";
+    "Mix up to 4 ambient sound layers (rain, fire, wind, and brown noise) with 30 minutes of daily ad-free web listening. Save custom mixes on-device in Hushfield.";
   const jsonLd = graphSchema(
     {
       "@type": "WebApplication",
@@ -491,6 +505,7 @@ function buildMixPage() {
       path: "/mix/",
       overlayHeader: true,
       hasPlayer: true,
+      bodyAttrs: 'data-preview-key="hushfield.noise_lab" data-preview-limit="1800"',
       extraScripts: ["/scripts/tools.js"],
       jsonLd,
       content
@@ -547,11 +562,67 @@ function buildEmbedPage() {
   };
 }
 
+function buildEmbedFocusTimerPage() {
+  const DEFAULT_PLACE = "empty-office-rain-outside";
+  const defaultPlaceObj = PLACES.find((p) => p.id === DEFAULT_PLACE) || PLACES[0];
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hushfield Focus Timer Embed</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/hushfield-serif.woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/components.css">
+  <script src="/assets/places/catalog.js" defer></script>
+  <script src="/scripts/hush-engine.js" data-assets="/assets/" defer></script>
+  <script src="/scripts/player-ui.js" data-assets="/assets/" defer></script>
+  <script src="/scripts/tools.js" defer></script>
+  <script src="/scripts/analytics.js" defer></script>
+</head>
+<body class="embed-body" data-focus-session-only="true" data-default-place="${DEFAULT_PLACE}">
+  <div class="embed-card embed-ft" data-embed-focus-timer data-focus-state="idle">
+    <div class="embed-card__head">
+      <div class="embed-card__title">
+        <img data-embed-art src="/assets/places/${DEFAULT_PLACE}-sm.webp" alt="" width="40" height="40">
+        <div style="min-width:0">
+          <b data-mix-place style="display:block;line-height:1.2">${escapeHtml(defaultPlaceObj.name)}</b>
+          <span class="eyebrow embed-ft__status" data-embed-ft-status>Ready · 25m</span>
+        </div>
+      </div>
+      <a class="btn embed-ft__brand" href="${SITE.domain}/focus-timer/" target="_blank" rel="noopener">Hushfield ↗</a>
+    </div>
+    <div class="embed-ft__body">
+      <div class="embed-ft__time" data-embed-ft-display aria-live="off">25:00</div>
+      <div class="embed-ft__actions">
+        <button class="btn btn--accent embed-ft__start" type="button" data-embed-ft-start>Start</button>
+        <button class="btn embed-ft__mute" type="button" data-embed-ft-mute aria-pressed="false" aria-label="Mute ambient audio">Audio on</button>
+        <button class="btn embed-ft__reset" type="button" data-embed-ft-reset hidden>Reset</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return {
+    path: "/embed/focus-timer/",
+    sitemap: false,
+    html
+  };
+}
+
 export function buildToolPages() {
   return [
     buildNoiseGeneratorPage(),
     buildFocusTimerPage(),
     buildMixPage(),
-    buildEmbedPage()
+    buildEmbedPage(),
+    buildEmbedFocusTimerPage()
   ];
 }

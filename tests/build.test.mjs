@@ -6,9 +6,9 @@ import { PLACES, SOUNDS, INTENTS } from "../src/data/catalog.mjs";
 
 const DIST = path.resolve("dist");
 
-test("catalog integrity: 12 places, 19 sounds, 4 intents, all assets exist", () => {
+test("catalog integrity: 12 places, 21 sounds (19 stems + 2 synth), 4 intents, all assets exist", () => {
   assert.equal(PLACES.length, 12);
-  assert.equal(Object.keys(SOUNDS).length, 19);
+  assert.equal(Object.keys(SOUNDS).length, 21);
   assert.equal(INTENTS.length, 4);
 
   for (const place of PLACES) {
@@ -19,9 +19,14 @@ test("catalog integrity: 12 places, 19 sounds, 4 intents, all assets exist", () 
     }
   }
 
-  for (const soundId of Object.keys(SOUNDS)) {
-    assert.ok(fs.existsSync(path.resolve(`assets/sounds/${soundId}.m4a`)), `Missing ${soundId}.m4a`);
-    assert.ok(fs.existsSync(path.resolve(`assets/sounds/${soundId}.webp`)), `Missing ${soundId}.webp`);
+  for (const [soundId, sound] of Object.entries(SOUNDS)) {
+    if (sound.synth) {
+      assert.ok(sound.thumb, `Missing thumb for synth sound ${soundId}`);
+      assert.ok(fs.existsSync(path.resolve(sound.thumb.replace(/^\/+/, ""))), `Missing ${sound.thumb}`);
+    } else {
+      assert.ok(fs.existsSync(path.resolve(`assets/sounds/${soundId}.m4a`)), `Missing ${soundId}.m4a`);
+      assert.ok(fs.existsSync(path.resolve(`assets/sounds/${soundId}.webp`)), `Missing ${soundId}.webp`);
+    }
   }
 });
 
@@ -43,7 +48,7 @@ test("build outputs valid robots.txt, sitemap.xml, 404.html, and core pages", ()
   assert.ok(home.includes('data-placement="hero"'), "Home must have above-the-fold store CTAs");
   assert.ok(home.includes("/assets/screenshots/corner-table-player.jpeg"), "Home must include app screenshots");
 
-  // PR 2: 12 places + /places/ + 19 sounds + /sounds/ + 5 use-cases + 3 comparisons
+  // PR 2: 12 places + /places/ + 21 sounds (19 stems + 2 synth) + /sounds/ + 5 use-cases + 3 comparisons
   for (const p of PLACES) {
     assert.ok(fs.existsSync(path.join(DIST, "places", p.id, "index.html")), `Missing /places/${p.id}/`);
   }
@@ -61,6 +66,10 @@ test("build outputs valid robots.txt, sitemap.xml, 404.html, and core pages", ()
   for (const tool of ["noise-generator", "focus-timer", "mix", "embed"]) {
     assert.ok(fs.existsSync(path.join(DIST, tool, "index.html")), `Missing /${tool}/`);
   }
+  assert.ok(
+    fs.existsSync(path.join(DIST, "embed", "focus-timer", "index.html")),
+    "Missing /embed/focus-timer/"
+  );
 });
 
 test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and valid JSON-LD", () => {
@@ -71,9 +80,10 @@ test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and v
 
   const sitemap = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
   const locMatches = [...sitemap.matchAll(/<loc>(https:\/\/hushfield\.xyz([^<]*))<\/loc>/g)];
-  assert.equal(locMatches.length, 48, `Expected 48 sitemap URLs, got ${locMatches.length}`);
+  assert.equal(locMatches.length, 50, `Expected 50 sitemap URLs, got ${locMatches.length}`);
   assert.ok(!sitemap.includes("/404.html"), "sitemap.xml must exclude /404.html");
   assert.ok(!sitemap.includes("/embed/"), "sitemap.xml must exclude /embed/");
+  assert.ok(!sitemap.includes("/embed/focus-timer/"), "sitemap.xml must exclude /embed/focus-timer/");
 
   const titles = new Map();
   const descriptions = new Map();
@@ -156,11 +166,26 @@ test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and v
     }
   }
 
-  // Non-indexable pages: /404.html and /embed/
-  for (const rel of ["404.html", path.join("embed", "index.html")]) {
+  // Non-indexable pages: /404.html, /embed/, and /embed/focus-timer/
+  for (const rel of ["404.html", path.join("embed", "index.html"), path.join("embed", "focus-timer", "index.html")]) {
     const html = fs.readFileSync(path.join(DIST, rel), "utf8");
     assert.ok(/<meta\s+name="robots"\s+content="noindex">/i.test(html), `Missing noindex on ${rel}`);
     assert.ok(!/<link\s+rel="canonical"/i.test(html), `Unexpected canonical on ${rel}`);
     assert.ok(!/<meta\s+property="og:url"/i.test(html), `Unexpected og:url on ${rel}`);
+  }
+
+  // Daily 30-minute allowance checks: Noise Lab separation, 1800s default, no stale 2:30 copy
+  const noiseLabHtml = fs.readFileSync(path.join(DIST, "noise-generator", "index.html"), "utf8");
+  assert.ok(noiseLabHtml.includes('data-preview-key="hushfield.noise_lab"'), "Noise Lab must use separate storage key");
+  assert.ok(noiseLabHtml.includes('data-preview-limit="1800"'), "Noise Lab must have 1800s daily limit");
+
+  const engineJs = fs.readFileSync(path.join(DIST, "scripts", "hush-engine.js"), "utf8");
+  assert.ok(engineJs.includes("DEFAULT_PREVIEW = 1800"), "Engine must enforce 1800s (30m) daily limit");
+  assert.ok(engineJs.includes("localDayKey"), "Engine must reset at local midnight");
+
+  for (const [, , routePath] of locMatches) {
+    const fp = routePath === "/" ? path.join(DIST, "index.html") : path.join(DIST, routePath.replace(/^\/+/, ""), "index.html");
+    const html = fs.readFileSync(fp, "utf8");
+    assert.ok(!html.includes("2:30"), `Stale 2:30 copy found on ${routePath}`);
   }
 });

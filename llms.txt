@@ -1,8 +1,30 @@
 # Hushfield
 
-Hushfield is an ambient sound app for iPhone and Android designed for sleep, focus, relaxation, and noise masking. A growing library of atmospheres; mixes layer up to four sounds; a sleep timer fades audio out gradually.
+Hushfield is an ad-free ambient sound app for iPhone and Android designed for sleep, focus, relaxation, and noise masking. On the web, Hushfield offers 50 indexable pages featuring 12 Places (ambient virtual rooms), 21 Sounds (19 loop-trimmed acoustic stems plus synthesized Pink Noise and White Noise), a 4-layer Web Audio custom mixer, a Noise Lab with a real-time warmth filter, and a 5–30 minute Focus Timer.
 
+## Key Pages & Capabilities
 - Website: https://hushfield.xyz/
+- Places (12 ambient rooms): https://hushfield.xyz/places/
+- Sounds (21 individual layers & color noise): https://hushfield.xyz/sounds/
+- Pink Noise (synthesized Web Audio): https://hushfield.xyz/sounds/pink-noise/
+- White Noise (synthesized Web Audio): https://hushfield.xyz/sounds/white-noise/
+- Deep Brown Noise: https://hushfield.xyz/sounds/deep-brown-noise/
+- Soft Brown Noise: https://hushfield.xyz/sounds/soft-brown-noise/
+- Noise Lab (brown, pink & white noise generator with warmth filter): https://hushfield.xyz/noise-generator/
+- Custom Sound Mixer (up to 4 layers, 30-minute shared daily browser allowance): https://hushfield.xyz/mix/
+- Ambient Focus Timer (5–30m sessions): https://hushfield.xyz/focus-timer/
+
+## Use Cases & Comparisons
+- Sleep: https://hushfield.xyz/for/sleep/
+- Focus: https://hushfield.xyz/for/focus/
+- Studying & Concentration: https://hushfield.xyz/for/concentration/
+- Relaxation: https://hushfield.xyz/for/relax/
+- Noise Masking: https://hushfield.xyz/for/noise-masking/
+- Calm Alternative: https://hushfield.xyz/compare/calm-alternative/
+- Noisli Alternative: https://hushfield.xyz/compare/noisli-alternative/
+- Portal Alternative: https://hushfield.xyz/compare/portal-alternative/
+
+## Documentation & Policies
 - Product: https://hushfield.xyz/product.md
 - Privacy: https://hushfield.xyz/privacy/
 - Terms: https://hushfield.xyz/terms/

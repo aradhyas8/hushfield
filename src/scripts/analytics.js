@@ -83,7 +83,7 @@
   window.HushTrack = capture;
   window.HushBuildStoreUrl = buildStoreUrl;
 
-  capture("landing_view");
+  capture("landing_view", document.body?.dataset?.is404 === "true" ? { is_404: true } : {});
 
   document.addEventListener("click", (e) => {
     const storeEl = e.target.closest("[data-placement][data-link]");
@@ -99,6 +99,7 @@
 
   let playedOnce = false;
   const firedMilestones = new Set();
+  const firedFocusMilestones = new Set();
 
   document.addEventListener("hush:play", (e) => {
     if (!playedOnce) {
@@ -108,16 +109,47 @@
   });
 
   document.addEventListener("hush:tick", (e) => {
-    const sec = Math.floor(e.detail?.used || 0);
-    for (const m of [15, 60, 120]) {
+    const d = e.detail || {};
+    const bucket = d.storageKey === "hushfield.noise_lab" ? "noise_lab" : "shared_web";
+    const sec = Math.floor(d.used || 0);
+    for (const m of [60, 300, 900, 1500]) {
       if (sec >= m && !firedMilestones.has(m)) {
         firedMilestones.add(m);
-        capture("audio_milestone", { seconds: m, place_id: e.detail?.place?.id || null });
+        capture("audio_milestone", { seconds: m, bucket, place_id: d.place?.id || null });
+      }
+    }
+    if (d.focusOnly) {
+      const focusSec = Math.floor(
+        d.focusElapsedSec ??
+          (d.focusEndAt && d.focusDurationMin
+            ? Math.max(0, d.focusDurationMin * 60 - (d.focusEndAt - Date.now()) / 1000)
+            : 0)
+      );
+      for (const m of [60, 300, 900]) {
+        if (focusSec >= m && !firedFocusMilestones.has(m)) {
+          firedFocusMilestones.add(m);
+          capture("focus_milestone", { seconds: m, place_id: d.place?.id || null });
+        }
       }
     }
   });
 
+  document.addEventListener("hush:focus-end", (e) => {
+    const d = e.detail || {};
+    capture("focus_session_completed", {
+      minutes: d.focusDurationMin || null,
+      place_id: d.place?.id || null,
+      mode: d.focusMode === "pomodoro" ? "pomodoro" : d.focusOnly ? "focus" : "preview",
+      phase: d.focusMode === "pomodoro" ? d.focusPhase || "focus" : "completed"
+    });
+  });
+
   document.addEventListener("hush:capped", (e) => {
-    capture("preview_finished", { place_id: e.detail?.place?.id || null });
+    const d = e.detail || {};
+    capture("preview_finished", {
+      bucket: d.storageKey === "hushfield.noise_lab" ? "noise_lab" : "shared_web",
+      limit_seconds: d.limit || 1800,
+      place_id: d.place?.id || null
+    });
   });
 })();

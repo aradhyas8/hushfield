@@ -94,11 +94,11 @@ bar.transitionEnd({ propertyName: 'transform' });
 assert.equal(bar.hidden, true);
 console.log('site checks passed');
 
-test('internal link integrity across all 48 indexable pages', () => {
+test('internal link integrity across all 50 indexable pages', () => {
   const distDir = path.resolve('dist');
   const sitemap = readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8');
   const routes = [...sitemap.matchAll(/<loc>https:\/\/hushfield\.xyz([^<]*)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(routes.length, 48, `Expected 48 indexable routes in sitemap.xml, got ${routes.length}`);
+  assert.equal(routes.length, 50, `Expected 50 indexable routes in sitemap.xml, got ${routes.length}`);
 
   const routeSet = new Set(routes);
   const validTargets = new Set([...routes, '/404.html', '/embed/']);
@@ -168,9 +168,9 @@ test('internal link integrity across all 48 indexable pages', () => {
     }
   }
 
-  // All 19 Sound pages <main> have Places, Related Sounds, /mix/?p=sound-<id>, and /for/* links
+  // All 21 Sound pages <main> have Places, Related Sounds, /mix/?p=sound-<id>, and /for/* links
   const soundRoutes = routes.filter((r) => r.startsWith('/sounds/') && r !== '/sounds/');
-  assert.equal(soundRoutes.length, 19);
+  assert.equal(soundRoutes.length, 21);
   for (const sr of soundRoutes) {
     const slug = sr.replace(/^\/sounds\/|\/$/g, '');
     const links = mainLinksByRoute.get(sr);

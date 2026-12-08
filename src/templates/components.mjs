@@ -11,6 +11,19 @@ export function renderStoreButtons(placement = "get") {
   </div>`;
 }
 
+export function renderQrHandoff(placement = "get") {
+  return `<div class="qr-handoff" data-qr-handoff data-qr-placement="${escapeHtml(placement)}">
+    <div class="qr-handoff__code" data-qr-code></div>
+    <div class="qr-handoff__meta">
+      <p class="qr-handoff__title">Scan to open on your phone</p>
+      <div class="qr-handoff__toggle" role="group" aria-label="Choose mobile platform for QR code">
+        <button class="qr-handoff__btn is-active" type="button" data-qr-store="appStore" aria-pressed="true">iPhone</button>
+        <button class="qr-handoff__btn" type="button" data-qr-store="googlePlay" aria-pressed="false">Android</button>
+      </div>
+    </div>
+  </div>`;
+}
+
 export function renderPlayDial(placeName, ariaLabel, extraClass = "") {
   return `<div class="dial${extraClass ? ` ${extraClass}` : ""}">
     <button class="dial__btn" type="button" data-toggle-play aria-pressed="false" aria-label="${escapeHtml(ariaLabel || `Play ${placeName}`)}">
@@ -92,7 +105,7 @@ export function renderGetBand({
   const finalLede =
     lede ||
     (isFocus
-      ? "Browser previews pause at the time limit. Keep your ambient room running all workday—ad-free, screen off, offline, and saved on-device in Hushfield."
+      ? "Browser previews pause at the time limit. Keep your ambient room running all workday, ad-free, screen off, offline, and saved on-device in Hushfield."
       : isMix
         ? "This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield."
         : "Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.");
@@ -112,6 +125,7 @@ export function renderGetBand({
     <p class="get__lede">${escapeHtml(finalLede)}</p>
     <ul class="perks">${perks}</ul>
     ${renderStoreButtons(placement)}
+    ${renderQrHandoff(placement)}
     <p class="fineprint">Free to download · No account · No third-party ads · Optional Pro Access (3-day free trial on iOS Annual)</p>
     <p class="promise">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
   </section>`;

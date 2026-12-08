@@ -34,14 +34,14 @@
       if (labStatus) {
         const left = s.limit - s.used;
         labStatus.textContent = s.capped
-          ? "Preview ended"
+          ? "Daily limit reached"
           : s.loading
             ? "Loading…"
             : s.playing
-              ? `${fmtLabLeft(left)} left`
+              ? `${fmtLabLeft(left)} left today`
               : s.used > 0
-                ? `Paused · ${fmtLabLeft(left)} left`
-                : "Ready · 2:30 preview";
+                ? `Paused · ${fmtLabLeft(left)} left today`
+                : "Ready · 30 min today";
       }
 
       const dialTitle = q("[data-dial-label] b");
@@ -75,6 +75,10 @@
         }
       };
       toneSlider.addEventListener("input", updateTone);
+      toneSlider.addEventListener("change", () => {
+        const val = Math.max(0, Math.min(100, Number(toneSlider.value)));
+        window.HushTrack?.("tool_used", { tool: "noise_lab_tone", warmth: val });
+      });
       updateTone();
 
       q("[data-reset]")?.addEventListener("click", () => {
@@ -108,6 +112,9 @@
     const startLabelEl = q("[data-timer-start-label]");
     const endBtn = q("[data-timer-end]");
     const doneBox = q("[data-focus-demo-done]");
+    const doneLeadEl = q("[data-ft-done-lead]");
+    const doneRestartBtn = q("[data-ft-restart]");
+    const doneNextRoomEl = q("[data-ft-next-room]");
     const wheelGroup = q("[data-wheel-group]");
     const sessionMeta = q("[data-session-meta]");
     const sessionBlockEl = q("[data-session-block]");
@@ -117,10 +124,12 @@
     const ftRoomEl = q("[data-ft-room]");
     const ftRoomThumb = q("[data-ft-room-thumb]");
     const ftRoomDesc = q("[data-ft-room-desc]");
-    const durPills = qa("[data-dur-pill]");
-    const durSteps = qa("[data-dur-step]");
     const focusToggleBtn = q("[data-focus-mode-toggle]");
     const focusModeLabel = q("[data-focus-mode-label]");
+    const modeBtns = qa("[data-timer-mode-btn]");
+    const skipBreakBtn = q("[data-timer-skip-break]");
+    const ftEmbedOut = q("[data-ft-embed-code]");
+    const copyFtEmbedBtn = q("[data-copy-ft-embed]");
     const progCircle = q(".ft-clock__prog");
     const clockHalo = q(".ft-clock__halo");
 
@@ -143,20 +152,31 @@
       const exact = wheel.scrollLeft / stopW;
       options.forEach((opt, idx) => {
         if (reduce) {
-          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.48");
+          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.45");
           opt.style.setProperty("--opt-scale", "1");
           return;
         }
         const dist = Math.abs(idx - exact);
-        const opacity = Math.max(0.42, 1 - dist * 0.25);
-        const scale = Math.max(0.86, 1 - dist * 0.06);
+        const opacity = Math.max(0.28, 1 - dist * 0.22);
+        const scale = Math.max(0.82, 1 - dist * 0.055);
         opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
         opt.style.setProperty("--opt-scale", scale.toFixed(3));
       });
     };
 
     let sessionCompleted = false;
+    let pomodoroSetDone = false;
+    let timerMode = H.state.focusMode === "pomodoro" ? "pomodoro" : "single";
+    let timerPhase = H.state.focusPhase === "break" ? "break" : "focus";
+    let timerCycle = H.state.focusCycle || 1;
     let lastThumbId = "";
+
+    const syncFtEmbedCode = () => {
+      if (!ftEmbedOut) return;
+      const url = new URL(H.exportMixUrl("https://hushfield.xyz/embed/focus-timer/"));
+      url.searchParams.set("d", String(timerMode === "pomodoro" ? 25 : selectedMin));
+      ftEmbedOut.value = `<iframe src="${url.toString()}" width="100%" height="220" style="border:0;border-radius:16px" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield Focus Timer"></iframe>`;
+    };
     const getSoundDescription = (place) => {
       if (!place) return "";
       if (place.short) return place.short;
@@ -171,23 +191,40 @@
     const renderTimer = () => {
       const s = H.state;
       const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
+      if (active) {
+        timerMode = s.focusMode === "pomodoro" ? "pomodoro" : "single";
+        timerPhase = timerMode === "pomodoro" && s.focusPhase === "break" ? "break" : "focus";
+        timerCycle = s.focusCycle || timerCycle;
+      }
+      const isPomodoro = timerMode === "pomodoro";
+      const isBreak = isPomodoro && timerPhase === "break";
       const paused = Boolean(active && s.focusPaused);
       const running = Boolean(active && !paused);
       const lifecycle = running ? "running" : paused ? "paused" : sessionCompleted ? "completed" : "idle";
 
       timerRoot.dataset.focusState = lifecycle;
+      timerRoot.dataset.focusMode = timerMode;
+      timerRoot.dataset.focusPhase = timerPhase;
       document.body.classList.toggle("is-focus-running", lifecycle === "running");
       document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
       document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
 
-      const blockMin = s.focusDurationMin || selectedMin;
+      modeBtns.forEach((btn) => {
+        const isCur = btn.dataset.timerModeBtn === timerMode;
+        btn.classList.toggle("is-active", isCur);
+        btn.setAttribute("aria-pressed", String(isCur));
+        btn.disabled = active;
+      });
+
+      const idleMin = isPomodoro ? (isBreak ? 5 : 25) : selectedMin;
+      const blockMin = active ? s.focusDurationMin || idleMin : idleMin;
       const remainingSec = running
         ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
         : paused
           ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
           : sessionCompleted
             ? 0
-            : selectedMin * 60;
+            : idleMin * 60;
 
       const progRatio =
         running || paused
@@ -198,12 +235,17 @@
 
       if (progCircle) progCircle.style.strokeDashoffset = String(1 - progRatio);
       if (displayEl) displayEl.textContent = fmt(remainingSec);
-      if (wheelGroup) wheelGroup.hidden = active;
+      if (wheelGroup) wheelGroup.hidden = active || isPomodoro;
       if (sessionMeta) sessionMeta.hidden = !active;
       if (endBtn) endBtn.hidden = !active;
+      if (skipBreakBtn) skipBreakBtn.hidden = !(active && isBreak);
       if (doneBox) doneBox.hidden = active || !sessionCompleted;
 
-      if (sessionBlockEl) sessionBlockEl.textContent = `${blockMin} min block`;
+      if (sessionBlockEl) {
+        sessionBlockEl.textContent = isPomodoro
+          ? `${isBreak ? "Break" : "Focus"} · Cycle ${timerCycle} of 4`
+          : `${blockMin} min block`;
+      }
       if (sessionRoomEl) sessionRoomEl.textContent = s.place.name;
       if (ftRoomEl) ftRoomEl.textContent = s.place.name;
       if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
@@ -230,22 +272,61 @@
       }
 
       if (lifecycle === "running") {
-        if (modeEl) modeEl.textContent = s.loading ? "Opening room…" : "Focusing";
-        if (subEl) subEl.textContent = `Ends at ${fmtEndAt(remainingSec * 1000)}`;
+        if (modeEl) {
+          modeEl.textContent = isBreak
+            ? "Break · 5 min"
+            : isPomodoro
+              ? s.loading
+                ? "Opening room…"
+                : `Focus · Cycle ${timerCycle} of 4`
+              : s.loading
+                ? "Opening room…"
+                : "Focusing";
+        }
+        if (subEl) {
+          subEl.textContent = isBreak
+            ? `Cycle ${timerCycle} of 4 · Quiet rest · ends ${fmtEndAt(remainingSec * 1000)}`
+            : `Ends at ${fmtEndAt(remainingSec * 1000)}`;
+        }
         if (startLabelEl) startLabelEl.textContent = "Pause";
-        if (startBtn) startBtn.setAttribute("aria-label", "Pause focus session");
-        document.title = `${fmt(remainingSec)} · Focus Timer · Hushfield`;
+        if (startBtn) startBtn.setAttribute("aria-label", isBreak ? "Pause break" : "Pause focus session");
+        document.title = `${fmt(remainingSec)} · ${isBreak ? "Break" : "Focus Timer"} · Hushfield`;
       } else if (lifecycle === "paused") {
-        if (modeEl) modeEl.textContent = "Paused";
-        if (subEl) subEl.textContent = `${blockMin} min block · paused`;
+        if (modeEl) modeEl.textContent = isPomodoro ? `Paused · Cycle ${timerCycle}/4` : "Paused";
+        if (subEl) subEl.textContent = isBreak ? "5 min break · paused" : `${blockMin} min block · paused`;
         if (startLabelEl) startLabelEl.textContent = "Resume";
-        if (startBtn) startBtn.setAttribute("aria-label", "Resume focus session");
+        if (startBtn) startBtn.setAttribute("aria-label", isBreak ? "Resume break" : "Resume focus session");
         document.title = `Paused ${fmt(remainingSec)} · Focus Timer · Hushfield`;
       } else if (lifecycle === "completed") {
-        if (modeEl) modeEl.textContent = "Session complete";
-        if (subEl) subEl.textContent = `${blockMin} min focused`;
-        if (startLabelEl) startLabelEl.textContent = `Start ${selectedMin}m again`;
-        if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute session again`);
+        if (modeEl) modeEl.textContent = isPomodoro && pomodoroSetDone ? "4 cycles complete" : "Session complete";
+        if (subEl) subEl.textContent = isPomodoro && pomodoroSetDone ? "Pomodoro set finished" : `${blockMin} min focused`;
+        if (startLabelEl) startLabelEl.textContent = isPomodoro && pomodoroSetDone ? "Start new set" : `Start ${selectedMin}m again`;
+        if (startBtn) startBtn.setAttribute("aria-label", isPomodoro && pomodoroSetDone ? "Start new Pomodoro set" : `Start ${selectedMin} minute session again`);
+        if (doneLeadEl) {
+          doneLeadEl.textContent = isPomodoro && pomodoroSetDone
+            ? "Four Pomodoro cycles complete. Take a longer rest."
+            : `${blockMin} min focus block complete. Take a breath before your next block.`;
+        }
+        if (doneNextRoomEl) {
+          const pid = s.place?.id || "";
+          const catPlace = H.catalog.places.find((p) => p.id === pid);
+          if (pid === "fireside-rain-on-the-glass") {
+            doneNextRoomEl.href = "/for/sleep/";
+            doneNextRoomEl.textContent = "Explore Sleep Sounds →";
+          } else if (catPlace?.intent === "sleep" || catPlace?.intent === "relax") {
+            doneNextRoomEl.href = "/for/focus/";
+            doneNextRoomEl.textContent = "Explore Focus Places →";
+          } else {
+            doneNextRoomEl.href = "/places/fireside-rain-on-the-glass/";
+            doneNextRoomEl.textContent = "Wind down in Fireside, Rain on the Glass →";
+          }
+        }
+        document.title = originalDocTitle;
+      } else if (isPomodoro) {
+        if (modeEl) modeEl.textContent = "Focus · 25 min";
+        if (subEl) subEl.textContent = timerCycle > 1 ? `Cycle ${timerCycle} of 4 · Ready` : "Cycle 1 of 4 · 5m break next";
+        if (startLabelEl) startLabelEl.textContent = timerCycle > 1 ? "Resume focus" : "Start Focus (25m)";
+        if (startBtn) startBtn.setAttribute("aria-label", `Start Pomodoro focus cycle ${timerCycle} of 4`);
         document.title = originalDocTitle;
       } else {
         if (modeEl) modeEl.textContent = `Ready · ${selectedMin} min`;
@@ -257,53 +338,133 @@
     };
 
     let programmaticScrollUntil = 0;
-    const commitIndex = (idx, scroll = false, instant = false) => {
+    const setSelectedIndex = (idx) => {
       if (!options.length) return;
-      selectedIdx = Math.max(0, Math.min(options.length - 1, idx));
+      const clamped = Math.max(0, Math.min(options.length - 1, idx));
+      if (clamped === selectedIdx && options[clamped].getAttribute("aria-selected") === "true") return;
+      selectedIdx = clamped;
       selectedMin = Number(options[selectedIdx].dataset.value) || 25;
       if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
       options.forEach((o, i) => o.setAttribute("aria-selected", String(i === selectedIdx)));
       wheel.setAttribute("aria-activedescendant", options[selectedIdx].id);
-      if (scroll) {
-        const useAuto = reduce || instant;
-        programmaticScrollUntil = useAuto ? 0 : performance.now() + 480;
-        wheel.scrollTo({
-          left: selectedIdx * getStopW(),
-          behavior: useAuto ? "auto" : "smooth"
-        });
-      }
-      durPills.forEach((pill) => {
-        const isCurrent = Number(pill.dataset.durPill) === selectedMin;
-        pill.classList.toggle("is-active", isCurrent);
-        pill.setAttribute("aria-pressed", String(isCurrent));
-      });
-      durSteps.forEach((step) => {
-        const dir = Number(step.dataset.durStep);
-        step.disabled = dir < 0 ? selectedIdx <= 0 : selectedIdx >= options.length - 1;
-      });
-      updateWheelVisuals();
+      syncFtEmbedCode();
       renderTimer();
     };
 
-    durPills.forEach((pill) => {
-      pill.addEventListener("click", () => {
-        const min = Number(pill.dataset.durPill);
-        const idx = options.findIndex((o) => Number(o.dataset.value) === min);
-        if (idx >= 0) commitIndex(idx, true);
-      });
-    });
+    const commitIndex = (idx, scroll = false, instant = false) => {
+      if (!options.length) return;
+      const clamped = Math.max(0, Math.min(options.length - 1, idx));
+      setSelectedIndex(clamped);
+      if (scroll) {
+        const useAuto = reduce || instant;
+        programmaticScrollUntil = useAuto ? 0 : performance.now() + 420;
+        wheel.scrollTo({
+          left: clamped * getStopW(),
+          behavior: useAuto ? "auto" : "smooth"
+        });
+      }
+      updateWheelVisuals();
+    };
 
-    durSteps.forEach((step) => {
-      step.addEventListener("click", () => {
-        commitIndex(selectedIdx + Number(step.dataset.durStep), true);
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (H.state.focusActive) return;
+        const nextMode = btn.dataset.timerModeBtn === "pomodoro" ? "pomodoro" : "single";
+        if (nextMode === timerMode) return;
+        timerMode = nextMode;
+        timerPhase = "focus";
+        timerCycle = 1;
+        sessionCompleted = false;
+        pomodoroSetDone = false;
+        H.setFocusMode(timerMode);
+        if (timerMode === "pomodoro") {
+          const idx25 = options.findIndex((o) => Number(o.dataset.value) === 25);
+          if (idx25 >= 0) commitIndex(idx25, true, true);
+        } else {
+          syncFtEmbedCode();
+          renderTimer();
+        }
       });
     });
 
     if (wheel && options.length) {
       let wheelRaf = null;
       let settleTimer = null;
+      let momentumRaf = null;
       let drag = null;
       let moved = false;
+
+      const cancelMomentum = () => {
+        if (momentumRaf) {
+          cancelAnimationFrame(momentumRaf);
+          momentumRaf = null;
+        }
+        wheel.classList.remove("is-momentum");
+      };
+
+      const snapToNearest = () => {
+        const stopW = getStopW();
+        const targetIdx = Math.max(0, Math.min(options.length - 1, Math.round(wheel.scrollLeft / stopW)));
+        if (reduce) {
+          commitIndex(targetIdx, true, true);
+          return;
+        }
+        const targetLeft = targetIdx * stopW;
+        cancelMomentum();
+        wheel.classList.add("is-momentum");
+        let lastT = performance.now();
+        const step = (now) => {
+          const dt = Math.min(0.05, (now - lastT) / 1000);
+          lastT = now;
+          const diff = targetLeft - wheel.scrollLeft;
+          if (Math.abs(diff) < 0.6) {
+            wheel.scrollLeft = targetLeft;
+            wheel.classList.remove("is-momentum");
+            momentumRaf = null;
+            commitIndex(targetIdx, false);
+            return;
+          }
+          wheel.scrollLeft += diff * Math.min(1, dt * 14);
+          setSelectedIndex(Math.round(wheel.scrollLeft / stopW));
+          updateWheelVisuals();
+          momentumRaf = requestAnimationFrame(step);
+        };
+        momentumRaf = requestAnimationFrame(step);
+      };
+
+      const startMomentum = (initialVx) => {
+        cancelMomentum();
+        if (reduce || Math.abs(initialVx) <= 60) {
+          snapToNearest();
+          return;
+        }
+        wheel.classList.add("is-momentum");
+        let v = Math.max(-2200, Math.min(2200, initialVx));
+        let lastT = performance.now();
+        const maxScroll = (options.length - 1) * getStopW();
+        const step = (now) => {
+          const dt = Math.min(0.05, (now - lastT) / 1000);
+          lastT = now;
+          v *= Math.exp(-dt / 0.28);
+          const next = wheel.scrollLeft + v * dt;
+          if (next <= 0 || next >= maxScroll) {
+            wheel.scrollLeft = Math.max(0, Math.min(maxScroll, next));
+            momentumRaf = null;
+            snapToNearest();
+            return;
+          }
+          wheel.scrollLeft = next;
+          setSelectedIndex(Math.round(next / getStopW()));
+          updateWheelVisuals();
+          if (Math.abs(v) < 32) {
+            momentumRaf = null;
+            snapToNearest();
+            return;
+          }
+          momentumRaf = requestAnimationFrame(step);
+        };
+        momentumRaf = requestAnimationFrame(step);
+      };
 
       commitIndex(selectedIdx, true, true);
 
@@ -311,42 +472,66 @@
         if (!wheelRaf) {
           wheelRaf = requestAnimationFrame(() => {
             wheelRaf = null;
+            if (!momentumRaf) {
+              setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
+            }
             updateWheelVisuals();
           });
         }
         clearTimeout(settleTimer);
         settleTimer = setTimeout(() => {
-          if (drag || performance.now() < programmaticScrollUntil) return;
-          const settled = Math.round(wheel.scrollLeft / getStopW());
-          if (settled !== selectedIdx) commitIndex(settled, false);
-        }, 110);
+          if (drag || momentumRaf || performance.now() < programmaticScrollUntil) return;
+          const settled = Math.max(0, Math.min(options.length - 1, Math.round(wheel.scrollLeft / getStopW())));
+          commitIndex(settled, true, reduce);
+        }, 120);
       });
 
       wheel.addEventListener("touchstart", () => {
         programmaticScrollUntil = 0;
+        cancelMomentum();
       }, { passive: true });
 
       wheel.addEventListener("pointerdown", (e) => {
         programmaticScrollUntil = 0;
+        cancelMomentum();
         if (e.pointerType === "touch" || e.button !== 0) return;
-        drag = { id: e.pointerId, x0: e.clientX, left0: wheel.scrollLeft };
+        drag = {
+          id: e.pointerId,
+          x0: e.clientX,
+          left0: wheel.scrollLeft,
+          lastX: e.clientX,
+          lastT: performance.now(),
+          vx: 0
+        };
         moved = false;
       });
       wheel.addEventListener("pointermove", (e) => {
         if (!drag || e.pointerId !== drag.id) return;
+        const now = performance.now();
+        const dt = Math.max(0.001, (now - drag.lastT) / 1000);
+        const instVx = -((e.clientX - drag.lastX) / dt);
+        drag.vx = instVx * 0.65 + drag.vx * 0.35;
+        drag.lastX = e.clientX;
+        drag.lastT = now;
+
         const dx = e.clientX - drag.x0;
         if (!moved && Math.abs(dx) > 4) {
           moved = true;
           wheel.classList.add("is-dragging");
           try { wheel.setPointerCapture(e.pointerId); } catch {}
         }
-        if (moved) wheel.scrollLeft = drag.left0 - dx;
+        if (moved) {
+          wheel.scrollLeft = drag.left0 - dx;
+          setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
+          updateWheelVisuals();
+        }
       });
       const endDrag = () => {
         if (!drag) return;
+        const releaseVx = performance.now() - drag.lastT < 90 ? drag.vx : 0;
         drag = null;
         wheel.classList.remove("is-dragging");
-        if (moved) commitIndex(Math.round(wheel.scrollLeft / getStopW()), true);
+        if (moved) startMomentum(releaseVx);
       };
       wheel.addEventListener("pointerup", endDrag);
       wheel.addEventListener("pointercancel", endDrag);
@@ -354,9 +539,15 @@
       const handleWheelStep = (e) => {
         if (H.state.focusActive) return;
         const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if (Math.abs(raw) >= 18 || e.deltaMode === 1) {
-          e.preventDefault();
+        if (!raw) return;
+        e.preventDefault();
+        cancelMomentum();
+        if (e.deltaMode === 1) {
           commitIndex(selectedIdx + Math.sign(raw), true);
+        } else {
+          wheel.scrollLeft += raw * 0.9;
+          setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
+          updateWheelVisuals();
         }
       };
       (watchWrap || wheel).addEventListener("wheel", handleWheelStep, { passive: false });
@@ -375,6 +566,12 @@
         } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
           e.preventDefault();
           commitIndex(selectedIdx - 1, true, true);
+        } else if (e.key === "PageDown") {
+          e.preventDefault();
+          commitIndex(selectedIdx + 5, true, true);
+        } else if (e.key === "PageUp") {
+          e.preventDefault();
+          commitIndex(selectedIdx - 5, true, true);
         } else if (e.key === "Home") {
           e.preventDefault();
           commitIndex(0, true, true);
@@ -410,7 +607,7 @@
       } catch {}
     };
 
-    const applySoundChoice = (val, autoplay) => {
+    const applySoundChoice = (val, autoplay, userTriggered = false) => {
       if (!val) return;
       if (val.startsWith("place:")) {
         const pid = val.slice(6);
@@ -422,24 +619,28 @@
       } else if (val.startsWith("sound:")) {
         const sid = val.slice(6);
         const meta = H.getSoundMeta(sid);
+        const layerId = meta.synth || sid;
         const matched = H.catalog.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
         const artId = matched ? matched.id : "empty-office-rain-outside";
-        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[sid, 0.65]], artId);
-        if (autoplay) H.play(null, [[sid, 0.65]]);
+        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[layerId, 0.65]], artId);
+        if (autoplay) H.play(null, [[layerId, 0.65]]);
+      }
+      if (userTriggered) {
+        window.HushTrack?.("focus_room_changed", { target: val });
       }
     };
 
     if (placeSelect) {
       placeSelect.addEventListener("change", () => {
         const livePlay = H.state.focusActive && !H.state.focusPaused;
-        applySoundChoice(placeSelect.value, livePlay);
+        applySoundChoice(placeSelect.value, livePlay, true);
       });
     }
 
     quickPlaceBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const livePlay = H.state.focusActive && !H.state.focusPaused;
-        applySoundChoice(`place:${btn.dataset.quickPlace}`, livePlay);
+        applySoundChoice(`place:${btn.dataset.quickPlace}`, livePlay, true);
       });
     });
 
@@ -448,20 +649,52 @@
         const s = H.state;
         const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
         if (active) {
-          if (s.focusPaused || !s.playing) H.resumeFocusSession();
+          if (s.focusPaused || (!s.playing && timerPhase !== "break")) H.resumeFocusSession();
           else H.pauseFocusSession();
         } else {
+          if (pomodoroSetDone) {
+            timerCycle = 1;
+            pomodoroSetDone = false;
+          }
           sessionCompleted = false;
-          H.startFocusSession(selectedMin);
-          window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: selectedMin });
+          timerPhase = "focus";
+          const mins = timerMode === "pomodoro" ? 25 : selectedMin;
+          H.startFocusSession(mins, { mode: timerMode, cycle: timerCycle });
+          window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: mins, mode: timerMode });
         }
         renderTimer();
+      });
+    }
+
+    if (skipBreakBtn) {
+      skipBreakBtn.addEventListener("click", () => {
+        H.endFocusSession();
+        if (timerCycle < 4) {
+          timerCycle += 1;
+          timerPhase = "focus";
+          sessionCompleted = false;
+        } else {
+          timerCycle = 1;
+          timerPhase = "focus";
+          sessionCompleted = true;
+          pomodoroSetDone = true;
+        }
+        renderTimer();
+      });
+    }
+
+    if (doneRestartBtn) {
+      doneRestartBtn.addEventListener("click", () => {
+        startBtn?.click();
       });
     }
 
     if (endBtn) {
       endBtn.addEventListener("click", () => {
         sessionCompleted = false;
+        pomodoroSetDone = false;
+        timerPhase = "focus";
+        timerCycle = 1;
         H.endFocusSession();
         requestAnimationFrame(() => {
           if (wheel) wheel.scrollLeft = selectedIdx * getStopW();
@@ -472,9 +705,13 @@
     }
 
     const setFocusMode = (on) => {
+      const was = document.body.classList.contains("is-focus-mode");
       document.body.classList.toggle("is-focus-mode", on);
       if (focusToggleBtn) focusToggleBtn.setAttribute("aria-pressed", String(on));
       if (focusModeLabel) focusModeLabel.textContent = on ? "Exit focus" : "Focus view";
+      if (was !== Boolean(on)) {
+        window.HushTrack?.("focus_view_toggled", { active: Boolean(on) });
+      }
     };
 
     if (focusToggleBtn) {
@@ -537,10 +774,31 @@
     document.addEventListener("hush:change", () => {
       renderTimer();
       syncClockHalo();
+      syncFtEmbedCode();
     });
-    document.addEventListener("hush:focus-end", () => {
-      sessionCompleted = true;
+    document.addEventListener("hush:focus-end", (e) => {
       playChime();
+      const d = e.detail || {};
+      if (timerMode === "pomodoro") {
+        if (d.focusPhase === "focus") {
+          timerPhase = "break";
+          sessionCompleted = false;
+          H.startBreakSession(5, timerCycle);
+        } else {
+          if (timerCycle < 4) {
+            timerCycle += 1;
+            timerPhase = "focus";
+            sessionCompleted = false;
+          } else {
+            timerCycle = 1;
+            timerPhase = "focus";
+            sessionCompleted = true;
+            pomodoroSetDone = true;
+          }
+        }
+      } else {
+        sessionCompleted = true;
+      }
       renderTimer();
       syncClockHalo();
     });
@@ -560,15 +818,141 @@
       }
     });
 
+    if (copyFtEmbedBtn && ftEmbedOut) {
+      copyFtEmbedBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(ftEmbedOut.value);
+          copyFtEmbedBtn.textContent = "Embed copied";
+          setTimeout(() => (copyFtEmbedBtn.textContent = "Copy embed code"), 2000);
+        } catch {}
+        window.HushTrack?.("mix_shared", { place_id: H.state.place.id, method: "focus_timer_embed" });
+      });
+    }
+
+    syncFtEmbedCode();
     renderTimer();
     syncClockHalo();
+  }
+
+  // 2b. Embeddable Focus Timer (/embed/focus-timer/)
+  const embedFtRoot = q("[data-embed-focus-timer]");
+  if (embedFtRoot) {
+    const params = new URLSearchParams(location.search);
+    const rawDur = Number(params.get("d"));
+    const embedMin = Number.isFinite(rawDur) && rawDur > 0 ? Math.max(5, Math.min(30, Math.round(rawDur))) : 25;
+
+    const dispEl = q("[data-embed-ft-display]", embedFtRoot);
+    const statusEl = q("[data-embed-ft-status]", embedFtRoot);
+    const startBtn = q("[data-embed-ft-start]", embedFtRoot);
+    const resetBtn = q("[data-embed-ft-reset]", embedFtRoot);
+    const muteBtn = q("[data-embed-ft-mute]", embedFtRoot);
+
+    let embedCompleted = false;
+    const fmtEmbed = (sec) => {
+      const s = Math.max(0, Math.ceil(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const playEmbedChime = () => {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 528;
+        g.gain.setValueAtTime(0.001, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.4);
+        osc.connect(g).connect(ac.destination);
+        osc.onended = () => ac.close();
+        ac.resume?.();
+        osc.start();
+        osc.stop(ac.currentTime + 1.5);
+      } catch {}
+    };
+
+    const renderEmbedFt = () => {
+      const s = H.state;
+      const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
+      const paused = Boolean(active && s.focusPaused);
+      const running = Boolean(active && !paused);
+      const lifecycle = running ? "running" : paused ? "paused" : embedCompleted ? "completed" : "idle";
+      embedFtRoot.dataset.focusState = lifecycle;
+
+      const remSec = running
+        ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
+        : paused
+          ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
+          : embedCompleted
+            ? 0
+            : embedMin * 60;
+
+      if (dispEl) dispEl.textContent = fmtEmbed(remSec);
+      if (resetBtn) resetBtn.hidden = !active;
+      if (muteBtn) {
+        muteBtn.setAttribute("aria-pressed", String(Boolean(s.muted)));
+        muteBtn.textContent = s.muted ? "Muted" : "Audio on";
+      }
+      if (startBtn) {
+        startBtn.textContent = running ? "Pause" : paused ? "Resume" : embedCompleted ? "Start again" : "Start";
+      }
+      if (statusEl) {
+        statusEl.textContent = running
+          ? s.loading
+            ? "Opening room…"
+            : `Focusing · ${s.muted ? "Muted" : "Audio on"}`
+          : paused
+            ? "Paused"
+            : embedCompleted
+              ? "Session complete"
+              : `Ready · ${embedMin}m`;
+      }
+    };
+
+    startBtn?.addEventListener("click", () => {
+      const s = H.state;
+      const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
+      if (active) {
+        if (s.focusPaused || !s.playing) H.resumeFocusSession();
+        else H.pauseFocusSession();
+      } else {
+        embedCompleted = false;
+        H.startFocusSession(embedMin);
+        window.HushTrack?.("tool_used", { tool: "embed_focus_timer", minutes: embedMin });
+      }
+      renderEmbedFt();
+    });
+
+    resetBtn?.addEventListener("click", () => {
+      embedCompleted = false;
+      H.endFocusSession();
+      renderEmbedFt();
+    });
+
+    muteBtn?.addEventListener("click", () => {
+      H.setMuted(!H.state.muted);
+      renderEmbedFt();
+    });
+
+    document.addEventListener("hush:tick", renderEmbedFt);
+    document.addEventListener("hush:change", renderEmbedFt);
+    document.addEventListener("hush:focus-end", () => {
+      embedCompleted = true;
+      playEmbedChime();
+      renderEmbedFt();
+    });
+
+    renderEmbedFt();
   }
 
   // 3. Shareable Mix, Preset Switcher & Embed Code (/mix/ & /embed/)
   const mixPreset = q("[data-mix-preset]");
   if (mixPreset) {
     mixPreset.addEventListener("change", () => {
-      if (mixPreset.value) H.play(mixPreset.value);
+      if (mixPreset.value) {
+        H.play(mixPreset.value);
+        window.HushTrack?.("tool_used", { tool: "custom_mix_preset", place_id: mixPreset.value });
+      }
     });
     const syncPreset = () => {
       const pid = H.state.place.id;
