@@ -227,21 +227,42 @@
     return Promise.resolve(buffer);
   }
 
+  function dbToLinearGain(db) {
+    return Number.isFinite(db) ? Math.pow(10, db / 20) : 1;
+  }
+
+  function getCalibrationDb(id) {
+    if (!id || id.startsWith("synth:")) return 0;
+    return has(CAT.sounds, id) && Number.isFinite(CAT.sounds[id].calDb) ? CAT.sounds[id].calDb : 0;
+  }
+
+  function calculateTrackGain(id, vol) {
+    const v = Math.max(0, Math.min(1, Number(vol) || 0));
+    const c = dbToLinearGain(getCalibrationDb(id));
+    if (v <= 0.7) return v * c;
+    return 0.7 * c + ((v - 0.7) / 0.3) * (1.0 - 0.7 * c);
+  }
+
+  function calculateHeadroomGain(count) {
+    const safe = Math.max(1, Math.trunc(Number(count) || 1));
+    return 1 / Math.sqrt(safe);
+  }
+
   function load(id) {
     if (!buffers.has(id)) {
-      if (id.startsWith("synth:")) {
-        buffers.set(id, createSynthBuffer(id));
-      } else {
-        buffers.set(
-          id,
-          fetch(`${BASE}sounds/${id}.m4a`)
+      const p = id.startsWith("synth:")
+        ? createSynthBuffer(id)
+        : fetch(`${BASE}sounds/${id}.m4a`)
             .then((r) => {
-              if (!r.ok) throw new Error(id);
+              if (!r.ok) throw new Error(`HTTP ${r.status} for ${id}`);
               return r.arrayBuffer();
             })
-            .then((b) => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
-        );
-      }
+            .then((b) => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)));
+      const cached = p.catch((err) => {
+        if (buffers.get(id) === cached) buffers.delete(id);
+        throw err;
+      });
+      buffers.set(id, cached);
     }
     return buffers.get(id);
   }
@@ -251,6 +272,28 @@
     g.gain.value = 0;
     g.connect(master);
     return { gain: g, layers: new Map() };
+  }
+
+  function retireBus(b, fadeSec = XFADE / 3) {
+    if (!b) return;
+    if (fadeSec > 0 && ctx && ctx.state === "running") {
+      b.gain.gain.cancelScheduledValues(ctx.currentTime);
+      b.gain.gain.setValueAtTime(b.gain.gain.value, ctx.currentTime);
+      b.gain.gain.setTargetAtTime(0, ctx.currentTime, fadeSec);
+      setTimeout(() => {
+        b.layers.forEach((L) => {
+          try { L.src.stop(); } catch {}
+        });
+        b.layers.clear();
+        try { b.gain.disconnect(); } catch {}
+      }, Math.max(150, fadeSec * 6000));
+    } else {
+      b.layers.forEach((L) => {
+        try { L.src.stop(); } catch {}
+      });
+      b.layers.clear();
+      try { b.gain.disconnect(); } catch {}
+    }
   }
 
   async function startLayer(b, id, vol) {
@@ -278,7 +321,7 @@
     head.connect(g).connect(b.gain);
 
     src.start(0, trim + Math.random() * (buf.duration * 0.5));
-    g.gain.setTargetAtTime(vol, ctx.currentTime, 0.35);
+    g.gain.setTargetAtTime(calculateTrackGain(id, vol), ctx.currentTime, 0.35);
     b.layers.set(id, { src, g, filter });
   }
 
@@ -298,21 +341,28 @@
     const old = bus;
     bus = makeBus();
     const mine = bus;
-    try {
-      await Promise.all(mix.map((l) => startLayer(mine, l.id, l.vol)));
-    } catch (e) {
-      console.warn("Hushfield: could not load a layer", e);
+    if (old) retireBus(old, XFADE / 3);
+    const results = await Promise.allSettled(mix.map((l) => startLayer(mine, l.id, l.vol)));
+    results.forEach((r) => {
+      if (r.status === "rejected") console.warn("Hushfield: could not load a layer", r.reason);
+    });
+    if (mine !== bus || seq !== switchSeq) {
+      retireBus(mine, 0);
+      return;
     }
-    if (mine !== bus || seq !== switchSeq) return;
+    if (mine.layers.size === 0) {
+      retireBus(mine, 0);
+      bus = null;
+      state.loading = false;
+      state.playing = false;
+      clearInterval(clock);
+      emit();
+      document.dispatchEvent(new CustomEvent("hush:error", { detail: { message: "Could not load audio." } }));
+      return;
+    }
     const now = ctx.currentTime;
-    mine.gain.gain.setTargetAtTime(1, now, XFADE / 3);
-    if (old) {
-      old.gain.gain.setTargetAtTime(0, now, XFADE / 3);
-      setTimeout(
-        () => old.layers.forEach((L) => { try { L.src.stop(); } catch {} }),
-        XFADE * 3000
-      );
-    }
+    const headroom = calculateHeadroomGain(mine.layers.size);
+    mine.gain.gain.setTargetAtTime(headroom, now, XFADE / 3);
     state.loading = false;
     state.playing = true;
     lastT = performance.now();
@@ -343,9 +393,11 @@
         state.focusElapsedSec = Math.max(0, state.focusDurationMin * 60 - leftSec);
         if (leftSec <= 4 && !state.fading && state.playing) {
           state.fading = true;
-          master.gain.cancelScheduledValues(ctx.currentTime);
-          master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-          master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, leftSec));
+          if (!state.muted && master.gain.value > 0.0001) {
+            master.gain.cancelScheduledValues(ctx.currentTime);
+            master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+            master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, leftSec));
+          }
         }
         emit("hush:tick");
         return;
@@ -371,9 +423,11 @@
       const left = state.limit - state.used;
       if (left <= FADE_OUT && !state.fading && state.playing) {
         state.fading = true;
-        master.gain.cancelScheduledValues(ctx.currentTime);
-        master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-        master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, left));
+        if (!state.muted && master.gain.value > 0.0001) {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+          master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(0.5, left));
+        }
       }
 
       if (left <= 0) {
@@ -491,6 +545,7 @@
       return api.play();
     },
     endFocusSession() {
+      switchSeq++;
       state.focusActive = false;
       state.focusPaused = false;
       state.focusRemainingMs = 0;
@@ -541,7 +596,7 @@
         return;
       }
       ensureCtx();
-      if (ctx.state === "suspended") await ctx.resume();
+      if (ctx.state === "suspended" || ctx.state === "interrupted") await ctx.resume();
       const targetPlace = placeId && has(placeById, placeId) ? placeById[placeId] : null;
       const switching = Boolean(targetPlace && targetPlace.id !== state.place.id) || Boolean(customMix);
       if (targetPlace) state.place = targetPlace;
@@ -584,6 +639,9 @@
         }
         return;
       }
+      switchSeq++;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
       master.gain.setTargetAtTime(0, ctx.currentTime, fadeSec);
       state.playing = false;
       state.loading = false;
@@ -613,7 +671,7 @@
       if (!l) return;
       l.vol = clamped;
       const L = bus && bus.layers.get(id);
-      if (L) L.g.gain.setTargetAtTime(clamped, ctx.currentTime, 0.05);
+      if (L) L.g.gain.setTargetAtTime(calculateTrackGain(id, clamped), ctx.currentTime, 0.05);
       emit();
     },
     setTone(hz) {
@@ -629,11 +687,12 @@
       if (state.mix.length >= MAX_LAYERS || state.mix.some((l) => l.id === id)) return;
       state.mix.push({ id, vol });
       if (bus) {
-        if (state.playing) startLayer(bus, id, vol);
-        else {
-          const old = bus;
+        if (state.playing) {
+          startLayer(bus, id, vol);
+          bus.gain.gain.setTargetAtTime(calculateHeadroomGain(state.mix.length), ctx.currentTime, 0.15);
+        } else {
+          retireBus(bus, 0.02);
           bus = null;
-          old.layers.forEach((L) => { try { L.src.stop(); } catch {} });
         }
       }
       emit();
@@ -641,15 +700,17 @@
     removeLayer(id) {
       if (state.mix.length <= 1) return;
       state.mix = state.mix.filter((l) => l.id !== id);
-      if (bus) stopLayer(bus, id);
+      if (bus) {
+        stopLayer(bus, id);
+        bus.gain.gain.setTargetAtTime(calculateHeadroomGain(state.mix.length), ctx.currentTime, 0.15);
+      }
       emit();
     },
     resetMix() {
       const orig = state.place.layers.map(([id, vol]) => ({ id, vol }));
       if (bus && !state.playing) {
-        const old = bus;
+        retireBus(bus, 0.02);
         bus = null;
-        old.layers.forEach((L) => { try { L.src.stop(); } catch {} });
       } else {
         state.mix.filter((l) => !orig.some((o) => o.id === l.id)).forEach((l) => bus && stopLayer(bus, l.id));
         orig.forEach((o) => {
@@ -657,9 +718,12 @@
             startLayer(bus, o.id, o.vol);
           } else {
             const L = bus && bus.layers.get(o.id);
-            if (L) L.g.gain.setTargetAtTime(o.vol, ctx.currentTime, 0.1);
+            if (L) L.g.gain.setTargetAtTime(calculateTrackGain(o.id, o.vol), ctx.currentTime, 0.1);
           }
         });
+        if (bus) {
+          bus.gain.gain.setTargetAtTime(calculateHeadroomGain(orig.length), ctx.currentTime, 0.15);
+        }
       }
       state.mix = orig;
       emit();
@@ -675,9 +739,8 @@
       state.place = { id, artId, name, short: "", intent: "relax", also: [], layers };
       state.mix = layers.map(([lid, vol]) => ({ id: lid, vol }));
       if (bus && !state.playing) {
-        const old = bus;
+        retireBus(bus, 0.02);
         bus = null;
-        old.layers.forEach((L) => { try { L.src.stop(); } catch {} });
       }
       emit();
       return api.state;
@@ -725,6 +788,22 @@
       }
       emit();
       return api.state;
+    },
+    async playChime() {
+      try {
+        ensureCtx();
+        if (ctx.state === "suspended" || ctx.state === "interrupted") await ctx.resume();
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 528;
+        g.gain.setValueAtTime(0.001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
+        osc.connect(g).connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 1.5);
+      } catch {}
     }
   };
 
@@ -755,7 +834,12 @@
       if (e.key === storageKey) syncDailyAllowance();
     });
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) syncDailyAllowance();
+      if (!document.hidden) {
+        syncDailyAllowance();
+        if (state.playing && ctx && (ctx.state === "interrupted" || ctx.state === "suspended")) {
+          ctx.resume().catch(() => {});
+        }
+      }
     });
     window.addEventListener("focus", syncDailyAllowance);
   }
