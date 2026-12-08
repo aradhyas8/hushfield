@@ -58,8 +58,8 @@ function buildPlacesIndex() {
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}
       <div class="section__head">
         <span class="eyebrow">Web Preview Catalog</span>
-        <h1>Preview 12 Hushfield Places</h1>
-        <p>Try 2:30 previews of 12 starter Places in your browser. Install Hushfield on iOS and Android for offline downloads, Living Places, and a growing library.</p>
+        <h1>Ambient Soundscapes &amp; Virtual Rooms</h1>
+        <p>Try 2:30 ad-free previews of 12 starter Places in your browser with no account. Install Hushfield on iOS and Android for screen-off playback, offline downloads, and a growing library.</p>
       </div>
       <div class="filter-row" role="group" aria-label="Filter places by intent" data-filter-group="places">
         <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
@@ -73,8 +73,8 @@ function buildPlacesIndex() {
   return {
     path: "/places/",
     html: renderLayout({
-      title: "Ambient Places Preview · Sleep, Focus & Quiet",
-      description: "Explore 12 starter ambient sound Places in Hushfield. Preview rooms in your browser with no account, or download the app for iOS and Android.",
+      title: "Ambient Soundscapes & Virtual Rooms",
+      description: "Preview 12 ad-free ambient soundscapes and virtual rooms in your browser with no account. Download Hushfield on iOS and Android for screen-off play.",
       path: "/places/",
       content
     })
@@ -169,7 +169,7 @@ function buildPlacePages() {
       ${renderGetBand({
         mode: p.intent === "focus" ? "focus" : "sleep",
         heading: p.intent === "focus" ? `Work inside ${p.name}.` : `Take ${p.name} to bed.`,
-        lede: `Keep ${p.name} playing with your phone screen off, download it for offline travel, or set a 15m–2h fade-out timer in Hushfield.`,
+        lede: `Keep ${p.name} playing ad-free with your phone screen off, download it for offline travel, or set a 15m–2h fade-out timer in Hushfield.`,
         placement: `place_bottom_${p.id}`
       })}
     </main>`;
@@ -177,8 +177,8 @@ function buildPlacePages() {
     return {
       path: `/places/${p.id}/`,
       html: renderLayout({
-        title: `${p.name} · Ambient Soundscape`,
-        description: `${p.short}. ${p.desc}`,
+        title: p.seoTitle || `${p.name} · Ambient Soundscape`,
+        description: p.metaDesc || `${p.short}. ${p.desc}`,
         path: `/places/${p.id}/`,
         ogImage: `${SITE.domain}/assets/places/${p.id}.webp`,
         overlayHeader: true,
@@ -224,8 +224,8 @@ function buildSoundsIndex() {
       ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Sounds" }])}
       <div class="section__head">
         <span class="eyebrow">Sound Layers</span>
-        <h1>Preview Individual Ambient Sounds</h1>
-        <p>Every Hushfield Place is built from real, loop-trimmed recordings. Preview individual layers in your browser or install the app for full mixes.</p>
+        <h1>Ambient Sound Layers &amp; Noise Stems</h1>
+        <p>Every Hushfield Place is built from real, loop-trimmed recordings. Preview 19 individual stems ad-free in your browser, or install the app for screen-off mixes.</p>
       </div>
       <div class="filter-row" role="group" aria-label="Filter sounds by category" data-filter-group="sounds">
         <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
@@ -239,8 +239,8 @@ function buildSoundsIndex() {
   return {
     path: "/sounds/",
     html: renderLayout({
-      title: "19 Ambient Sound Layers · Rain, Brown Noise, Fire & Surf",
-      description: "Explore all 19 ambient sound layers in Hushfield—from rainy windows and hearth firelight to deep brown noise and ocean surf.",
+      title: "Ambient Sound Layers & Noise Stems",
+      description: "Preview 19 loop-trimmed ambient sound layers—rain, brown noise, firelight, and ocean surf—in your browser, or mix them screen-off in the Hushfield app.",
       path: "/sounds/",
       bodyAttrs: 'data-atmosphere="sleep"',
       content
@@ -340,7 +340,7 @@ function buildSoundPages() {
 
       ${renderGetBand({
         heading: `Keep ${s.name} playing, screen off.`,
-        lede: `Preview ${s.name} in your browser, or download it for offline playback, 4-layer saving, and a 15m–2h fade-out timer in Hushfield.`,
+        lede: `Preview ${s.name} ad-free in your browser, or download it for offline playback, 4-layer saving, and a 15m–2h fade-out timer in Hushfield.`,
         placement: `sound_bottom_${id}`
       })}
     </main>`;
@@ -349,8 +349,8 @@ function buildSoundPages() {
     return {
       path: `/sounds/${id}/`,
       html: renderLayout({
-        title: `${s.name} · Ambient Sound Layer`,
-        description: `${s.short}. ${s.character}`,
+        title: s.seoTitle || `${s.name} · Ambient Sound Layer`,
+        description: s.metaDesc || `${s.short}. ${s.character}`,
         path: `/sounds/${id}/`,
         overlayHeader: true,
         hasPlayer: true,

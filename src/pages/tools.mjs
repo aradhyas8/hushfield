@@ -17,8 +17,8 @@ function buildNoiseGeneratorPage() {
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
           <p class="eyebrow">Noise Lab</p>
-          <h1 id="nl-h">Brown, Pink &amp; White Noise</h1>
-          <p class="hero__lede">An interactive 2:30 browser preview of color noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below—and take Hushfield to bed on iOS and Android.</p>
+          <h1 id="nl-h">Brown, Pink &amp; White Noise Generator</h1>
+          <p class="hero__lede">An interactive 2:30 ad-free browser preview of brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below—and play screen-off on iOS and Android.</p>
           <div class="hero__ctas">${renderStoreButtons("noise_lab")}</div>
         </div>
         ${renderPlayDial("Synthesized Brown Noise", "Preview Brown Noise")}
@@ -76,7 +76,7 @@ function buildNoiseGeneratorPage() {
 
     ${renderGetBand({
       heading: "Mask noise all night, screen off.",
-      lede: "Browser previews stop at 2:30 or when your phone locks. Keep brown noise and layered rain running offline until morning in Hushfield.",
+      lede: "Browser previews stop at 2:30 or when your phone locks. Keep brown noise and layered rain running ad-free and offline until morning in Hushfield.",
       placement: "noise_lab_bottom"
     })}
   </main>`;
@@ -84,9 +84,9 @@ function buildNoiseGeneratorPage() {
   return {
     path: "/noise-generator/",
     html: renderLayout({
-      title: "Noise Lab Interactive Preview · Brown, Pink & White Noise",
+      title: "Brown, Pink & White Noise Generator",
       description:
-        "Try Hushfield's interactive browser demo for brown, pink, and white noise with a warmth filter and ambient layering. Get the full app on iOS and Android.",
+        "Interactive 2:30 brown, pink, and white noise generator with a warmth filter and rain layering. Play ad-free in browser or screen-off in Hushfield.",
       path: "/noise-generator/",
       overlayHeader: true,
       hasPlayer: true,
@@ -148,7 +148,7 @@ function buildFocusTimerPage() {
       <div class="ft-studio">
         <div class="ft-instrument">
           <div class="ft-instrument__bar">
-            <h1 id="ft-h" class="ft-title">Focus Timer</h1>
+            <h1 id="ft-h" class="ft-title">Ambient Focus Timer</h1>
             <button class="ft-focus-toggle" type="button" data-focus-mode-toggle aria-pressed="false">
               <svg class="ft-ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
@@ -284,8 +284,8 @@ function buildFocusTimerPage() {
       <div class="ft-get__card">
         <div class="ft-get__copy">
           <h2 id="get-h">Keep your focus room running screen-off.</h2>
-          <p>Browser sessions run 5–30 minutes. Take every Place offline with saved custom mixes on iOS and Android.</p>
-          <p class="ft-get__meta">Free to download · No account · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
+          <p>Browser sessions run 5–30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
+          <p class="ft-get__meta">Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
         </div>
         ${renderStoreButtons("focus_timer_bottom")}
       </div>
@@ -295,9 +295,9 @@ function buildFocusTimerPage() {
   return {
     path: "/focus-timer/",
     html: renderLayout({
-      title: "Focus Timer · Ambient Rain & Brown Noise (5–30 min)",
+      title: "Ambient Focus Timer (5–30 min) · Rain & Noise",
       description:
-        "Run 5 to 30 minute focus sessions with any Hushfield Place or ambient sound. Audio stops gently when your block ends.",
+        "Free 5 to 30 minute ambient focus timer with rain, café murmur, and brown noise. No account or ads—audio fades gently when your study block ends.",
       path: "/focus-timer/",
       overlayHeader: true,
       hasPlayer: true,
@@ -322,7 +322,7 @@ function buildMixPage() {
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Room Preview" }])}
           <h1 id="mix-page-h">Custom Ambient Sound Mixer</h1>
-          <p class="hero__lede">Preview this custom 4-layer Hushfield room in your browser, adjust the levels, or download Hushfield on iOS and Android to save mixes on-device.</p>
+          <p class="hero__lede">Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on iOS and Android for ad-free, screen-off playback.</p>
           <div class="hero__ctas">${renderStoreButtons("mix_hero")}</div>
           <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem">
             <button class="btn" type="button" data-copy-mix>Copy preview link</button>
@@ -368,9 +368,9 @@ function buildMixPage() {
   return {
     path: "/mix/",
     html: renderLayout({
-      title: "Interactive Room Preview · Hushfield",
+      title: "Custom Ambient Sound Mixer (4 Layers)",
       description:
-        "Preview and adjust a 4-layer Hushfield ambient room in your browser. Download Hushfield on iOS and Android for all-night offline playback.",
+        "Mix up to 4 ambient sound layers—rain, fire, wind, and brown noise—in a 2:30 ad-free browser preview. Save custom mixes on-device in Hushfield.",
       path: "/mix/",
       overlayHeader: true,
       hasPlayer: true,

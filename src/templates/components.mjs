@@ -92,10 +92,10 @@ export function renderGetBand({
   const finalLede =
     lede ||
     (isFocus
-      ? "Browser demos pause at the time limit. Keep your room running all workday—screen off, offline, and saved on-device in Hushfield."
+      ? "Browser previews pause at the time limit. Keep your ambient room running all workday—ad-free, screen off, offline, and saved on-device in Hushfield."
       : isMix
-        ? "This browser preview resets when you leave. Save up to four custom layers on-device and play them screen-off in Hushfield."
-        : "Keep listening on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.");
+        ? "This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield."
+        : "Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.");
 
   const perks = isFocus
     ? `<li><b>Full-length sessions, screen off</b><span>Keep your workspace room playing without browser tab limits or screen lock cutoffs.</span></li>
@@ -112,7 +112,7 @@ export function renderGetBand({
     <p class="get__lede">${escapeHtml(finalLede)}</p>
     <ul class="perks">${perks}</ul>
     ${renderStoreButtons(placement)}
-    <p class="fineprint">Free to download · No account · Optional Pro Access (3-day free trial on iOS Annual)</p>
+    <p class="fineprint">Free to download · No account · No third-party ads · Optional Pro Access (3-day free trial on iOS Annual)</p>
     <p class="promise">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
   </section>`;
 }

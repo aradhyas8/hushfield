@@ -2,13 +2,13 @@ export const USE_CASES = Object.freeze([
   {
     id: "sleep",
     slug: "sleep",
-    title: "Ambient Sounds for Sleep",
+    title: "Ambient Sounds for Sleep · Screen-Off",
     placesHeading: "Best Places for Sleep",
     mixerHeading: "Preview your sleep room",
     cardSummary: "Rain on glass, gentle airflow, and deep brown noise.",
-    h1: "Ambient places built for quiet nights.",
+    h1: "Ambient soundscapes built for quiet nights.",
     metaDesc:
-      "Preview rain on glass, gentle ventilation, and deep brown noise in your browser. Take Hushfield to bed on iPhone and Android with a fade-out sleep timer.",
+      "Ad-free ambient sounds for sleep: rain on glass, gentle airflow, and deep brown noise. Play screen-off on iOS and Android with a fade-out sleep timer.",
     defaultPlace: "apartment-after-midnight",
     intents: ["sleep"],
     mode: "sleep",
@@ -33,13 +33,13 @@ export const USE_CASES = Object.freeze([
   {
     id: "focus",
     slug: "focus",
-    title: "Ambient Soundscapes for Focus",
+    title: "Ambient Soundscapes for Focus & Deep Work",
     placesHeading: "Best Places for Focus",
     mixerHeading: "Preview your focus room",
     cardSummary: "Zero-lyric café rain, quiet office tone, and waterfall brown noise.",
-    h1: "Steady rooms for uninterrupted focus.",
+    h1: "Steady ambient rooms for uninterrupted focus.",
     metaDesc:
-      "Preview café rain, empty office room tone, and waterfall brown noise in your browser. Built for deep work and reading on iPhone and Android.",
+      "Ad-free ambient soundscapes for focus and deep work. Preview café rain, quiet office tone, and waterfall brown noise in your browser or screen-off app.",
     defaultPlace: "empty-office-rain-outside",
     intents: ["focus"],
     mode: "focus",
@@ -68,9 +68,9 @@ export const USE_CASES = Object.freeze([
     placesHeading: "Best Places for Relaxation",
     mixerHeading: "Preview your relaxation room",
     cardSummary: "Hearth firelight, woodland streams, and coastal surf.",
-    h1: "Unwind in a quieter room.",
+    h1: "Relaxing soundscapes to unwind quietly.",
     metaDesc:
-      "Preview hearth firelight, woodland streams, and coastal surf in your browser. Download Hushfield on iOS and Android for offline, ad-free playback.",
+      "Preview relaxing nature and fireside soundscapes—hearth fire, woodland streams, and coastal surf. Ad-free 2:30 web preview and offline mobile playback.",
     defaultPlace: "fireside-rain-on-the-glass",
     intents: ["relax"],
     mode: "sleep",
@@ -91,13 +91,13 @@ export const USE_CASES = Object.freeze([
   {
     id: "noise-masking",
     slug: "noise-masking",
-    title: "Acoustic Noise Masking for Sleep & Apartments",
+    title: "Acoustic Noise Masking for Sleep & Traffic",
     placesHeading: "Best Places for Noise Masking",
     mixerHeading: "Preview your noise-masking room",
     cardSummary: "Deep brown noise, waterfall roar, and steady air-conditioner hum.",
-    h1: "Soften street traffic and noisy rooms.",
+    h1: "Acoustic noise masking for traffic and thin walls.",
     metaDesc:
-      "Preview deep brown noise, waterfall roar, and steady air-conditioner hum in your browser, or run all-night noise masking on iOS and Android.",
+      "Mask street traffic and noisy neighbors with deep brown noise, waterfall roar, and air-conditioner hum. Ad-free preview and screen-off mobile playback.",
     defaultPlace: "below-the-falls",
     intents: ["mask"],
     mode: "sleep",
@@ -122,9 +122,9 @@ export const USE_CASES = Object.freeze([
     placesHeading: "Best Places for Studying",
     mixerHeading: "Preview your study room",
     cardSummary: "Rain, café ambience, and soft brown noise for study sessions.",
-    h1: "Build a study room that holds your attention.",
+    h1: "Background noise for studying that holds focus.",
     metaDesc:
-      "Preview study soundscapes with rain, café ambience, and soft brown noise, plus a 5 to 30 minute focus timer. Get Hushfield on iOS and Android.",
+      "Preview ad-free background noise for studying—rain, café ambience, and soft brown noise—plus a 5 to 30 minute focus timer. No account required.",
     defaultPlace: "corner-table-rain-outside",
     intents: ["focus"],
     mode: "focus",
@@ -150,9 +150,9 @@ export const COMPARISONS = Object.freeze([
     competitor: "Calm",
     title: "Calm Alternative Without Account Walls",
     cardSummary: "Atmospheric rooms and 4-layer mixing without onboarding walls.",
-    h1: "A quieter alternative to Calm.",
+    h1: "An ad-free Calm alternative with no account.",
     metaDesc:
-      "Looking for a Calm alternative without mandatory accounts or meditation courses? Preview Hushfield's sleep soundscapes free on iOS, Android, and web.",
+      "Looking for a Calm alternative without mandatory accounts or courses? Preview Hushfield's ad-free ambient sleep rooms on web, iOS, and Android.",
     defaultPlace: "apartment-after-midnight",
     mode: "sleep",
     summary:
@@ -170,9 +170,9 @@ export const COMPARISONS = Object.freeze([
     competitor: "Noisli",
     title: "Noisli Alternative With Mobile Sleep Timer",
     cardSummary: "Illustrated ambient Places and an all-night mobile fade timer.",
-    h1: "A calmer alternative to Noisli.",
+    h1: "A calmer Noisli alternative for mobile and web.",
     metaDesc:
-      "Compare Hushfield vs Noisli. Step into illustrated ambient Places, blend 4 sound layers, and get a mobile app with an all-night fade-out timer.",
+      "Compare Hushfield vs Noisli. Step into illustrated ambient Places, blend 4 sound layers, and use a 15m–2h mobile fade-out timer with screen-off playback.",
     defaultPlace: "corner-table-rain-outside",
     mode: "focus",
     summary:
@@ -190,9 +190,9 @@ export const COMPARISONS = Object.freeze([
     competitor: "Portal",
     title: "Portal App Alternative for iOS & Android",
     cardSummary: "Place-based ambient rooms on both iPhone and Android.",
-    h1: "Place-based ambience for iOS and Android.",
+    h1: "A Portal alternative for iOS, Android, and web.",
     metaDesc:
-      "Love Portal's place-based escapes but need Android support, custom 4-layer sound mixing, or a live browser preview? Try Hushfield.",
+      "Love Portal's place-based escapes but need Android support, 4-layer mixing, or a live browser preview? Try Hushfield free with no account or ads.",
     defaultPlace: "the-waters-edge",
     mode: "sleep",
     summary:

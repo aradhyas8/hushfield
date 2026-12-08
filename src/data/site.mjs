@@ -3,7 +3,7 @@ export const SITE = Object.freeze({
   domain: "https://hushfield.xyz",
   tagline: "Ambient places for sleep, focus, and quiet",
   description:
-    "Hushfield is an ambient sound app for iPhone and Android. Step into a place for sleep, focus, relaxation, or noise masking, blend up to four sound layers, and let a sleep timer fade it out. Free to download with optional Pro Access.",
+    "Ad-free ambient sound app for iPhone and Android. Step into Places for sleep, focus, or quiet, mix 4 layers, and play screen-off with no account.",
   themeColor: "#0c1418",
   email: "hushfieldapp@protonmail.com",
   operator: "Operated by Aradhya Singh · Ontario, Canada",

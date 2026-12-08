@@ -40,11 +40,11 @@ export function buildHomePage() {
       <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
       <div class="hero__inner">
         <div>
-          <h1 id="greet" class="reveal" style="--i:0" data-greet="auto">Still awake?</h1>
-          <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
+          <h1 id="greet" class="reveal" style="--i:0" data-greet="auto">Ambient soundscapes for sleep, focus, and quiet.</h1>
+          <p class="hero__lede reveal" style="--i:1">Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
           <div class="reveal" style="--i:2">
             ${renderStoreButtons("hero")}
-            <p class="hero__hint">2:30 browser preview · No account, no ads. Press play, or <a href="#choose">choose a place</a>.</p>
+            <p class="hero__hint">2:30 browser preview · No account, no third-party ads. Press play, or <a href="#choose">choose a place</a>.</p>
           </div>
         </div>
         ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}
@@ -91,7 +91,7 @@ export function buildHomePage() {
   </main>`;
 
   return renderLayout({
-    title: "Hushfield · Ambient places for sleep and focus",
+    title: "Hushfield · Ad-Free Ambient Sound App for Sleep & Focus",
     description: SITE.description,
     path: "/",
     overlayHeader: true,
@@ -105,23 +105,23 @@ export function buildLegalPages() {
   const pages = [
     {
       path: "/privacy/",
-      title: "Privacy Policy",
+      title: "Privacy Policy · On-Device Data",
       description:
-        "Learn how Hushfield keeps your listening history, saved mixes, and preferences on-device.",
+        "Read the Hushfield privacy policy. Learn how listening history, saved mixes, and preferences stay on-device with no account and no third-party ads.",
       source: "privacy/index.html"
     },
     {
       path: "/terms/",
-      title: "Terms of Use",
+      title: "Terms of Use · App & Subscriptions",
       description:
-        "Terms of Use governing the Hushfield mobile application, subscriptions, and website.",
+        "Read the Hushfield Terms of Use covering the iOS and Android ambient sound app, optional Pro Access subscriptions, and the hushfield.xyz website.",
       source: "terms/index.html"
     },
     {
       path: "/support/",
-      title: "Help & Support",
+      title: "Help & Support · App & Subscriptions",
       description:
-        "Get help, contact support, or learn how to manage your local data and subscriptions in Hushfield.",
+        "Get Hushfield help and support, contact our team, or learn how to manage on-device listening data and optional Pro Access subscriptions on iOS and Android.",
       source: "support/index.html"
     }
   ];
@@ -131,7 +131,7 @@ export function buildLegalPages() {
     const legalFooter = p.path === "/support/" ? `<p class="fineprint">${SITE.operator}</p>` : "";
     const content = `<main class="section"><div class="prose">${inner}${legalFooter}</div></main>${renderGetBand({
       heading: "Somewhere quieter, on your phone.",
-      lede: "Step into a place for sleep, focus, or a quieter moment. Free to download, no account needed.",
+      lede: "Step into an ambient place for sleep, focus, or a quieter moment. Ad-free, screen-off playback with no account needed.",
       placement: "legal"
     })}`;
     return {
