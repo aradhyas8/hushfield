@@ -110,11 +110,12 @@
 
   document.addEventListener("hush:tick", (e) => {
     const d = e.detail || {};
+    const bucket = d.storageKey === "hushfield.noise_lab" ? "noise_lab" : "shared_web";
     const sec = Math.floor(d.used || 0);
-    for (const m of [15, 60, 120]) {
+    for (const m of [60, 300, 900, 1500]) {
       if (sec >= m && !firedMilestones.has(m)) {
         firedMilestones.add(m);
-        capture("audio_milestone", { seconds: m, place_id: d.place?.id || null });
+        capture("audio_milestone", { seconds: m, bucket, place_id: d.place?.id || null });
       }
     }
     if (d.focusOnly) {
@@ -144,6 +145,11 @@
   });
 
   document.addEventListener("hush:capped", (e) => {
-    capture("preview_finished", { place_id: e.detail?.place?.id || null });
+    const d = e.detail || {};
+    capture("preview_finished", {
+      bucket: d.storageKey === "hushfield.noise_lab" ? "noise_lab" : "shared_web",
+      limit_seconds: d.limit || 1800,
+      place_id: d.place?.id || null
+    });
   });
 })();

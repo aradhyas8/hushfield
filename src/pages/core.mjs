@@ -64,7 +64,7 @@ export function buildHomePage() {
           <p class="hero__lede reveal" style="--i:2">Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
           <div class="reveal" style="--i:3">
             ${renderStoreButtons("hero")}
-            <p class="hero__hint">2:30 browser preview · No account, no third-party ads. Press play, or <a href="#choose">choose a place</a>.</p>
+            <p class="hero__hint">30 min daily web listening · No account, no third-party ads. Press play, or <a href="#choose">choose a place</a>.</p>
           </div>
         </div>
         ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}

@@ -35,7 +35,7 @@ export const PLACES = Object.freeze([
     name: "Apartment After Midnight",
     seoTitle: "Apartment After Midnight · Bedroom Rain & AC",
     metaDesc:
-      "Bedroom rain on window glass with steady air conditioner hum. Preview this ad-free sleep soundscape for 2:30, or play screen-off on iOS and Android.",
+      "Bedroom rain on window glass with steady air conditioner hum. Listen ad-free for 30 min daily in browser, or play screen-off on iOS and Android.",
     short: "Rain on glass with gentle ventilation",
     desc: "Rain trickles against the bedroom window while a low air unit hums steadily in the background. A calm, sheltered late-night atmosphere designed for deep sleep.",
     intent: "sleep",
@@ -165,7 +165,7 @@ export const PLACES = Object.freeze([
     name: "The Water's Edge",
     seoTitle: "The Water's Edge · Breaking Ocean Waves",
     metaDesc:
-      "Breaking ocean waves at the shoreline layered over distant rolling surf. Preview this ad-free coastal soundscape for 2:30 or play screen-off in Hushfield.",
+      "Breaking ocean waves at the shoreline layered over distant rolling surf. Listen ad-free for 30 min daily in browser or play screen-off in Hushfield.",
     short: "Breaking shoreline waves and distant surf",
     desc: "Individual waves crash and foam at the tideline against an unbroken backdrop of distant rolling surf. Two oceanic layers moving in natural harmony.",
     intent: "relax",
@@ -229,7 +229,7 @@ export const SOUNDS = Object.freeze({
     name: "Air Conditioner",
     seoTitle: "Air Conditioner Hum Sound · Ambient Layer",
     metaDesc:
-      "Steady air conditioner hum and indoor airflow to smooth household noise. Preview this ad-free sound layer for 2:30, mix 4 stems, or play screen-off.",
+      "Steady air conditioner hum and indoor airflow to smooth household noise. Listen ad-free for 30 min daily, mix 4 stems, or play screen-off.",
     short: "Steady wall-unit hum and airflow",
     category: "Mechanical & Room",
     character: "Warm low-mid hum with consistent indoor air texture, ideal for smoothing sudden household sounds."
@@ -256,7 +256,7 @@ export const SOUNDS = Object.freeze({
     name: "Pink Noise",
     seoTitle: "Pink Noise · Balanced Sleep & Focus Sound",
     metaDesc:
-      "Balanced, natural pink noise with softer highs than white noise for sleep, studying, and masking distractions. Preview ad-free for 2:30 or mix 4 layers.",
+      "Balanced, natural pink noise with softer highs than white noise for sleep, studying, and masking distractions. Listen ad-free for 30 min daily or mix 4 layers.",
     short: "Balanced full-spectrum noise with gentle highs",
     category: "Color Noise",
     character:
@@ -268,7 +268,7 @@ export const SOUNDS = Object.freeze({
     name: "White Noise",
     seoTitle: "White Noise · Full-Spectrum Masking Sound",
     metaDesc:
-      "Crisp, even full-spectrum white noise for masking sudden voices, street noise, and sharp household sounds. Preview ad-free for 2:30 or shape warmth in Noise Lab.",
+      "Crisp, even full-spectrum white noise for masking sudden voices, street noise, and sharp household sounds. Listen ad-free for 30 min daily or use Noise Lab.",
     short: "Even full-spectrum sound for crisp masking",
     category: "Color Noise",
     character:
@@ -280,7 +280,7 @@ export const SOUNDS = Object.freeze({
     name: "Midnight City Rain",
     seoTitle: "Midnight City Rain Sound · Nocturnal Rain",
     metaDesc:
-      "Even, nocturnal city rain with soft urban reverb and zero sharp droplets. Preview this ad-free rain sound for 2:30, mix 4 layers, or play screen-off.",
+      "Even, nocturnal city rain with soft urban reverb and zero sharp droplets. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
     short: "Night rain over quiet city streets",
     category: "Rain & Storms",
     character: "Even, mid-density nocturnal rainfall with soft urban reverb and zero sharp droplets."
@@ -298,7 +298,7 @@ export const SOUNDS = Object.freeze({
     name: "Shoreline in the Distance",
     seoTitle: "Shoreline in the Distance · Distant Ocean Surf",
     metaDesc:
-      "Continuous distant ocean surf rolling over pebbles with softened foam. Preview this ad-free coastal layer for 2:30, mix 4 sounds, or play screen-off.",
+      "Continuous distant ocean surf rolling over pebbles with softened foam. Listen ad-free for 30 min daily, mix 4 sounds, or play screen-off.",
     short: "Continuous ocean surf rolling over pebbles",
     category: "Water & Coast",
     character: "Broad, slow-breathing coastal swell with softened foam and no sudden wave crashes."
@@ -307,7 +307,7 @@ export const SOUNDS = Object.freeze({
     name: "Waterfall Across the Valley",
     seoTitle: "Waterfall Across the Valley · Waterfall Sound",
     metaDesc:
-      "Smooth canyon waterfall roar as a natural alternative to white noise. Preview this ad-free water sound for 2:30, mix 4 layers, or play screen-off.",
+      "Smooth canyon waterfall roar as a natural alternative to white noise. Listen ad-free for 30 min daily, mix 4 layers, or play screen-off.",
     short: "Smooth waterfall roar filtered across a canyon",
     category: "Water & Coast",
     character: "Full-spectrum natural rushing water filtered by distance into a steady, grounding blanket."
@@ -325,7 +325,7 @@ export const SOUNDS = Object.freeze({
     name: "Firelight",
     seoTitle: "Firelight · Hearth Fireplace Crackle Sound",
     metaDesc:
-      "Close hearth fireplace crackle with gentle ember pops and low wooden draft. Preview this ad-free fire sound for 2:30, mix with rain, or play screen-off.",
+      "Close hearth fireplace crackle with gentle ember pops and low wooden draft. Listen ad-free for 30 min daily, mix with rain, or play screen-off.",
     short: "Settled hearth fire with gentle crackles",
     category: "Fire & Warmth",
     character: "Close, intimate hearth warmth with organic ember pops and a low wooden draft."
@@ -334,7 +334,7 @@ export const SOUNDS = Object.freeze({
     name: "Rain on the Roof",
     seoTitle: "Rain on the Roof · Heavy Roof Rain Sound",
     metaDesc:
-      "Dense heavy rain drumming against an attic roof with natural enclosure. Preview this ad-free rain layer for 2:30, mix 4 sounds, or play screen-off.",
+      "Dense heavy rain drumming against an attic roof with natural enclosure. Listen ad-free for 30 min daily, mix 4 sounds, or play screen-off.",
     short: "Heavy rain drumming against the roof",
     category: "Rain & Storms",
     character: "Dense overhead rain texture with natural acoustic enclosure, ideal for attic or top-floor rooms."
@@ -352,7 +352,7 @@ export const SOUNDS = Object.freeze({
     name: "Crickets After Dusk",
     seoTitle: "Crickets After Dusk · Evening Crickets Sound",
     metaDesc:
-      "Delicate evening crickets across a meadow, set back in the mix without shrillness. Preview this ad-free night sound for 2:30, or play screen-off.",
+      "Delicate evening crickets across a meadow, set back in the mix without shrillness. Listen ad-free for 30 min daily, or play screen-off.",
     short: "Delicate evening crickets across a meadow",
     category: "Nature & Night",
     character: "Warm nighttime insect chorus set back in the mix to add outdoor depth without shrillness."
@@ -361,7 +361,7 @@ export const SOUNDS = Object.freeze({
     name: "Below the Surface",
     seoTitle: "Below the Surface · Underwater Ambience Sound",
     metaDesc:
-      "Deeply filtered underwater ambience with muted currents gliding over stone. Preview this ad-free sound layer for 2:30, mix 4 stems, or play screen-off.",
+      "Deeply filtered underwater ambience with muted currents gliding over stone. Listen ad-free for 30 min daily, mix 4 stems, or play screen-off.",
     short: "Muted water currents moving over stone",
     category: "Water & Coast",
     character: "Deeply filtered submerged water flow where high frequencies disappear into quiet weight."

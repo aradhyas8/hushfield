@@ -173,4 +173,19 @@ test("technical SEO: sitemap, canonicals, robots/noindex, unique metadata, and v
     assert.ok(!/<link\s+rel="canonical"/i.test(html), `Unexpected canonical on ${rel}`);
     assert.ok(!/<meta\s+property="og:url"/i.test(html), `Unexpected og:url on ${rel}`);
   }
+
+  // Daily 30-minute allowance checks: Noise Lab separation, 1800s default, no stale 2:30 copy
+  const noiseLabHtml = fs.readFileSync(path.join(DIST, "noise-generator", "index.html"), "utf8");
+  assert.ok(noiseLabHtml.includes('data-preview-key="hushfield.noise_lab"'), "Noise Lab must use separate storage key");
+  assert.ok(noiseLabHtml.includes('data-preview-limit="1800"'), "Noise Lab must have 1800s daily limit");
+
+  const engineJs = fs.readFileSync(path.join(DIST, "scripts", "hush-engine.js"), "utf8");
+  assert.ok(engineJs.includes("DEFAULT_PREVIEW = 1800"), "Engine must enforce 1800s (30m) daily limit");
+  assert.ok(engineJs.includes("localDayKey"), "Engine must reset at local midnight");
+
+  for (const [, , routePath] of locMatches) {
+    const fp = routePath === "/" ? path.join(DIST, "index.html") : path.join(DIST, routePath.replace(/^\/+/, ""), "index.html");
+    const html = fs.readFileSync(fp, "utf8");
+    assert.ok(!html.includes("2:30"), `Stale 2:30 copy found on ${routePath}`);
+  }
 });

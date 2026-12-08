@@ -566,27 +566,27 @@
     const dialLabel = $("[data-dial-label]");
     if (dialLabel) {
       dialLabel.innerHTML = s.capped
-        ? `<b>Preview finished</b><a href="#get">Continue in the app</a>`
+        ? `<b>Daily limit reached</b><a href="#get">Continue in the app</a>`
         : s.loading
           ? `<b>${s.place.name}</b>Opening the room…`
           : s.playing
-            ? `<b>${s.place.name}</b>${s.focusOnly ? "Focus session active" : `${fmtLeft(left)} left in preview`}`
-            : `<b>${s.place.name}</b>${s.used > 0 && !s.focusOnly ? `Paused · ${fmtLeft(left)} left` : "Tap to preview"}`;
+            ? `<b>${s.place.name}</b>${s.focusOnly ? "Focus session active" : `${fmtLeft(left)} left today`}`
+            : `<b>${s.place.name}</b>${s.used > 0 && !s.focusOnly ? `Paused · ${fmtLeft(left)} left today` : "Tap to preview"}`;
     }
 
     $$("[data-toggle-play]").forEach((b) => {
       b.setAttribute("aria-pressed", String(s.playing));
-      b.setAttribute("aria-label", s.capped ? "Preview finished" : s.playing ? `Pause ${s.place.name}` : `Play ${s.place.name}`);
+      b.setAttribute("aria-label", s.capped ? "Daily limit reached" : s.playing ? `Pause ${s.place.name}` : `Play ${s.place.name}`);
     });
 
     const embedStatus = $("[data-embed-status]");
     if (embedStatus) {
       embedStatus.innerHTML = s.capped
-        ? `<a href="https://hushfield.xyz/#get" target="_blank" rel="noopener" style="color:var(--color-link)">Preview ended · Continue in Hushfield ↗</a>`
+        ? `<a href="https://hushfield.xyz/#get" target="_blank" rel="noopener" style="color:var(--color-link)">Daily limit reached · Continue in Hushfield ↗</a>`
         : s.loading
           ? "Opening the room…"
           : s.playing
-            ? `${fmtLeft(left)} left in preview`
+            ? `${fmtLeft(left)} left today`
             : "Tap to preview · Hushfield";
     }
     const miniName = $("[data-mini-name]");
@@ -596,7 +596,7 @@
       miniSub.textContent = s.playing
         ? s.focusOnly
           ? "Focus session active"
-          : `${fmtLeft(left)} left in preview`
+          : `${fmtLeft(left)} left today`
         : s.mix.map((l) => sname(l.id)).join(" · ");
     }
     const miniArt = $("[data-mini-art]");
@@ -629,19 +629,19 @@
     if (dialLabel && s.playing && !s.loading && !s.capped) {
       dialLabel.innerHTML = s.focusOnly
         ? `<b>${s.place.name}</b>${fmtLeft(focusLeft)} left in session`
-        : `<b>${s.place.name}</b>${fmtLeft(left)} left in preview`;
+        : `<b>${s.place.name}</b>${fmtLeft(left)} left today`;
     }
     const miniSub = $("[data-mini-sub]");
     if (miniSub && s.playing) {
       miniSub.textContent = s.focusOnly
         ? `${fmtLeft(focusLeft)} left in session`
-        : `${fmtLeft(left)} left in preview`;
+        : `${fmtLeft(left)} left today`;
     }
     const embedStatus = $("[data-embed-status]");
     if (embedStatus && s.playing && !s.loading && !s.capped) {
       embedStatus.textContent = s.focusOnly
         ? `${fmtLeft(focusLeft)} left in session`
-        : `${fmtLeft(left)} left in preview`;
+        : `${fmtLeft(left)} left today`;
     }
   });
 

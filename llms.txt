@@ -11,7 +11,7 @@ Hushfield is an ad-free ambient sound app for iPhone and Android designed for sl
 - Deep Brown Noise: https://hushfield.xyz/sounds/deep-brown-noise/
 - Soft Brown Noise: https://hushfield.xyz/sounds/soft-brown-noise/
 - Noise Lab (brown, pink & white noise generator with warmth filter): https://hushfield.xyz/noise-generator/
-- Custom Sound Mixer (up to 4 layers, 2:30 ad-free browser preview): https://hushfield.xyz/mix/
+- Custom Sound Mixer (up to 4 layers, 30-minute shared daily browser allowance): https://hushfield.xyz/mix/
 - Ambient Focus Timer (5–30m sessions): https://hushfield.xyz/focus-timer/
 
 ## Use Cases & Comparisons

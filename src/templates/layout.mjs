@@ -54,8 +54,8 @@ export function renderLayout({
   <dialog class="cap" data-cap aria-labelledby="cap-h">
     <img class="cap__art" data-cap-art src="/assets/places/${escapeHtml(defaultPlace)}-sm.webp" alt="" width="480" height="270">
     <div class="cap__body">
-      <h2 id="cap-h" tabindex="-1">That was your preview in <span data-cap-place>${escapeHtml(defaultPlaceName)}</span>.</h2>
-      <p>Keep listening in the Hushfield app for iPhone and Android, with a sleep timer that fades out, screen-off playback, and saved mixes.</p>
+      <h2 id="cap-h" tabindex="-1">You've reached today's 30-minute limit in <span data-cap-place>${escapeHtml(defaultPlaceName)}</span>.</h2>
+      <p>Your free browser allowance resets at midnight. Keep listening without daily limits in the Hushfield app for iPhone and Android, with screen-off playback, a fade-out sleep timer, and saved mixes.</p>
       ${renderStoreButtons("preview-end")}
       <form method="dialog"><button class="text-btn">Not now</button></form>
       <p class="cap__alt">Need a 5 to 30 minute study timer? <a href="/focus-timer/">Try Focus Timer →</a></p>

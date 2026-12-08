@@ -5,9 +5,8 @@
   const BASE = (scriptEl && scriptEl.dataset.assets) || "/assets/";
   const MAX_LAYERS = 4;
   const XFADE = 1.4;
-  const DEFAULT_PREVIEW = 150; // 2.5-minute web preview
+  const DEFAULT_PREVIEW = 1800; // 30-minute daily web allowance
   const FADE_OUT = 6;
-  const DAY_MS = 864e5;
   const KEY = "hushfield.preview";
 
   const FOCUS_DURATIONS = [5, 10, 15, 20, 25, 30];
@@ -75,10 +74,23 @@
     return Number.isFinite(num) ? Math.max(5, Math.min(30, num)) : 25;
   }
 
+  function localDayKey(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  let currentDay = localDayKey();
+
   function readSavedPreview(key) {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "null");
-      if (saved && Date.now() - saved.at < DAY_MS) return Number(saved.used) || 0;
+      if (!saved) return 0;
+      const today = localDayKey();
+      if (saved.day) {
+        return saved.day === today ? Math.max(0, Number(saved.used) || 0) : 0;
+      }
+      if (saved.at && localDayKey(new Date(saved.at)) === today) {
+        return Math.max(0, Number(saved.used) || 0);
+      }
     } catch {}
     return 0;
   }
@@ -155,7 +167,7 @@
           localStorage.removeItem(FOCUS_SESSION_KEY);
         }
       } else {
-        localStorage.setItem(storageKey, JSON.stringify({ used: state.used, at: Date.now() }));
+        localStorage.setItem(storageKey, JSON.stringify({ used: state.used, day: currentDay, at: Date.now() }));
       }
     } catch {}
   }
@@ -303,6 +315,7 @@
     }
     state.loading = false;
     state.playing = true;
+    lastT = performance.now();
     emit();
   }
 
@@ -337,7 +350,18 @@
         return;
       }
 
-      if (!state.loading && state.playing) {
+      const today = localDayKey();
+      if (!focusOnly && today !== currentDay) {
+        currentDay = today;
+        state.used = 0;
+        state.capped = false;
+        state.fading = false;
+        persist();
+        emit();
+        emit("hush:tick");
+      }
+
+      if (!state.loading && state.playing && (!ctx || ctx.state === "running")) {
         state.used = Math.min(state.limit, state.used + (nowPerf - lastT) / 1000);
         persist();
       }
@@ -380,6 +404,7 @@
           : state.focusEndAt;
       return {
         ...state,
+        storageKey,
         focusEndAt: effectiveEndAt,
         mix: state.mix.map((l) => ({ ...l }))
       };
@@ -701,6 +726,38 @@
       return api.state;
     }
   };
+
+  if (!focusOnly) {
+    const syncDailyAllowance = () => {
+      const today = localDayKey();
+      if (today !== currentDay) {
+        currentDay = today;
+        state.used = 0;
+        state.capped = false;
+        state.fading = false;
+        persist();
+      } else {
+        state.used = readSavedPreview(storageKey);
+        state.capped = state.used >= state.limit;
+      }
+      if (state.capped && state.playing) {
+        api.pause(0.1);
+        emit();
+        document.dispatchEvent(new CustomEvent("hush:capped", { detail: api.state }));
+      } else {
+        emit();
+        emit("hush:tick");
+      }
+    };
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === storageKey) syncDailyAllowance();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncDailyAllowance();
+    });
+    window.addEventListener("focus", syncDailyAllowance);
+  }
 
   window.Hush = api;
 })();

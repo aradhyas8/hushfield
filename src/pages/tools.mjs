@@ -21,7 +21,7 @@ function buildNoiseGeneratorPage() {
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
           <p class="eyebrow">Noise Lab</p>
           <h1 id="nl-h">Brown, Pink &amp; White Noise Generator</h1>
-          <p class="hero__lede">An interactive 2:30 ad-free browser preview of brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below, and play screen-off on iOS and Android.</p>
+          <p class="hero__lede">An interactive 30-minute daily ad-free browser generator for brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below, and play screen-off on iOS and Android.</p>
           <div class="hero__ctas">${renderStoreButtons("noise_lab")}</div>
         </div>
         ${renderPlayDial("Synthesized Brown Noise", "Preview Brown Noise")}
@@ -52,10 +52,10 @@ function buildNoiseGeneratorPage() {
           <div class="mixer__head">
             <div>
               <p class="ui__title">Tone &amp; Preview</p>
-              <p class="ui__sub">2:30 interactive browser preview · <a href="#get" style="color:var(--color-link)">15m to 2h sleep timer in app →</a></p>
+              <p class="ui__sub">30-minute daily browser allowance · <a href="#get" style="color:var(--color-link)">15m to 2h sleep timer in app →</a></p>
             </div>
             <div class="mixer__actions" style="align-items:center">
-              <span class="eyebrow" data-lab-status style="margin:0;letter-spacing:.04em">Ready · 2:30 preview</span>
+              <span class="eyebrow" data-lab-status style="margin:0;letter-spacing:.04em">Ready · 30 min today</span>
               <button class="btn btn--accent" type="button" data-toggle-play data-lab-play aria-pressed="false" style="padding:0 1.1rem">Play</button>
             </div>
           </div>
@@ -100,14 +100,14 @@ function buildNoiseGeneratorPage() {
 
     ${renderGetBand({
       heading: "Mask noise all night, screen off.",
-      lede: "Browser previews stop at 2:30 or when your phone locks. Keep brown noise and layered rain running ad-free and offline until morning in Hushfield.",
+      lede: "Noise Lab includes 30 minutes of daily browser playback (separate from Places and Sounds) and stops when your phone locks. Keep brown noise and layered rain running ad-free and offline until morning in Hushfield.",
       placement: "noise_lab_bottom"
     })}
   </main>`;
 
   const title = "Brown, Pink & White Noise Generator";
   const description =
-    "Interactive 2:30 brown, pink, and white noise generator with a warmth filter and rain layering. Play ad-free in browser or screen-off in Hushfield.";
+    "Interactive brown, pink, and white noise generator with a warmth filter, rain layering, and 30 min daily browser playback. Play ad-free or screen-off.";
   const jsonLd = graphSchema(
     {
       "@type": "WebApplication",
@@ -137,6 +137,7 @@ function buildNoiseGeneratorPage() {
       path: "/noise-generator/",
       overlayHeader: true,
       hasPlayer: true,
+      bodyAttrs: 'data-preview-key="hushfield.noise_lab" data-preview-limit="1800"',
       extraScripts: ["/scripts/tools.js"],
       jsonLd,
       content
@@ -491,7 +492,7 @@ function buildMixPage() {
 
   const title = "Custom Ambient Sound Mixer (4 Layers)";
   const description =
-    "Mix up to 4 ambient sound layers (rain, fire, wind, and brown noise) in a 2:30 ad-free browser preview. Save custom mixes on-device in Hushfield.";
+    "Mix up to 4 ambient sound layers (rain, fire, wind, and brown noise) with 30 minutes of daily ad-free web listening. Save custom mixes on-device in Hushfield.";
   const jsonLd = graphSchema(
     {
       "@type": "WebApplication",
@@ -521,6 +522,7 @@ function buildMixPage() {
       path: "/mix/",
       overlayHeader: true,
       hasPlayer: true,
+      bodyAttrs: 'data-preview-key="hushfield.noise_lab" data-preview-limit="1800"',
       extraScripts: ["/scripts/tools.js"],
       jsonLd,
       content

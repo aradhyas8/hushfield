@@ -70,7 +70,7 @@ export const USE_CASES = Object.freeze([
     cardSummary: "Hearth firelight, woodland streams, and coastal surf.",
     h1: "Relaxing soundscapes to unwind quietly.",
     metaDesc:
-      "Preview relaxing nature and fireside soundscapes: hearth fire, woodland streams, and coastal surf. Ad-free 2:30 web preview and offline mobile playback.",
+      "Preview relaxing nature and fireside soundscapes: hearth fire, woodland streams, and coastal surf. Ad-free 30-min daily web listening and offline mobile playback.",
     defaultPlace: "fireside-rain-on-the-glass",
     intents: ["relax"],
     mode: "sleep",
@@ -160,7 +160,7 @@ export const COMPARISONS = Object.freeze([
     rows: [
       ["Account required to start", "Yes (onboarding & profile)", "No account required"],
       ["Primary focus", "Guided meditation, stories & courses", "Curated ambient Places & 4-layer mixing"],
-      ["Interactive browser preview", "No 4-layer web mixer preview", "2:30 interactive 4-layer mixer preview"],
+      ["Interactive browser preview", "No 4-layer web mixer preview", "30-min/day interactive 4-layer mixer"],
       ["Listening history & mixes", "Synced to cloud account", "Kept on-device (no account)"],
       ["Platforms", "iOS, Android, Web", "iOS & Android app (plus browser preview)"]
     ]
@@ -178,7 +178,7 @@ export const COMPARISONS = Object.freeze([
     summary:
       "Noisli offers browser soundboards for desk productivity. Hushfield pairs tactile 4-layer mixing with illustrated Places and a mobile sleep timer for iOS and Android.",
     rows: [
-      ["Primary experience", "Web app (1.5 hours/day on free plan)", "iOS & Android app (with 2:30 browser preview)"],
+      ["Primary experience", "Web app (1.5 hours/day on free plan)", "iOS & Android app (30 min/day web listening)"],
       ["Sound experience", "Icon grid soundboard", "Illustrated, curated Places + 4-layer mixer"],
       ["Color noise options", "Audio tracks", "Deep & Soft Brown Noise in-app + Noise Lab preview on web"],
       ["Bedtime fade-out timer", "Desktop-oriented timer", "15m to 2h gradual fade-out in iOS & Android app"],
@@ -199,7 +199,7 @@ export const COMPARISONS = Object.freeze([
       "Portal offers Apple-only nature escapes. Hushfield brings place-based ambient rooms to both iPhone and Android with a live 4-layer browser preview.",
     rows: [
       ["Supported platforms", "Apple-only (iOS/Mac/Vision)", "iOS & Android app (plus browser preview)"],
-      ["Try in browser first", "Marketing site only", "Interactive 2:30 audio & 4-layer mixer preview"],
+      ["Try in browser first", "Marketing site only", "30 min/day audio & 4-layer mixer"],
       ["Custom layer mixing", "Fixed destination mixes", "Blend up to 4 layers at custom levels"],
       ["Brown & color noise", "Nature escapes only", "Deep & Soft Brown Noise in-app + Noise Lab demo on web"],
       ["Custom mixes", "Fixed destination mixes", "Saved on-device in app; shareable preview links on web"]

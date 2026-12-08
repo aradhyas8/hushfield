@@ -34,14 +34,14 @@
       if (labStatus) {
         const left = s.limit - s.used;
         labStatus.textContent = s.capped
-          ? "Preview ended"
+          ? "Daily limit reached"
           : s.loading
             ? "Loading…"
             : s.playing
-              ? `${fmtLabLeft(left)} left`
+              ? `${fmtLabLeft(left)} left today`
               : s.used > 0
-                ? `Paused · ${fmtLabLeft(left)} left`
-                : "Ready · 2:30 preview";
+                ? `Paused · ${fmtLabLeft(left)} left today`
+                : "Ready · 30 min today";
       }
 
       const dialTitle = q("[data-dial-label] b");

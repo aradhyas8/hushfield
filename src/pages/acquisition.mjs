@@ -89,7 +89,7 @@ function buildPlacesIndex() {
       <div class="section__head">
         <span class="eyebrow">Web Preview Catalog</span>
         <h1>Ambient Soundscapes &amp; Virtual Rooms</h1>
-        <p>Try 2:30 ad-free previews of 12 starter Places in your browser with no account. Install Hushfield on iOS and Android for screen-off playback, offline downloads, and a growing library.</p>
+        <p>Listen across 12 starter Places with 30 minutes of shared daily ad-free playback and no account. Install Hushfield on iOS and Android for screen-off playback, offline downloads, and a growing library.</p>
       </div>
       <div class="filter-row" role="group" aria-label="Filter places by intent" data-filter-group="places">
         <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
@@ -461,7 +461,7 @@ function buildSoundPages() {
                 <div class="section__head">
                   <span class="eyebrow">Layer it anywhere</span>
                   <h2 id="places-in-h">Where to use ${escapeHtml(s.name)}</h2>
-                  <p>${escapeHtml(s.name)} is a standalone ${s.synth ? "synthesized Web Audio profile" : "layer"} with a 2:30 ad-free browser preview. Blend it into any room in the <a href="/mix/?p=sound-${id}" style="color:var(--color-link)">Sound Mixer</a>${s.category === "Color Noise" ? ` or shape it with the warmth filter in <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a>` : ""}, or layer over these Places.</p>
+                  <p>${escapeHtml(s.name)} is a standalone ${s.synth ? "synthesized Web Audio profile" : "layer"} included in your 30-minute daily ad-free browser allowance. Blend it into any room in the <a href="/mix/?p=sound-${id}" style="color:var(--color-link)">Sound Mixer</a>${s.category === "Color Noise" ? ` or shape it with the warmth filter in <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a>` : ""}, or layer over these Places.</p>
                 </div>
                 <div class="card-grid">${fallbackPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
               </div>
