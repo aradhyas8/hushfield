@@ -338,6 +338,7 @@
     };
 
     let programmaticScrollUntil = 0;
+    let userMovedWheel = false;
     const setSelectedIndex = (idx) => {
       if (!options.length) return;
       const clamped = Math.max(0, Math.min(options.length - 1, idx));
@@ -357,11 +358,15 @@
       setSelectedIndex(clamped);
       if (scroll) {
         const useAuto = reduce || instant;
-        programmaticScrollUntil = useAuto ? 0 : performance.now() + 420;
-        wheel.scrollTo({
-          left: clamped * getStopW(),
-          behavior: useAuto ? "auto" : "smooth"
-        });
+        programmaticScrollUntil = performance.now() + (useAuto ? 260 : 420);
+        if (useAuto) {
+          wheel.scrollLeft = clamped * getStopW();
+        } else {
+          wheel.scrollTo({
+            left: clamped * getStopW(),
+            behavior: "smooth"
+          });
+        }
       }
       updateWheelVisuals();
     };
@@ -468,6 +473,16 @@
 
       commitIndex(selectedIdx, true, true);
 
+      const syncInitialPosition = () => {
+        if (!userMovedWheel && !H.state.focusActive && wheel) {
+          programmaticScrollUntil = performance.now() + 260;
+          wheel.scrollLeft = selectedIdx * getStopW();
+          updateWheelVisuals();
+        }
+      };
+      document.fonts?.ready?.then(syncInitialPosition);
+      addEventListener("load", syncInitialPosition);
+
       wheel.addEventListener("scroll", () => {
         if (!wheelRaf) {
           wheelRaf = requestAnimationFrame(() => {
@@ -487,11 +502,13 @@
       });
 
       wheel.addEventListener("touchstart", () => {
+        userMovedWheel = true;
         programmaticScrollUntil = 0;
         cancelMomentum();
       }, { passive: true });
 
       wheel.addEventListener("pointerdown", (e) => {
+        userMovedWheel = true;
         programmaticScrollUntil = 0;
         cancelMomentum();
         if (e.pointerType === "touch" || e.button !== 0) return;
