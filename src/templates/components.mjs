@@ -1,0 +1,101 @@
+import { SITE } from "../data/site.mjs";
+import { escapeHtml } from "./layout.mjs";
+
+const APPLE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.3.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.8.8-3.6 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.3 1.2-2.4-.1 0-2.2-.9-2.2-3.2zM14.2 6.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z"/></svg>`;
+const PLAY_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.3 2.6a1.4 1.4 0 0 0-.5 1.1v16.6c0 .45.18.84.5 1.09l8.9-9.4zM14.5 10.6 6.1 1.9l9.9 5.65zM17.9 12l2.9-1.65c.55-.32.55-1.38 0-1.7L17.9 7l-3.1 3.3zM6.1 22.1l8.4-8.7 1.5 1.6z"/></svg>`;
+
+export function renderStoreButtons(placement = "get") {
+  return `<div class="stores">
+    <a class="store" data-link="appStore" data-placement="${escapeHtml(placement)}" href="${SITE.links.appStore}" target="_blank" rel="noopener">${APPLE_SVG}<span><small>Download on the</small>App Store</span></a>
+    <a class="store" data-link="googlePlay" data-placement="${escapeHtml(placement)}" href="${SITE.links.googlePlay}" target="_blank" rel="noopener">${PLAY_SVG}<span><small>Get it on</small>Google Play</span></a>
+  </div>`;
+}
+
+export function renderPlayDial(placeName, ariaLabel) {
+  return `<div class="dial">
+    <button class="dial__btn" type="button" data-toggle-play aria-pressed="false" aria-label="${escapeHtml(ariaLabel || `Play ${placeName}`)}">
+      <span class="dial__halo"></span>
+      <svg class="dial__ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="49" pathLength="1"/>
+        <circle class="prog" cx="50" cy="50" r="49" pathLength="1"/>
+      </svg>
+      <span class="dial__core">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      </span>
+    </button>
+    <p class="dial__label" data-dial-label><b>${escapeHtml(placeName)}</b>Tap to listen</p>
+  </div>`;
+}
+
+export function renderMixerSheet(placeName, layerCount = 3, showShare = true) {
+  return `<div class="ui sheet">
+    <div class="mixer__head">
+      <div>
+        <p class="ui__title">Adjust this place</p>
+        <p class="ui__sub"><b data-mix-place>${escapeHtml(placeName)}</b> · <span data-count>${layerCount} of 4 layers</span></p>
+      </div>
+      <div class="mixer__actions">
+        ${showShare ? `<button class="btn" type="button" data-copy-mix>Copy room link</button>` : ""}
+        <button class="text-btn" type="button" data-reset>Reset</button>
+      </div>
+    </div>
+    <ul class="layers" data-layers></ul>
+    <p class="ui__label">Add a layer</p>
+    <div class="add" data-add></div>
+    <p class="full" data-full hidden>Four layers maximum. Remove one to add another.</p>
+  </div>`;
+}
+
+export function renderAppShowcase() {
+  const shots = SITE.screenshots
+    .map(
+      (s) => `<figure class="phone-shot">
+        <img src="${s.src}" alt="${escapeHtml(s.alt)}" width="390" height="844" loading="lazy">
+        <figcaption>${escapeHtml(s.caption)}</figcaption>
+      </figure>`
+    )
+    .join("");
+
+  return `<section class="section" aria-labelledby="inside-h">
+    <div class="section__inner">
+      <div class="section__head">
+        <span class="eyebrow">Inside the app</span>
+        <h2 id="inside-h">Designed for dark rooms, not bright feeds.</h2>
+        <p>No account walls, no third-party ads, and your saved mixes and listening history stay on your device.</p>
+      </div>
+      <div class="showcase-grid">${shots}</div>
+    </div>
+  </section>`;
+}
+
+export function renderGetBand({
+  heading = "Take it to bed.",
+  lede = "Keep listening on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.",
+  placement = "get"
+} = {}) {
+  return `<section class="get" id="get" aria-labelledby="get-h">
+    <h2 id="get-h">${escapeHtml(heading)}</h2>
+    <p class="get__lede">${escapeHtml(lede)}</p>
+    <ul class="perks">
+      <li><b>A sleep timer that fades</b><span>Pick 15 minutes to 2 hours and the sound eases out on its own.</span></li>
+      <li><b>Screen-off &amp; offline</b><span>Keep your room playing all night with your phone locked or in airplane mode.</span></li>
+      <li><b>Mixes you keep</b><span>Save custom 4-layer rooms on-device and return to them any night.</span></li>
+      <li><b>Places that live</b><span>Some places subtly evolve as you listen, keeping the atmosphere natural.</span></li>
+    </ul>
+    ${renderStoreButtons(placement)}
+    <p class="fineprint">Free to download · No account required · No third-party ads · Optional in-app purchases</p>
+    <p class="fineprint">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
+  </section>`;
+}
+
+export function renderBreadcrumbs(items) {
+  const links = items
+    .map((item, idx) =>
+      idx === items.length - 1
+        ? `<span aria-current="page">${escapeHtml(item.label)}</span>`
+        : `<a href="${item.href}">${escapeHtml(item.label)}</a>`
+    )
+    .join('<span aria-hidden="true">/</span>');
+  return `<nav class="breadcrumbs" aria-label="Breadcrumb">${links}</nav>`;
+}
