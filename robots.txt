@@ -1,1 +1,4 @@
-﻿User-agent: *`nAllow: /`nSitemap: https://hushfield.xyz/sitemap.xml
+﻿User-agent: *
+Allow: /
+
+Sitemap: https://hushfield.xyz/sitemap.xml
