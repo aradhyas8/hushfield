@@ -58,8 +58,10 @@ reference it.
 
 ## Motion
 
-- Motion is four primitives only: the hero's staggered load reveal, the mini player's slide,
-  the play dial's progress ring, and a 1–2px hover lift on cards and store buttons.
+- Motion is limited to: the hero's staggered load reveal, the mini player's slide, the play
+  dial's progress ring, a 120 ms play/pause glyph crossfade, and press/hover feedback on controls.
+- State changes that move neighbouring content — filter results, mixer layers, the intent
+  confirmation, session completion — bridge the gap in 220 ms; moves over ~400 px stay instant.
 - Content reveals never re-run on scroll. All of it collapses under `prefers-reduced-motion`.
 - Headings are always roman. Emphasis is carried by scale, the brass accent or a hairline,
   never by italics or gradient text.

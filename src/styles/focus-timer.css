@@ -43,7 +43,7 @@ body.is-focus-mode .ft-stage::after {
 }
 
 body.is-focus-running .site-head {
-  opacity: 0.52;
+  opacity: 0.62;
 }
 
 body.is-focus-running .site-head:hover,
@@ -310,8 +310,8 @@ body.is-focus-mode .ft-room-jump {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font: 500 0.72rem / 1 var(--font-body);
-  letter-spacing: 0.11em;
+  font: 500 var(--text-2xs) / 1 var(--font-body);
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
   color: var(--color-ink-2);
 }
@@ -631,6 +631,15 @@ body.is-focus-mode .ft-room-jump {
   text-align: center;
   font-size: var(--text-sm);
   color: var(--color-ink-2);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+
+/* The completion card is unhidden, not inserted; start it from the off state. */
+@starting-style {
+  .ft-done {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .ft-done__lead {
@@ -662,7 +671,7 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-done__link:hover {
-  text-decoration: underline;
+  color: var(--color-ink);
 }
 
 .ft-keys {
@@ -795,8 +804,8 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-field-label {
-  font: 600 0.7rem / 1 var(--font-body);
-  letter-spacing: 0.1em;
+  font: 600 var(--text-2xs) / 1 var(--font-body);
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
   color: var(--color-ink-3);
 }
@@ -816,7 +825,6 @@ body.is-focus-mode .ft-room-jump {
 .ft-mixer {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid oklch(32% 0.016 218 / 0.75);
 }
 
 .ft-mixer__title {
@@ -866,7 +874,6 @@ body.is-focus-mode .ft-room-jump {
 .ft-add-drawer {
   margin-top: 0.85rem;
   padding-top: 0.7rem;
-  border-top: 1px solid oklch(32% 0.016 218 / 0.55);
 }
 
 .ft-add-summary {
@@ -1157,5 +1164,8 @@ body.is-focus-mode .ft-room-jump {
   }
   .ft-watch__track {
     scroll-behavior: auto;
+  }
+  .ft-done {
+    transform: none;
   }
 }

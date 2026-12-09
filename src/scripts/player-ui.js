@@ -10,6 +10,9 @@
   const art = (id, sm) => `${BASE}places/${id}${sm ? "-sm" : ""}.webp`;
   const sname = (id) => H.getSoundMeta(id).name;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rootStyle = getComputedStyle(document.documentElement);
+  const FLIP_DURATION = parseFloat(rootStyle.getPropertyValue("--dur-short")) || 220;
+  const FLIP_EASING = rootStyle.getPropertyValue("--ease-out").trim() || "cubic-bezier(0.16, 1, 0.3, 1)";
   const body = document.body;
 
   // Hydrate from URL (?p=...&m=...) if present
@@ -404,6 +407,18 @@
     const firstRender = !mixKey;
     const samePlace = mixKey.split("|")[0] === s.place.id;
     mixKey = key;
+    // Any layer add/remove: capture rows and container height before the list is
+    // rebuilt, so survivors can be bridged from their old positions.
+    const layerChange = !firstRender && samePlace && prevIds.length > 0;
+    const beforeRows = layerChange
+      ? new Map(
+          $$(".layer", layersEl).map((li) => [
+            li.querySelector("[data-remove]")?.dataset.remove,
+            li.getBoundingClientRect()
+          ])
+        )
+      : null;
+    const beforeHeight = layerChange ? layersEl.getBoundingClientRect().height : 0;
     const fresh = (id) => (prevIds.length && !prevIds.includes(id) ? " is-new" : "");
 
     const active = document.activeElement;
@@ -444,6 +459,31 @@
     if (firstRender) $$(".is-new", layersEl).forEach((el) => el.classList.toggle("is-new", false));
     prevIds = s.mix.map((l) => l.id);
     $$("input[type=range]", layersEl).forEach(paint);
+
+    if (layerChange && !reduce) {
+      const afterHeight = layersEl.getBoundingClientRect().height;
+      if (Math.abs(beforeHeight - afterHeight) > 1) {
+        layersEl.classList.add("is-flipping");
+        clearTimeout(layersEl._flipTimer);
+        layersEl._flipTimer = setTimeout(() => layersEl.classList.remove("is-flipping"), FLIP_DURATION + 80);
+        layersEl.animate(
+          [{ height: `${beforeHeight}px` }, { height: `${afterHeight}px` }],
+          { duration: FLIP_DURATION, easing: FLIP_EASING }
+        );
+      }
+      $$(".layer", layersEl).forEach((li) => {
+        const prev = beforeRows.get(li.querySelector("[data-remove]")?.dataset.remove);
+        if (!prev) return;
+        const now = li.getBoundingClientRect();
+        const dx = prev.left - now.left;
+        const dy = prev.top - now.top;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+        li.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+          { duration: FLIP_DURATION, easing: FLIP_EASING }
+        );
+      });
+    }
 
     const full = s.mix.length >= H.MAX_LAYERS;
     if (addEl) {

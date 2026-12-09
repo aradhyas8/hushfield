@@ -90,7 +90,7 @@ export function buildHomePage() {
 
     <section class="note" aria-labelledby="places-h">
       <h2 id="places-h">Or pick the room yourself.</h2>
-      <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/" style="color:var(--color-link)">Places</a> and <a href="/sounds/" style="color:var(--color-link)">sound layers</a>.</p>
+      <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/">Places</a> and <a href="/sounds/">sound layers</a>.</p>
     </section>
     <div class="places" role="region" aria-label="Places"><ul data-places></ul>
       <div class="places__controls">
@@ -104,7 +104,7 @@ export function buildHomePage() {
       <h2 id="tune-h">Then make the room yours.</h2>
       <p>Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
       ${renderMixerSheet("Corner Table, Rain Outside", 3, true)}
-      <p style="margin-top:var(--space-md);color:var(--color-ink-2);font-size:var(--text-sm)">Open a dedicated browser tool: <a href="/mix/" style="color:var(--color-link)">Custom Sound Mixer</a> · <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a> · <a href="/focus-timer/" style="color:var(--color-link)">Focus Timer</a></p>
+      <p class="note__aside">Open a dedicated browser tool: <a href="/mix/">Custom Sound Mixer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/focus-timer/">Focus Timer</a></p>
     </section>
 
     ${renderAppShowcase()}
