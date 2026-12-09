@@ -193,7 +193,7 @@ export function buildLegalPages() {
             ],
             "Helpful Hushfield pages"
           );
-    const content = `<main class="section"><div class="prose">${inner}${legalFooter}${legalLinks}</div></main>${renderGetBand({
+    const content = `<main class="section"><div class="section__inner"><div class="prose">${inner}${legalFooter}${legalLinks}</div></div></main>${renderGetBand({
       heading: "Somewhere quieter, on your phone.",
       lede: "Step into an ambient place for sleep, focus, or a quieter moment. Ad-free, screen-off playback with no account needed.",
       placement: "legal"

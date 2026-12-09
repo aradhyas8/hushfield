@@ -112,21 +112,21 @@ body.is-focus-mode .ft-room-jump {
 
 .ft-instrument__bar {
   width: 100%;
-  max-width: 26rem;
+  max-width: 30rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-sm);
 }
 
 .ft-stage h1.ft-title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(1.35rem, 1.15rem + 0.5vw, 1.7rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.15rem, 1.5rem + 1.8vw, 2.75rem);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
   color: var(--color-ink);
-  white-space: nowrap;
 }
 
 .ft-focus-toggle {
@@ -187,7 +187,7 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-mode-btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 0.85rem;
   border: 0;
   border-radius: var(--radius-pill);
@@ -961,7 +961,7 @@ body.is-focus-mode .ft-room-jump {
 }
 
 .ft-embed-copy {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 0.95rem;
   font-size: var(--text-xs);
 }
@@ -1134,6 +1134,17 @@ body.is-focus-mode .ft-room-jump {
   .ft-btn-primary {
     flex: 1 1 auto;
     min-width: 0;
+  }
+}
+
+@media (max-width: 22.5rem) {
+  .ft-rooms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ft-room-jump__text {
+    white-space: normal;
+    text-overflow: clip;
+    line-height: 1.3;
   }
 }
 

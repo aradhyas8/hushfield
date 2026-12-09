@@ -27,10 +27,10 @@ const COMPLEMENTARY_SOUNDS = {
 
 function renderSoundCard(id, s) {
   const thumb = s.thumb || `/assets/sounds/${id}.webp`;
-  return `<a class="card" href="/sounds/${id}/">
+  return `<a class="card card--sound" href="/sounds/${id}/">
     <div class="card__body">
       <div class="card__row">
-        <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="40" height="40">
+        <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="56" height="56">
         <div>
           <span class="eyebrow">${escapeHtml(s.category)}</span>
           <h3>${escapeHtml(s.name)}</h3>
@@ -150,10 +150,10 @@ function buildPlacePages() {
     const layerLinks = p.layers
       .map(([soundId, vol]) => {
         const s = SOUNDS[soundId];
-        return `<a class="card" href="/sounds/${soundId}/">
+        return `<a class="card card--sound" href="/sounds/${soundId}/">
           <div class="card__body">
             <div class="card__row">
-              <img class="card__thumb" src="/assets/sounds/${soundId}.webp" alt="" width="40" height="40">
+              <img class="card__thumb" src="/assets/sounds/${soundId}.webp" alt="" width="56" height="56">
               <div>
                 <span class="eyebrow">${Math.round(vol * 100)}% default level</span>
                 <h3>${escapeHtml(s.name)}</h3>
@@ -242,7 +242,7 @@ function buildPlacePages() {
             <span class="eyebrow">Inside this Place</span>
             <h2 id="layers-h">Sound layers in this room</h2>
           </div>
-          <div class="card-grid">${layerLinks}</div>
+          <div class="card-grid card-grid--curated">${layerLinks}</div>
         </div>
       </section>
 
@@ -252,7 +252,7 @@ function buildPlacePages() {
             <span class="eyebrow">Similar atmospheres</span>
             <h2 id="related-h">Related Places</h2>
           </div>
-          <div class="card-grid">${related.length ? related : ""}</div>
+          <div class="card-grid card-grid--curated">${related.length ? related : ""}</div>
         </div>
       </section>
 
@@ -295,10 +295,10 @@ function buildSoundsIndex() {
     .map(
       ([id, s]) => {
         const thumb = s.thumb || `/assets/sounds/${id}.webp`;
-        return `<a class="card" href="/sounds/${id}/" data-category="${escapeHtml(s.category)}">
+        return `<a class="card card--sound" href="/sounds/${id}/" data-category="${escapeHtml(s.category)}">
       <div class="card__body">
         <div class="card__row">
-          <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="40" height="40">
+          <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="56" height="56">
           <div>
             <span class="eyebrow">${escapeHtml(s.category)}</span>
             <h2>${escapeHtml(s.name)}</h2>
@@ -325,7 +325,7 @@ function buildSoundsIndex() {
         <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
         ${categoryChips}
       </div>
-      <div class="card-grid">${cards}</div>
+      <div class="card-grid card-grid--sounds">${cards}</div>
       ${renderFilterScript("sounds", "card.dataset.category === val")}
       <div style="margin-top:var(--space-xl)">
         <span class="eyebrow">Explore more</span>
@@ -454,7 +454,7 @@ function buildSoundPages() {
                   <span class="eyebrow">Featured in</span>
                   <h2 id="places-in-h">Places using ${escapeHtml(s.name)}</h2>
                 </div>
-                <div class="card-grid">${featuredIn.map((p) => renderPlaceCard(p)).join("")}</div>
+                <div class="card-grid card-grid--curated">${featuredIn.map((p) => renderPlaceCard(p)).join("")}</div>
               </div>
             </section>`
           : `<section class="section" aria-labelledby="places-in-h">
@@ -464,7 +464,7 @@ function buildSoundPages() {
                   <h2 id="places-in-h">Where to use ${escapeHtml(s.name)}</h2>
                   <p>${escapeHtml(s.name)} is a standalone ${s.synth ? "synthesized Web Audio profile" : "layer"} included in your 30-minute daily ad-free browser allowance. Blend it into any room in the <a href="/mix/?p=sound-${id}" style="color:var(--color-link)">Sound Mixer</a>${s.category === "Color Noise" ? ` or shape it with the warmth filter in <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a>` : ""}, or layer over these Places.</p>
                 </div>
-                <div class="card-grid">${fallbackPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
+                <div class="card-grid card-grid--curated">${fallbackPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
               </div>
             </section>`
       }
@@ -477,7 +477,7 @@ function buildSoundPages() {
                   <span class="eyebrow">${escapeHtml(relatedSoundsHeading)}</span>
                   <h2 id="rel-sound-h">Related Sounds</h2>
                 </div>
-                <div class="card-grid">${sameCategory}</div>
+                <div class="card-grid card-grid--curated">${sameCategory}</div>
               </div>
             </section>`
           : ""
@@ -586,7 +586,7 @@ function buildUseCasePages() {
             <h2 id="uc-places-h">${escapeHtml(uc.placesHeading)}</h2>
             <p>${uc.highlights.map(escapeHtml).join(" · ")}</p>
           </div>
-          <div class="card-grid">${matchedPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
+          <div class="card-grid card-grid--curated">${matchedPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
         </div>
       </section>
 
@@ -767,14 +767,14 @@ function buildComparisonPages() {
             <span class="eyebrow">Listen before you install</span>
             <h2 id="comp-places-h">Featured Places to preview</h2>
           </div>
-          <div class="card-grid">${featuredPlaces}</div>
+          <div class="card-grid card-grid--curated">${featuredPlaces}</div>
         </div>
       </section>
 
       <section class="section" aria-labelledby="comp-more-h">
         <div class="section__inner">
           <div class="section__head"><h2 id="comp-more-h">More comparisons</h2></div>
-          <div class="card-grid">${otherComps}</div>
+          <div class="card-grid card-grid--curated">${otherComps}</div>
         </div>
       </section>
 
