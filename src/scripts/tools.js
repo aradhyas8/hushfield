@@ -1006,7 +1006,7 @@
   const syncEmbedCode = () => {
     if (!embedOut) return;
     const url = H.exportMixUrl("https://hushfield.xyz/embed/");
-    embedOut.value = `<iframe src="${url}" width="100%" height="120" style="border:0;border-radius:14px;overflow:hidden" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield"></iframe>`;
+    embedOut.value = `<iframe src="${url}" width="100%" height="140" style="border:0;border-radius:14px;overflow:hidden" loading="lazy" allow="autoplay" title="${H.state.place.name} - Hushfield"></iframe>`;
   };
   if (embedOut) {
     document.addEventListener("hush:change", syncEmbedCode);

@@ -4,51 +4,77 @@
 
 ## Visual World
 
-**THESIS:** A nocturnal listening room where the real Hushfield interface emerges from quiet darkness, not a generic SaaS dashboard.
-**OWN-WORLD:** Deep mineral green-black fields, warm cream type, muted brass lines, and soft amber pools of light; editorial serif display paired with a precise sans-serif.
-**STORY:** Visitors understand that Hushfield is a mobile ambient sound app, are walked through the four screens that make up the app, see the real library, then choose a store.
-**FIRST VIEWPORT:** A detached floating nav pill spans the top centre; the large serif promise and store actions sit left while a real, upright app screen in an iPhone frame rises from a low amber glow on the right.
-**FORM:** Workbench — a guided product tour. Numbered stages alternate side to side, each pairing one real capture with one short annotation. The screenshots are the argument; the copy is caption-weight.
+**THESIS:** A nocturnal listening room where the real Hushfield sound library emerges from quiet darkness, not a generic SaaS dashboard.
+**OWN-WORLD:** Deep mineral green-black fields, warm cream type, muted brass and teal lines, and soft amber pools of light; editorial serif display paired with a precise sans-serif.
+**STORY:** Visitors understand that Hushfield is a mobile ambient sound app, preview the real Places and Sounds in the browser, then choose a store.
+**FIRST VIEWPORT:** A blurred Place photograph sits behind a large serif promise and store actions on the left, with the play dial and the current Place name on the right. The header is a quiet wordmark, four section links, an Explore menu and one cream "Get the app" control.
+**FORM:** An editorial listening catalogue. Places are large landscape cards, Sounds are compact thumb rows, and every product page opens the same four-layer preview before the store band.
 
 ## Tokens
 
-All tokens live in [`tokens.css`](tokens.css) and are the single source of truth. Nothing in
-`marketing.css` may inline a colour or a `font-family`; add a token first, then reference it.
+All tokens live in [`src/styles/tokens.css`](src/styles/tokens.css) and are the single source of
+truth. Build output copies `src/styles`; the root-level `tokens.css`, `styles.css`, `home.css` and
+`marketing.css` are legacy files and are not part of the current build. Add a token first, then
+reference it.
 
-- Background `#111613`, surface `#171d19`, raised surface `#202720`, brand tile `#0a1d17`.
-- Primary text `#f5efe3`, secondary text `#c9c2b5`, brass accent `#c5a46d`.
-- Display type: Cormorant Garamond. UI type: Manrope. Two families, no third.
-- Borders are warm, low-contrast hairlines. Shadows are restrained, tight and dark — never a glow.
-- Spacing is a 4pt scale (`--space-2xs` … `--space-3xl`); section padding varies section to section on purpose.
+- Background, raised surfaces, rules and ink are OKLCH values in `tokens.css`; do not inline a
+  new colour in a component.
+- Display type: self-hosted **Hushfield Serif** (`assets/fonts/hushfield-serif.woff2`). UI type:
+  **Geist** (400/500/600) with a system sans fallback. Two families, no third.
+- Type scale: `--text-2xs` 11px, `--text-xs` 12px, `--text-sm` 14px, `--text-base` 16px,
+  `--text-md` 17px, `--text-lg` 20–24px, `--text-xl` 24–36px, `--text-display` 38–58px.
+  Display type is roman; tracking is `-0.025em`. Body measure is 34rem; legal prose uses the
+  same measure.
+- Spacing is a 4pt scale (`--space-2xs` … `--space-3xl`). Sections use `--section-space`
+  (56–88px). Page width is `--max-width: 76rem`, gutter `clamp(1rem, 4vw, 3.5rem)`.
+- Borders are warm, low-contrast hairlines. Content surfaces are flat; shadows are reserved for
+  floating chrome (nav panel, mini player, dialog), never for cards.
+- Cards use `--radius-card: 14px`; panels use `--radius-md: 18px`. The play dial and the focused
+  start/play actions are the only true accent-orange elements. Selection states (filters, noise
+  profiles, room pills) use teal.
+
+## Layout
+
+- Header, hero, section content and footer share one 76rem frame and the same inner gutter, so
+  text edges line up across page types.
+- Section heads at desktop are two columns: eyebrow and heading left, lede right, baseline
+  aligned. Section heads that contain an H1 stay stacked.
+- Places use a 4-column grid at ≥1200px, 3 columns at 1024–1199px, 2 at 640–1023px, 1 below.
+  Sounds use 3 columns at desktop (33 tiles fit 11 clean rows), 2 on tablet, 1 on mobile.
+  Curated 3–5 item groups centre their final row; a two-card row stays left-aligned.
+- Hero mobile order is always breadcrumb → pill or eyebrow → H1 → lede → store actions → dial.
+  The home page follows the same order; the dial is never hoisted above the promise.
+- Tool pages keep their functional layouts but share the type scale, panel radius, section
+  spacing and cream primary nav control. The Focus Timer is an instrument page and keeps its
+  centred clock; Noise Lab and the Mixer keep their atmospheric hero art.
 
 ## Logo
 
 - The mark is `assets/brand/hushfield-symbol.svg` — the white *h* on dark mineral. It is used
   as-is; do not recolour, redraw, or restack it.
-- Web tiles round the square at 27 % so the mark reads as an app icon in a browser chrome.
-- Header and footer pair the mark with the wordmark set in Cormorant Garamond.
+- Web tiles round the square so the mark reads as an app icon in browser chrome.
+- Header and footer pair the mark with the wordmark set in Hushfield Serif.
 - The same mark is the favicon and drives the legal/support pages' `.brand-logo-mark`.
 
-## Layout & Motion
+## Motion
 
-- Generous vertical breathing room, strong editorial scale, and real screenshots without distortion.
-- Screenshots sit inside an iPhone frame built to real iPhone 15 Pro geometry (2.165 screen aspect,
-  14 % corner radius, ~3 % rail, Dynamic Island at 30 % width). The frame scales from one custom
-  property, `--dev-w`, which carries a `vw` term so it never outgrows its column. The contained
-  interface is never altered or cropped.
-- Headings are always roman. Emphasis is carried by the brass accent, never by italics.
-- Motion is three primitives only: a staggered load reveal in the hero, the sticky bar's slide,
-  and a 1–2 px hover translate on store buttons. All of it collapses under `prefers-reduced-motion`.
+- Motion is limited to: the hero's staggered load reveal, the mini player's slide, the play
+  dial's progress ring, a 120 ms play/pause glyph crossfade, and press/hover feedback on controls.
+- State changes that move neighbouring content — filter results, mixer layers, the intent
+  confirmation, session completion — bridge the gap in 220 ms; moves over ~400 px stay instant.
+- Content reveals never re-run on scroll. All of it collapses under `prefers-reduced-motion`.
+- Headings are always roman. Emphasis is carried by scale, the brass accent or a hairline,
+  never by italics or gradient text.
 
 ## Copy rules
 
-Every number and product name on the page is taken from a real app capture in
-`assets/screenshots/` — the four intents, the four-layer mix ceiling, the
-62/38/26/72 % slider values, and the six named atmospheres. **Do not add a metric the app does
-not show, and do not state a total atmosphere count — the library grows over time.** If a proof
-slot has no real number, cut the slot.
+Every number and product name on the page is taken from the real app or catalogue — the four
+intents, the four-layer mix ceiling, the 62/38/26/72 % slider values, and the named atmospheres.
+**Do not add a metric the app does not show, and do not state a total atmosphere count — the
+library grows over time.** If a proof slot has no real number, cut the slot.
 
 ## Verified viewports
 
-`index.html` is checked at 320 / 375 / 414 / 768 / 1200 / 1440 px for horizontal overflow,
-two-line clickable text, and sub-44px hit targets. Re-run that check after any layout change.
+Run `node scripts/build.mjs`, serve `dist/`, then check 320 / 375 / 414 / 768 / 1024 / 1200 / 1440
+px for horizontal overflow, clipped text, two-line clickable text and sub-44px hit targets.
+`node tests/site.test.mjs` and `node --test tests/` cover link integrity and build output.

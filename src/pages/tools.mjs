@@ -14,7 +14,7 @@ import {
 
 function buildNoiseGeneratorPage() {
   const content = `<main data-noise-lab>
-    <section class="hero hero--compact" aria-labelledby="nl-h">
+    <section class="hero hero--compact hero--tool" aria-labelledby="nl-h">
       <div class="hero__art" style="background-image:url(/assets/places/below-the-falls.webp)"></div>
       <div class="hero__inner">
         <div>
@@ -413,11 +413,12 @@ function buildMixPage() {
   ).join("");
 
   const content = `<main>
-    <section class="hero hero--compact" aria-labelledby="mix-page-h">
+    <section class="hero hero--compact hero--tool" aria-labelledby="mix-page-h">
       <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
       <div class="hero__inner">
         <div>
           ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Room Preview" }])}
+          <p class="eyebrow">Sound Mixer</p>
           <h1 id="mix-page-h">Custom Ambient Sound Mixer</h1>
           <p class="hero__lede">Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on iOS and Android for ad-free, screen-off playback.</p>
           <div class="hero__ctas">${renderStoreButtons("mix_hero")}</div>
