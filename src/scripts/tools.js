@@ -26,11 +26,10 @@
     const profileName = (id) =>
       ({ "synth:brown": "Brown Noise", "synth:pink": "Pink Noise", "synth:white": "White Noise" })[id] || "Noise Lab";
     const rangeValText = (v) => (v <= 0 ? "muted" : `${v} percent`);
-    // Mixer layer sliders are rendered by player-ui.js; dress them as ed-range
-    // and keep aria-valuetext in sync so volume is spoken, not just seen.
+    // Mixer layer sliders are rendered by player-ui.js and styled editorially
+    // in components.css; keep aria-valuetext in sync so volume is spoken, not seen.
     const enhanceLayers = () => {
       qa("[data-layers] input[type=range]").forEach((inp) => {
-        inp.classList.add("ed-range");
         inp.setAttribute("aria-valuetext", rangeValText(Number(inp.value)));
       });
     };
@@ -39,7 +38,13 @@
       const s = H.state;
       const activeSynth = s.mix.find((l) => l.id.startsWith("synth:"));
       if (activeSynth) activeColor = activeSynth.id;
-      const name = profileName(activeColor);
+      // Name follows the actual mix: the synth colour when present, otherwise
+      // the remaining recording layers (e.g. after the synth layer is removed).
+      const name = activeSynth
+        ? profileName(activeSynth.id)
+        : s.mix.length
+          ? s.mix.map((l) => H.getSoundMeta(l.id).name || "Noise Lab").join(" · ")
+          : "Noise Lab";
 
       qa("[data-noise-color]").forEach((b) => {
         const on = Boolean(activeSynth && b.dataset.noiseColor === activeSynth.id);
