@@ -345,7 +345,7 @@ function buildPlacePages() {
               <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
               <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
             </button>
-            <p class="ed-status pl-status" data-dial-label role="status"><b>${escapeHtml(p.name)}</b>Tap to preview</p>
+            <p class="ed-status pl-status" data-dial-label><b>${escapeHtml(p.name)}</b>Tap to preview</p>
           </div>
           <div class="pl-hero__stores">${renderStoreButtons(`place_${p.id}`)}</div>
         </div>
