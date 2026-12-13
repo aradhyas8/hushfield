@@ -80,6 +80,9 @@
     heroArt.classList.add("is-leaving");
     const preload = new Image();
     preload.onload = () => {
+      // A newer place may have superseded this one while loading (follow
+      // mode, rapid clicks); stale loads must not overwrite the hero art.
+      if (heroShown !== id) return;
       heroArt.style.backgroundImage = `url(/assets/places/${id}.webp)`;
       heroArt.classList.remove("is-leaving");
     };
@@ -195,6 +198,7 @@
       renderShifts();
       renderLayers();
     }
+    syncState();
   }
 
   /* ---------- playback sync ---------- */
@@ -202,7 +206,11 @@
   const capLine = $("[data-ro-capline]");
   function syncState() {
     const st = H.state;
-    const name = places[st.place.id]?.name || st.place.name || places[curPlace].name;
+    // Name follows playback while playing; when paused/idle the controls play
+    // curPlace, so label and status must name curPlace (not the engine default).
+    const name = st.playing
+      ? places[st.place.id]?.name || st.place.name || places[curPlace].name
+      : places[curPlace].name;
     tuneBtn?.classList.toggle("is-playing", Boolean(st.playing));
     tuneBtn?.setAttribute(
       "aria-label",
@@ -216,10 +224,10 @@
       say(`${name} is playing. ${mins} min left today.`);
     } else if (st.hasPlayed) say(`${name} is paused.`);
     else say("Sound starts quietly.");
-    // Follow playback into the hero art when another place takes over.
-    // Guarded by hasPlayed: before first play the engine still sits on its
-    // default place, which must not fight the on-now hero art.
-    if (st.hasPlayed && st.place.id && places[st.place.id] && st.place.id !== heroShown) showHeroArt(st.place.id);
+    // Follow playback into the hero art only while actually playing: before
+    // first play (and after pause) the engine place may be its default, which
+    // must not fight the on-now hero art managed by setNow.
+    if (st.playing && st.place.id && places[st.place.id] && st.place.id !== heroShown) showHeroArt(st.place.id);
   }
   document.addEventListener("hush:change", syncState);
   document.addEventListener("hush:tick", syncState);
