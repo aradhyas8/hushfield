@@ -26,12 +26,13 @@ const COMPLEMENTARY_SOUNDS = {
 };
 
 function renderSoundCard(id, s, tag) {
+  const label = tag === undefined ? s.category : tag;
   return `<li><a class="ed-row" href="/sounds/${id}/" data-sound-row data-category="${escapeHtml(s.category)}">
     <span class="ed-row__body">
       <span class="ed-row__name">${escapeHtml(s.name)}</span>
       <span class="ed-row__meta">${escapeHtml(s.short)}</span>
     </span>
-    <span class="ed-row__tag">${escapeHtml(tag || s.category)}</span>
+    ${label ? `<span class="ed-row__tag">${escapeHtml(label)}</span>` : ""}
   </a></li>`;
 }
 
@@ -357,7 +358,7 @@ function buildSoundsIndex() {
         .filter(([, s]) => s.category === cat)
         .map(([id, s]) => {
           const n = featuredCount(id);
-          return renderSoundCard(id, s, n ? `${n} Place${n === 1 ? "" : "s"}` : s.category);
+          return renderSoundCard(id, s, n ? `${n} Place${n === 1 ? "" : "s"}` : "");
         })
         .join("");
       return `<section class="snd-group" data-filter-group-section aria-labelledby="snd-cat-${slug}">
@@ -525,7 +526,7 @@ function buildSoundPages() {
               <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
               <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
             </button>
-            <p class="ed-status snd-status" data-dial-label role="status"><b>${escapeHtml(s.name)}</b>Tap to preview</p>
+            <p class="ed-status snd-status" data-dial-label><b>${escapeHtml(s.name)}</b>Tap to preview</p>
           </div>
           <div class="snd-hero__stores">${renderStoreButtons(`sound_${id}`)}</div>
         </div>
