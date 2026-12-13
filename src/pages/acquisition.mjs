@@ -52,6 +52,71 @@ function renderPlaceCard(p, headingTag = "h3") {
   </a>`;
 }
 
+const INTENT_LABEL = Object.fromEntries(
+  INTENTS.map((i) => [i.id, i.id === "mask" ? "Mask" : i.name])
+);
+
+// Editorial index row for place lists on /places/ and place pages.
+// renderPlaceCard stays for the sound/use-case/comparison templates.
+function renderPlaceRow(p, index, headingTag = "h3") {
+  const lead = String(index + 1).padStart(2, "0");
+  return `<li><a class="ed-row pl-row" href="/places/${p.id}/" data-intent="${escapeHtml(p.intent)}" data-also="${escapeHtml(p.also.join(","))}" data-pl-place="${p.id}" data-pl-name="${escapeHtml(p.name)}" data-pl-meta="${escapeHtml(`${INTENT_LABEL[p.intent] || p.intent} · ${p.duration}`)}">
+    <span class="ed-row__lead num">${lead}</span>
+    <span class="ed-row__body"><${headingTag} class="ed-row__name">${escapeHtml(p.name)}</${headingTag}><span class="ed-row__meta">${escapeHtml(p.short)} · ${escapeHtml(p.duration)}</span></span>
+    <span class="ed-row__tag">${escapeHtml(INTENT_LABEL[p.intent] || p.intent)}</span>
+  </a></li>`;
+}
+
+function renderPlaceFilterScript() {
+  return `<script>
+(() => {
+  const root = document.querySelector("[data-pl-index]");
+  if (!root) return;
+  const rows = Array.from(root.querySelectorAll("[data-pl-place]"));
+  const imgs = Array.from(root.querySelectorAll("[data-pl-art]"));
+  const capName = root.querySelector("[data-pl-art-name]");
+  const capMeta = root.querySelector("[data-pl-art-meta]");
+  const status = root.querySelector("[data-pl-status]");
+  const show = (id) => {
+    const row = rows.find((r) => r.dataset.plPlace === id);
+    if (!row) return;
+    imgs.forEach((im) => im.classList.toggle("is-cur", im.dataset.plArt === id));
+    rows.forEach((r) => r.classList.toggle("is-active", r === row));
+    if (capName) capName.textContent = row.dataset.plName;
+    if (capMeta) capMeta.textContent = row.dataset.plMeta;
+  };
+  rows.forEach((row) => {
+    row.addEventListener("mouseenter", () => show(row.dataset.plPlace));
+    row.addEventListener("focus", () => show(row.dataset.plPlace));
+  });
+  const btns = Array.from(root.querySelectorAll("[data-pl-filter]"));
+  btns.forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const val = btn.dataset.plFilter;
+      btns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      let visible = 0;
+      let firstVisible = null;
+      rows.forEach((row) => {
+        const match =
+          val === "all" ||
+          row.dataset.intent === val ||
+          (row.dataset.also || "").split(",").includes(val);
+        const li = row.closest("li");
+        if (li) li.hidden = !match;
+        if (match) {
+          visible += 1;
+          if (!firstVisible) firstVisible = row;
+        }
+      });
+      if (status) status.textContent = \`\${visible} place\${visible === 1 ? "" : "s"}\`;
+      const current = rows.find((r) => r.classList.contains("is-active"));
+      if (firstVisible && (!current || current.closest("li")?.hidden)) show(firstVisible.dataset.plPlace);
+    })
+  );
+})();
+</script>`;
+}
+
 function renderFilterScript(groupName, matchFnBody) {
   return `<script>
 (() => {
@@ -124,28 +189,47 @@ function renderFilterScript(groupName, matchFnBody) {
 }
 
 function buildPlacesIndex() {
-  const cards = PLACES.map((p) => renderPlaceCard(p, "h2")).join("");
-  const intentChips = INTENTS.map(
-    (i) =>
-      `<button class="chip" type="button" data-filter="${escapeHtml(i.id)}" aria-pressed="false">${escapeHtml(i.id === "mask" ? "Mask" : i.name)}</button>`
+  const rows = PLACES.map((p, i) => renderPlaceRow(p, i, "h2")).join("");
+  const first = PLACES[0];
+  const artImgs = PLACES.map(
+    (p, i) =>
+      `<img data-pl-art="${p.id}"${i === 0 ? ' class="is-cur"' : ""} src="/assets/places/${p.id}.webp" alt="" width="960" height="1200" loading="lazy" decoding="async">`
   ).join("");
-  const content = `<main class="section page-with-backdrop">
-    <div class="page-backdrop" style="--backdrop-art:url(/assets/places/corner-table-rain-outside.webp)" aria-hidden="true"><div class="page-backdrop__art"></div></div>
-    <div class="section__inner">
-      ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}
-      <div class="section__head">
-        <span class="eyebrow">Web Preview Catalog</span>
-        <h1>Ambient Soundscapes &amp; Virtual Rooms</h1>
-        <p>Listen across 12 starter Places with 30 minutes of shared daily ad-free playback and no account. Install Hushfield on iOS and Android for screen-off playback, offline downloads, and a growing library.</p>
+  const intentBtns = INTENTS.map(
+    (i) =>
+      `<button class="ed-textbtn" type="button" data-pl-filter="${escapeHtml(i.id)}" aria-pressed="false">${escapeHtml(INTENT_LABEL[i.id] || i.name)}</button>`
+  ).join("");
+  const content = `<main class="pl" data-pl-index>
+    <section class="ed-hero ed-hero--short" aria-labelledby="places-h">
+      <div class="ed-hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
+      <div class="ed-hero__inner">
+        <div class="ed-crumbs">${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}</div>
+        <p class="ed-eyebrow">Web Preview Catalog</p>
+        <h1 class="ed-hero__title" id="places-h">Ambient Soundscapes &amp; Virtual Rooms</h1>
+        <p class="ed-hero__lede">Listen across 12 starter Places with 30 minutes of shared daily ad-free playback and no account. Install Hushfield on iOS and Android for screen-off playback, offline downloads, and a growing library.</p>
       </div>
-      <div class="filter-row" role="group" aria-label="Filter places by intent" data-filter-group="places">
-        <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
-        ${intentChips}
+    </section>
+
+    <section class="ed-section" aria-labelledby="places-list-h">
+      <div class="ed-head ed-rv">
+        <h2 id="places-list-h">All twelve places</h2>
+        <p>Choose a place to step inside, or filter by what you need tonight. Each one opens with its layers ready to preview here.</p>
       </div>
-      <div class="card-grid">${cards}</div>
-      ${renderFilterScript("places", "card.dataset.intent === val || (card.dataset.also || '').split(',').includes(val)")}
-      <div style="margin-top:var(--space-xl)">
-        <span class="eyebrow">Explore more</span>
+      <div class="pl-filters ed-rv" role="group" aria-label="Filter places by intent">
+        <button class="ed-textbtn" type="button" data-pl-filter="all" aria-pressed="true">All</button>
+        ${intentBtns}
+      </div>
+      <p class="ed-status pl-count num" data-pl-status role="status">${PLACES.length} places</p>
+      <div class="pl-schedule">
+        <ol class="ed-index pl-list ed-rv">${rows}</ol>
+        <figure class="ed-figure pl-art ed-sticky ed-rv" aria-hidden="true">
+          <div class="pl-art__frame">${artImgs}</div>
+          <figcaption><b data-pl-art-name>${escapeHtml(first.name)}</b><span class="num" data-pl-art-meta>${escapeHtml(`${INTENT_LABEL[first.intent] || first.intent} · ${first.duration}`)}</span></figcaption>
+        </figure>
+      </div>
+      ${renderPlaceFilterScript()}
+      <div class="ed-quiet pl-quiet ed-rv">
+        <p class="ed-eyebrow">Explore more</p>
         ${renderLinkRow(
           [
             { href: "/sounds/", label: `Browse ${Object.keys(SOUNDS).length} Sound Layers` },
@@ -161,7 +245,7 @@ function buildPlacesIndex() {
           "Explore sounds, tools, and use cases"
         )}
       </div>
-    </div>
+    </section>
   </main>${renderGetBand({ placement: "places_index" })}`;
 
   const description =
@@ -186,6 +270,7 @@ function buildPlacesIndex() {
       description,
       path: "/places/",
       jsonLd,
+      extraStyles: ["/styles/places.css"],
       content
     })
   };
@@ -194,28 +279,22 @@ function buildPlacesIndex() {
 function buildPlacePages() {
   return PLACES.map((p) => {
     const layerLinks = p.layers
-      .map(([soundId, vol]) => {
+      .map(([soundId, vol], i) => {
         const s = SOUNDS[soundId];
-        return `<a class="card card--sound" href="/sounds/${soundId}/">
-          <div class="card__body">
-            <div class="card__row">
-              <img class="card__thumb" src="/assets/sounds/${soundId}.webp" alt="" width="56" height="56">
-              <div>
-                <span class="eyebrow">${Math.round(vol * 100)}% default level</span>
-                <h3>${escapeHtml(s.name)}</h3>
-              </div>
-            </div>
-            <p>${escapeHtml(s.short)}</p>
-          </div>
-        </a>`;
+        const pct = Math.round(vol * 100);
+        return `<li><a class="ed-row pl-layer-row" href="/sounds/${soundId}/">
+          <span class="ed-row__lead num">${String(i + 1).padStart(2, "0")}</span>
+          <span class="ed-row__body"><h3 class="ed-row__name">${escapeHtml(s.name)}</h3><span class="ed-row__meta">${escapeHtml(s.short)}</span></span>
+          <span class="ed-row__tag num">${pct}% default</span>
+        </a></li>`;
       })
       .join("");
 
     const placeIntents = [...new Set([p.intent, ...p.also])];
     const placeLinks = [
-      { href: `/mix/?p=${p.id}`, label: "Customize in Sound Mixer", btn: true },
+      { href: `/mix/?p=${p.id}`, label: "Customize in Sound Mixer" },
       ...(placeIntents.includes("focus") || placeIntents.includes("mask")
-        ? [{ href: "/focus-timer/", label: "Pair with Focus Timer", btn: true }]
+        ? [{ href: "/focus-timer/", label: "Pair with Focus Timer" }]
         : []),
       ...placeIntents.map((intent) => INTENT_USE_CASE[intent]).filter(Boolean),
       ...(placeIntents.includes("mask") ? [{ href: "/noise-generator/", label: "Noise Lab" }] : [])
@@ -230,10 +309,8 @@ function buildPlacePages() {
         !primaryRelated.includes(other) &&
         p.also.some((a) => other.intent === a || other.also.includes(a))
     );
-    const related = [...primaryRelated, ...secondaryRelated]
-      .slice(0, 3)
-      .map((other) => renderPlaceCard(other))
-      .join("");
+    const relatedList = [...primaryRelated, ...secondaryRelated].slice(0, 3);
+    const related = relatedList.map((other, i) => renderPlaceRow(other, i)).join("");
 
     const jsonLd = graphSchema(
       {
@@ -251,56 +328,61 @@ function buildPlacePages() {
       ])
     );
 
-    const content = `<main>
-      <section class="hero hero--compact" aria-labelledby="place-h">
-        <div class="hero__art" style="background-image:url(/assets/places/${p.id}.webp)"></div>
-        <div class="hero__inner">
-          <div>
-            ${renderBreadcrumbs([
-              { label: "Home", href: "/" },
-              { label: "Places", href: "/places/" },
-              { label: p.name }
-            ])}
-            <span class="pill">${escapeHtml(p.intent)} · ${escapeHtml(p.duration)}</span>
-            <h1 id="place-h">${escapeHtml(p.name)}</h1>
-            <p class="hero__lede">${escapeHtml(p.desc)}</p>
-            <div class="hero__ctas">${renderStoreButtons(`place_${p.id}`)}</div>
+    const content = `<main class="pl">
+      <section class="hero ed-hero pl-hero" aria-labelledby="place-h">
+        <div class="ed-hero__art hero__art" style="background-image:url(/assets/places/${p.id}.webp)"></div>
+        <div class="ed-hero__inner">
+          <div class="ed-crumbs">${renderBreadcrumbs([
+            { label: "Home", href: "/" },
+            { label: "Places", href: "/places/" },
+            { label: p.name }
+          ])}</div>
+          <p class="ed-eyebrow">${escapeHtml(INTENT_LABEL[p.intent] || p.intent)} · ${escapeHtml(p.duration)}</p>
+          <h1 class="ed-hero__title" id="place-h">${escapeHtml(p.name)}</h1>
+          <p class="ed-hero__lede">${escapeHtml(p.desc)}</p>
+          <div class="pl-tunerow" id="tune-h">
+            <button class="ed-tune" type="button" data-toggle-play aria-pressed="false" aria-label="Play ${escapeHtml(p.name)}">
+              <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+              <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            </button>
+            <p class="ed-status pl-status" data-dial-label role="status"><b>${escapeHtml(p.name)}</b>Tap to preview</p>
           </div>
-          ${renderPlayDial(p.name, `Play ${p.name}`)}
+          <div class="pl-hero__stores">${renderStoreButtons(`place_${p.id}`)}</div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="mix-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Interactive Preview</span>
-            <h2 id="mix-h">Preview ${escapeHtml(p.name)}</h2>
-            <p>Adjust any layer below or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device.</p>
-          </div>
+      <section class="ed-section" aria-labelledby="mix-h">
+        <div class="ed-head ed-rv">
+          <h2 id="mix-h">Preview ${escapeHtml(p.name)}</h2>
+          <p>Adjust any layer below or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device.</p>
+        </div>
+        <div class="pl-mix ed-rv">
           ${renderMixerSheet(p.name, p.layers.length, true, { wide: true })}
+        </div>
+        <div class="ed-quiet pl-quiet ed-rv">
           ${renderLinkRow(placeLinks, "Tools and related use cases")}
         </div>
       </section>
 
-      <section class="section" aria-labelledby="layers-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Inside this Place</span>
-            <h2 id="layers-h">Sound layers in this room</h2>
-          </div>
-          <div class="card-grid card-grid--curated">${layerLinks}</div>
+      <section class="ed-section" aria-labelledby="layers-h">
+        <div class="ed-head ed-rv">
+          <h2 id="layers-h">Sound layers in this room</h2>
+          <p>Each layer opens its own place in the library — what it is, where else it appears, and how to build with it.</p>
         </div>
+        <ol class="ed-index ed-rv">${layerLinks}</ol>
       </section>
 
-      <section class="section" aria-labelledby="related-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Similar atmospheres</span>
-            <h2 id="related-h">Related Places</h2>
-          </div>
-          <div class="card-grid card-grid--curated">${related.length ? related : ""}</div>
+      ${
+        related.length
+          ? `<section class="ed-section" aria-labelledby="related-h">
+        <div class="ed-head ed-rv">
+          <h2 id="related-h">Related Places</h2>
+          <p>Similar atmospheres, for the same kind of night or work.</p>
         </div>
-      </section>
+        <ol class="ed-index ed-rv">${related}</ol>
+      </section>`
+          : ""
+      }
 
       ${renderGetBand({
         mode: p.intent === "focus" ? "focus" : "sleep",
@@ -322,6 +404,7 @@ function buildPlacePages() {
         defaultPlace: p.id,
         bodyAttrs: `data-atmosphere="${escapeHtml(p.intent)}"`,
         jsonLd,
+        extraStyles: ["/styles/places.css"],
         content
       })
     };

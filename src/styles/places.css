@@ -1,0 +1,191 @@
+/* Places directory + place pages (editorial redesign). Page-local layer over
+ * editorial.css + components.css: no divider lines, no bordered cards/panels,
+ * no pills. One accent (--color-accent-hi) for live state / primary action. */
+
+/* ---------- directory: filter + running-order index ---------- */
+.pl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem var(--space-lg);
+  margin-bottom: var(--space-sm);
+}
+.pl-filters .ed-textbtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-base);
+}
+.pl-count { margin-bottom: var(--space-md); }
+.pl-schedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+.pl-row .ed-row__name { margin: 0; }
+.pl-list li[hidden] { display: none; }
+.pl-art__frame {
+  position: relative;
+  height: min(72vh, 640px);
+  overflow: hidden;
+  background: var(--color-paper-2);
+}
+.pl-art__frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+.pl-art__frame img.is-cur { opacity: 1; }
+.pl-art figcaption b {
+  color: var(--color-ink);
+  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+}
+
+/* ---------- place hero: ed-hero art, kept .hero for player-ui ---------- */
+/* Blur-to-sharp is driven by body.is-playing (components.css); restated here
+ * at higher specificity so editorial.css's unblurred art does not win. */
+.pl-hero .hero__art {
+  inset: -6%;
+  -webkit-mask-image: none;
+  mask-image: none;
+  filter: blur(22px) brightness(0.72) saturate(1.15);
+  transform: scale(1.06);
+}
+.is-playing .pl-hero .hero__art {
+  filter: blur(0) brightness(0.8) saturate(1.05);
+  transform: scale(1);
+}
+.pl-tunerow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-xl);
+}
+.pl-status b { color: var(--color-ink); font-weight: 500; margin-right: 0.45em; }
+.pl-hero__stores { margin-top: var(--space-xl); }
+.pl-hero__stores .stores { margin-top: 0; }
+.pl-hero .ed-hero__title { max-width: 20ch; }
+
+/* ---------- mixer, unframed (controls sit directly on the page) ---------- */
+.pl-mix .ui.sheet {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 0;
+  max-width: 52rem;
+  border-radius: 0;
+}
+.pl-mix .mixer__head { align-items: end; }
+.pl-mix .text-btn { color: var(--color-ink-3); }
+.pl-mix .text-btn:hover { color: var(--color-ink); }
+/* components.css gives the copy button a pill outline; on this page it is a text control. */
+.pl-mix [data-copy-mix] { border: 0; border-radius: 0; padding: 0 0.25rem; }
+.pl-mix [data-copy-mix]:hover { border-color: transparent; }
+.pl-mix .layers { gap: 0.4rem; }
+.pl-mix .layer img,
+.pl-mix .layer__synth-icon { border-radius: 50%; border: 0; }
+.pl-mix .layer__name { font-size: var(--text-base); }
+.pl-mix .icon-btn { border: 0; background: none; color: var(--color-ink-3); }
+.pl-mix .icon-btn:hover:not(:disabled) { border: 0; color: var(--color-accent-hi); }
+.pl-mix .add .chip {
+  border: 0;
+  background: none;
+  border-radius: 0;
+  padding: 0.35rem 0.25rem;
+  color: var(--color-ink-3);
+  font-weight: 400;
+}
+.pl-mix .add .chip:hover:not(:disabled) { border: 0; background: none; color: var(--color-ink); }
+.pl-mix .add .chip img { border-radius: 50%; margin-left: 0; }
+
+/* Mixer range inputs restyled to the ed-range track/thumb (page-local copy;
+ * the shared sheet markup has no .ed-range hook — see PR "Proposed"). */
+.pl-mix .layer input[type="range"] {
+  height: 32px;
+  --v: 50%;
+}
+.pl-mix .layer input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-accent-hi) var(--v, 50%), oklch(95% 0.018 82 / 0.22) var(--v, 50%));
+}
+.pl-mix .layer input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--color-thumb);
+  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
+  box-shadow: none;
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+.pl-mix .layer input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.14); box-shadow: none; }
+.pl-mix .layer input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.24);
+  box-shadow: 0 0 0 6px oklch(66% 0.16 50 / 0.18);
+}
+.pl-mix .layer input[type="range"]:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 6px oklch(66% 0.16 50 / 0.16);
+}
+.pl-mix .layer input[type="range"]::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: oklch(95% 0.018 82 / 0.22);
+}
+.pl-mix .layer input[type="range"]::-moz-range-progress {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent-hi);
+}
+.pl-mix .layer input[type="range"]::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-thumb);
+  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
+  box-shadow: none;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.pl-mix .layer input[type="range"]:hover::-moz-range-thumb { transform: scale(1.14); }
+.pl-mix .layer input[type="range"]:active::-moz-range-thumb { transform: scale(1.24); }
+.pl-mix .layer input[type="range"]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+@media (pointer: coarse) {
+  .pl-mix .layer input[type="range"] { height: 44px; }
+}
+
+/* ---------- quiet link rows (15m... labels keep .chip 44px height) ---------- */
+.pl-quiet .link-row { gap: 0.4rem var(--space-lg); }
+.pl-quiet .ed-eyebrow { margin-bottom: var(--space-xs); }
+.pl-layer-row .ed-row__name { margin: 0; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .pl-schedule { grid-template-columns: minmax(0, 1fr); }
+  .pl-art { position: relative; top: auto; order: -1; }
+  .pl-art__frame { height: 42vh; }
+}
+@media (max-width: 560px) {
+  .pl-tunerow { gap: var(--space-sm) var(--space-md); }
+  .pl-mix .layer { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-hero .hero__art,
+  .pl-art__frame img,
+  .pl-mix .layer input[type="range"]::-webkit-slider-thumb,
+  .pl-mix .layer input[type="range"]::-moz-range-thumb { transition: none; }
+}
