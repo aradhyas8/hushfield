@@ -61,6 +61,10 @@ export function buildHomePage() {
         <div class="llayer llayer--l" data-lpart="l"><img src="/assets/places/room-above-a-wet-street.webp" alt="" aria-hidden="true"></div>
         <div class="llayer llayer--r" data-lpart="r"><img src="/assets/places/fireside-rain-on-the-glass.webp" alt="" aria-hidden="true"></div>
         <div class="llayer llayer--t" data-lpart="t"><img src="/assets/places/storm-on-the-roof.webp" alt="" aria-hidden="true"></div>
+        <div class="llayer llayer--fg" data-lpart="fg" aria-hidden="true"></div>
+        <div class="llayer llayer--ground" data-lpart="ground" aria-hidden="true"><div class="lapron"></div></div>
+        <div class="lrail" aria-hidden="true"><i id="lrailfill"></i></div>
+        <p class="lread lread--count" aria-hidden="true"><b id="lcount">01</b> / 03</p>
         <p class="lread lread--tr" id="lreadtr">Rain · City · Room tone<br><span data-clock>23:47</span> · screen off</p>
         <p class="lbeat lbeat--1" id="lbeat1"><b>Four recordings. One room.</b>Café murmur, city rain, air conditioner — mixed fixed, moved by you in the room below.</p>
         <p class="lbeat lbeat--2" id="lbeat2"><b>Then it stays.</b>Playback continues with the screen off, and a sleep timer fades rather than stops.</p>

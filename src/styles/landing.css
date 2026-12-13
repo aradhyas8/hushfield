@@ -296,6 +296,144 @@ body::after {
   max-width: 32ch;
 }
 
+/* ---- Depth stack (far to near): shadows, glass beats, foreground, ground+apron, rail ---- */
+.llayer--base {
+  z-index: 0;
+}
+.llayer--t {
+  z-index: 1;
+}
+.llayer--l,
+.llayer--r {
+  z-index: 2;
+}
+.llayer--l img,
+.llayer--r img,
+.llayer--t img {
+  box-shadow: 0 30px 80px color-mix(in oklch, var(--color-paper) 55%, transparent);
+}
+.llayer--fg {
+  inset: -12% -6%;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 92% 78% at 50% 46%,
+    transparent 52%,
+    color-mix(in oklch, var(--color-paper) 42%, transparent) 86%,
+    color-mix(in oklch, var(--color-paper) 78%, transparent) 100%
+  );
+}
+.llayer--ground {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 38svh;
+  z-index: 6;
+  pointer-events: none;
+  transform: translate3d(0, 34vh, 0);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in oklch, var(--color-paper) 55%, transparent) 45%,
+    var(--color-paper) 82%
+  );
+}
+.lapron {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 110vh;
+  background: var(--color-paper);
+}
+.lbeat,
+.lread,
+.lrail {
+  z-index: 7;
+}
+.lbeat {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-card);
+  border: 1px solid color-mix(in oklch, var(--color-rule) 65%, transparent);
+  background: color-mix(in oklch, var(--color-paper-2) 62%, transparent);
+  backdrop-filter: blur(10px) saturate(1.1);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+}
+.lrail {
+  position: absolute;
+  z-index: 4;
+  right: var(--gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 168px;
+  background: color-mix(in oklch, var(--color-ink) 22%, transparent);
+}
+.lrail i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 0%;
+  background: var(--color-link);
+  will-change: height;
+}
+.lread--count {
+  right: var(--gutter);
+  bottom: 4rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lread--count b {
+  color: var(--color-link);
+  font-weight: 500;
+}
+@media (max-width: 40rem) {
+  .lrail {
+    display: none;
+  }
+}
+
+/* Title resolves on entry: tracking closes, blur clears (frames these only). */
+@keyframes ltitle-resolve {
+  from {
+    letter-spacing: 0.01em;
+    filter: blur(6px);
+    opacity: 0.35;
+  }
+  to {
+    letter-spacing: var(--tracking-display);
+    filter: none;
+    opacity: 1;
+  }
+}
+.lcopy h1 {
+  animation: ltitle-resolve 1.2s var(--ease-out) both;
+}
+
+/* ---- Header: fixed frosted bar; condenses on scroll, hides going down ---- */
+.site-head--overlay {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 80;
+  border-bottom: 1px solid transparent;
+  transition:
+    transform 380ms var(--ease-in-out),
+    background-color 250ms var(--ease-out),
+    border-color 250ms var(--ease-out),
+    padding 250ms var(--ease-out);
+  will-change: transform;
+}
+.site-head--overlay.is-scrolled {
+  background-color: color-mix(in oklch, var(--color-paper) 74%, transparent);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  border-bottom-color: color-mix(in oklch, var(--color-rule) 70%, transparent);
+  padding-block: calc(var(--space-md) * 0.62);
+}
+.site-head--overlay.is-hidden {
+  transform: translateY(-110%);
+}
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;
