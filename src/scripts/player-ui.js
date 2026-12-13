@@ -615,6 +615,7 @@
     }
 
     $$("[data-toggle-play]").forEach((b) => {
+      b.classList.toggle("is-playing", s.playing);
       b.setAttribute("aria-pressed", String(s.playing));
       b.setAttribute("aria-label", s.capped ? "Daily limit reached" : s.playing ? `Pause ${s.place.name}` : `Play ${s.place.name}`);
     });
