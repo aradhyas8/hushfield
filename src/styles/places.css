@@ -24,11 +24,8 @@
 }
 .pl-row .ed-row__name { margin: 0; }
 /* Directory rows: intent sits under the meta line so names get the full
- * column width and stay on one line instead of wrapping beside the tag.
- * The name size is restated because .ed-section h2 (0,1,1) otherwise beats
- * .ed-row__name (0,1,0) and renders directory h2 names at section size. */
+ * column width and stay on one line instead of wrapping beside the tag. */
 .pl-list .pl-row { grid-template-columns: 4.6rem minmax(0, 1fr); }
-.pl-list .ed-row__name { font-size: clamp(1.35rem, 2.3vw, 1.95rem); line-height: 1.15; }
 .pl-list .ed-row__tag { grid-column: 2; margin-top: 0.35rem; }
 .pl-list li[hidden] { display: none; }
 .pl-art__frame {
@@ -94,9 +91,6 @@
 .pl-mix .mixer__head { align-items: end; }
 .pl-mix .text-btn { color: var(--color-ink-3); }
 .pl-mix .text-btn:hover { color: var(--color-ink); }
-/* components.css gives the copy button a pill outline; on this page it is a text control. */
-.pl-mix [data-copy-mix] { border: 0; border-radius: 0; padding: 0 0.25rem; }
-.pl-mix [data-copy-mix]:hover { border-color: transparent; }
 .pl-mix .layers { gap: 0.4rem; }
 .pl-mix .layer img,
 .pl-mix .layer__synth-icon { border-radius: 50%; border: 0; }
@@ -114,66 +108,9 @@
 .pl-mix .add .chip:hover:not(:disabled) { border: 0; background: none; color: var(--color-ink); }
 .pl-mix .add .chip img { border-radius: 50%; margin-left: 0; }
 
-/* Mixer range inputs restyled to the ed-range track/thumb (page-local copy;
- * the shared sheet markup has no .ed-range hook — see PR "Proposed"). */
-.pl-mix .layer input[type="range"] {
-  height: 32px;
-  --v: 50%;
-}
-.pl-mix .layer input[type="range"]::-webkit-slider-runnable-track {
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--color-accent-hi) var(--v, 50%), oklch(95% 0.018 82 / 0.22) var(--v, 50%));
-}
-.pl-mix .layer input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: -7px;
-  border-radius: 50%;
-  background: var(--color-thumb);
-  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
-  box-shadow: none;
-  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
-}
-.pl-mix .layer input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.14); box-shadow: none; }
-.pl-mix .layer input[type="range"]:active::-webkit-slider-thumb {
-  transform: scale(1.24);
-  box-shadow: 0 0 0 6px oklch(66% 0.16 50 / 0.18);
-}
-.pl-mix .layer input[type="range"]:focus-visible::-webkit-slider-thumb {
-  transform: scale(1.14);
-  box-shadow: 0 0 0 6px oklch(66% 0.16 50 / 0.16);
-}
-.pl-mix .layer input[type="range"]::-moz-range-track {
-  height: 2px;
-  border-radius: 2px;
-  background: oklch(95% 0.018 82 / 0.22);
-}
-.pl-mix .layer input[type="range"]::-moz-range-progress {
-  height: 2px;
-  border-radius: 2px;
-  background: var(--color-accent-hi);
-}
-.pl-mix .layer input[type="range"]::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--color-thumb);
-  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
-  box-shadow: none;
-  transition: transform var(--dur-micro) var(--ease-out);
-}
-.pl-mix .layer input[type="range"]:hover::-moz-range-thumb { transform: scale(1.14); }
-.pl-mix .layer input[type="range"]:active::-moz-range-thumb { transform: scale(1.24); }
-.pl-mix .layer input[type="range"]:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 4px;
-  border-radius: 999px;
-}
-@media (pointer: coarse) {
-  .pl-mix .layer input[type="range"] { height: 44px; }
-}
+/* Mixer sliders and the copy-link are the shared editorial ones in
+ * components.css (.layer range tracks, [data-copy-mix] text control). */
+
 
 /* ---------- quiet link rows (15m... labels keep .chip 44px height) ---------- */
 .pl-quiet .link-row { gap: 0.4rem var(--space-lg); }
@@ -192,7 +129,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pl-hero .hero__art,
-  .pl-art__frame img,
-  .pl-mix .layer input[type="range"]::-webkit-slider-thumb,
-  .pl-mix .layer input[type="range"]::-moz-range-thumb { transition: none; }
+  .pl-art__frame img { transition: none; }
 }
