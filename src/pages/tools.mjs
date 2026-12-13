@@ -240,7 +240,7 @@ function buildFocusTimerPage() {
           </p>
 
           <div class="ft-controls">
-            <button class="ed-tune ft-tune" type="button" data-timer-start aria-pressed="false" aria-label="Start 25 minute focus session">
+            <button class="ed-tune ft-tune" type="button" data-timer-start aria-label="Start 25 minute focus session">
               <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
               <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
               <span class="sr" data-timer-start-label>Start 25m session</span>

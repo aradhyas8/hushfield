@@ -211,10 +211,7 @@
       document.body.classList.toggle("is-focus-running", lifecycle === "running");
       document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
       document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
-      if (startBtn) {
-        startBtn.classList.toggle("is-playing", running);
-        startBtn.setAttribute("aria-pressed", String(running));
-      }
+      if (startBtn) startBtn.classList.toggle("is-playing", running);
 
       modeBtns.forEach((btn) => {
         const isCur = btn.dataset.timerModeBtn === timerMode;
