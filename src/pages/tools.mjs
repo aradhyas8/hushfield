@@ -13,88 +13,123 @@ import {
 } from "../templates/components.mjs";
 
 function buildNoiseGeneratorPage() {
+  const profiles = [
+    {
+      id: "synth:brown",
+      lead: "01",
+      name: "Brown Noise",
+      meta: "Deep, low-frequency rumble. Ideal for softening traffic and neighbor thuds.",
+      tag: "Low-frequency",
+      active: true
+    },
+    {
+      id: "synth:pink",
+      lead: "02",
+      name: "Pink Noise",
+      meta: "Balanced natural spectrum, warmer than white noise, lighter than brown.",
+      tag: "Balanced",
+      active: false
+    },
+    {
+      id: "synth:white",
+      lead: "03",
+      name: "White Noise",
+      meta: "Even full-spectrum masking for sharp voices or sudden household sounds.",
+      tag: "Full-spectrum",
+      active: false
+    }
+  ];
+  const profileRows = profiles
+    .map(
+      (p) => `<button class="nl-profile${p.active ? " is-active" : ""}" type="button" data-noise-color="${p.id}" aria-pressed="${p.active ? "true" : "false"}">
+            <span class="nl-profile__lead num" aria-hidden="true">${p.lead}</span>
+            <span class="nl-profile__body"><span class="nl-profile__name">${escapeHtml(p.name)}</span><span class="nl-profile__meta">${escapeHtml(p.meta)}</span></span>
+            <span class="nl-profile__tag">${escapeHtml(p.tag)}</span>
+          </button>`
+    )
+    .join("");
+
   const content = `<main data-noise-lab>
-    <section class="hero hero--compact hero--tool" aria-labelledby="nl-h">
-      <div class="hero__art" style="background-image:url(/assets/places/below-the-falls.webp)"></div>
-      <div class="hero__inner">
-        <div>
-          ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}
-          <p class="eyebrow">Noise Lab</p>
-          <h1 id="nl-h">Brown, Pink &amp; White Noise Generator</h1>
-          <p class="hero__lede">An interactive 30-minute daily ad-free browser generator for brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below, and play screen-off on iOS and Android.</p>
-          <div class="hero__ctas">${renderStoreButtons("noise_lab")}</div>
+    <section class="hero ed-hero ed-hero--short nl-hero" aria-labelledby="nl-h">
+      <div class="ed-hero__art" style="background-image:url(/assets/places/below-the-falls.webp)"></div>
+      <div class="ed-hero__inner">
+        <div class="ed-crumbs">${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Noise Lab" }])}</div>
+        <p class="ed-eyebrow">Noise Lab</p>
+        <h1 id="nl-h" class="ed-hero__title">Brown, Pink &amp; White Noise Generator</h1>
+        <p class="ed-hero__lede">An interactive 30-minute daily ad-free browser generator for brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems below, and play screen-off on iOS and Android.</p>
+        <div class="nl-tunerow">
+          <button class="ed-tune nl-tune" type="button" data-toggle-play data-lab-play aria-pressed="false" aria-label="Play Brown Noise">
+            <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+            <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <p class="ed-status"><span data-lab-status role="status">Ready · 30 min today</span><span data-lab-countdown></span></p>
         </div>
-        ${renderPlayDial("Synthesized Brown Noise", "Preview Brown Noise")}
+        <div class="nl-hero__stores">${renderStoreButtons("noise_lab")}</div>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="nl-pick-h">
-      <div class="section__inner tool-panel">
-        <div class="section__head">
-          <h2 id="nl-pick-h">Choose a noise profile to preview</h2>
-        </div>
-        <div class="noise-cards">
-          <button class="noise-card is-active" type="button" data-noise-color="synth:brown">
-            <b>Brown Noise</b>
-            <p style="font-size:var(--text-sm);color:var(--color-ink-2);margin-top:.35rem">Deep, low-frequency rumble. Ideal for softening traffic and neighbor thuds.</p>
-          </button>
-          <button class="noise-card" type="button" data-noise-color="synth:pink">
-            <b>Pink Noise</b>
-            <p style="font-size:var(--text-sm);color:var(--color-ink-2);margin-top:.35rem">Balanced natural spectrum, warmer than white noise, lighter than brown.</p>
-          </button>
-          <button class="noise-card" type="button" data-noise-color="synth:white">
-            <b>White Noise</b>
-            <p style="font-size:var(--text-sm);color:var(--color-ink-2);margin-top:.35rem">Even full-spectrum masking for sharp voices or sudden household sounds.</p>
-          </button>
-        </div>
-
-        <div class="ui sheet ui--wide">
-          <div class="mixer__head">
-            <div>
-              <p class="ui__title">Tone &amp; Preview</p>
-              <p class="ui__sub">30-minute daily browser allowance · <a href="#get" style="color:var(--color-link)">15m to 2h sleep timer in app →</a></p>
-            </div>
-            <div class="mixer__actions" style="align-items:center">
-              <span class="eyebrow" data-lab-status style="margin:0;letter-spacing:.04em">Ready · 30 min today</span>
-              <button class="btn btn--accent" type="button" data-toggle-play data-lab-play aria-pressed="false" style="padding:0 1.1rem">Play</button>
-            </div>
-          </div>
-          <div class="layer" style="grid-template-columns:1fr;margin-top:1rem">
-            <div class="layer__top"><b>Warmth (Low-pass filter)</b><span data-tone-val>Open</span></div>
-            <input type="range" min="0" max="100" value="100" step="1" style="--v:100%" data-tone-slider aria-label="Tone warmth filter">
-          </div>
-        </div>
-        ${renderLinkRow(
-          [
-            { href: "/sounds/pink-noise/", label: "Pink Noise" },
-            { href: "/sounds/white-noise/", label: "White Noise" },
-            { href: "/sounds/deep-brown-noise/", label: "Deep Brown Noise" },
-            { href: "/for/sleep/", label: "For Sleep" },
-            { href: "/for/focus/", label: "For Focus" },
-            { href: "/for/noise-masking/", label: "For Noise Masking" },
-            { href: "/for/concentration/", label: "For Studying" }
-          ],
-          "Explore color noise & mood"
-        )}
+    <section class="ed-section" aria-labelledby="nl-pick-h">
+      <div class="ed-head ed-rv">
+        <h2 id="nl-pick-h">Choose a noise profile to preview</h2>
+        <p>Thirty minutes a day here in the browser, separate from Places and Sounds. Pick a colour, soften it with the warmth filter below, and layer rain, wind or firelight underneath if you like.</p>
       </div>
+      <div class="nl-profiles ed-rv" role="group" aria-label="Noise colour">
+        ${profileRows}
+      </div>
+
+      <div class="nl-tone ed-rv">
+        <div class="nl-tone__head">
+          <label class="nl-tone__label" for="nl-tone">Warmth <span>(low-pass filter)</span></label>
+          <span class="nl-tone__val num" data-tone-val>Open</span>
+        </div>
+        <input id="nl-tone" class="ed-range" type="range" min="0" max="100" value="100" step="1" style="--v:100%" data-tone-slider aria-label="Tone warmth filter" aria-valuetext="100 percent, Open">
+        <p class="nl-tone__note">30-minute daily browser allowance · <a href="#get">15m to 2h sleep timer in app →</a></p>
+      </div>
+      <div class="ed-quiet ed-rv">${renderLinkRow(
+        [
+          { href: "/sounds/pink-noise/", label: "Pink Noise" },
+          { href: "/sounds/white-noise/", label: "White Noise" },
+          { href: "/sounds/deep-brown-noise/", label: "Deep Brown Noise" },
+          { href: "/for/sleep/", label: "For Sleep" },
+          { href: "/for/focus/", label: "For Focus" },
+          { href: "/for/noise-masking/", label: "For Noise Masking" },
+          { href: "/for/concentration/", label: "For Studying" }
+        ],
+        "Explore color noise & mood"
+      )}</div>
     </section>
 
-    <section class="section" aria-labelledby="nl-mix-h">
-      <div class="section__inner tool-panel">
-        <div class="section__head">
-          <h2 id="nl-mix-h">Preview real recordings on top</h2>
-          <p>Blend up to three Hushfield stems, like Rain on the Window or Soft Wind, in this interactive demo, then save mixes on-device in the mobile app.</p>
-        </div>
-        ${renderMixerSheet("Noise Lab", 1, true).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
-        ${renderLinkRow(
-          [
-            { href: "/focus-timer/", label: "Focus Timer" },
-            { href: "/mix/", label: "Custom Sound Mixer" },
-            { href: "/places/", label: "Browse Places" },
-            { href: "/sounds/", label: "Browse Sounds" }
-          ],
-          "Explore more rooms and tools"
-        )}
+    <section class="ed-section" aria-labelledby="nl-mix-h">
+      <div class="ed-head ed-rv">
+        <h2 id="nl-mix-h">Preview real recordings on top</h2>
+        <p>Blend up to three Hushfield stems, like Rain on the Window or Soft Wind, in this interactive demo, then save mixes on-device in the mobile app.</p>
+      </div>
+      <div class="nl-mixer ed-rv">${renderMixerSheet("Noise Lab", 1, true)}</div>
+      <div class="ed-quiet ed-rv">${renderLinkRow(
+        [
+          { href: "/focus-timer/", label: "Focus Timer" },
+          { href: "/mix/", label: "Custom Sound Mixer" },
+          { href: "/places/", label: "Browse Places" },
+          { href: "/sounds/", label: "Browse Sounds" }
+        ],
+        "Explore more rooms and tools"
+      )}</div>
+    </section>
+
+    <section class="ed-section" aria-labelledby="nl-about-h">
+      <div class="ed-head ed-rv">
+        <h2 id="nl-about-h">Which noise, when?</h2>
+        <p>Three colours, one steady wash. Start with the one that matches the sound you want to cover — you can switch colour while it plays.</p>
+      </div>
+      <div class="ed-prose ed-rv">
+        <h3>Brown noise, the low rumble</h3>
+        <p>Brown noise concentrates its energy at low frequencies, so it sounds like a deep, soft rumble rather than a hiss. It is often chosen to soften traffic, neighbor thuds and a rumbling room tone, and it sits comfortably underneath speech. Hear it recorded in the app as <a href="/sounds/deep-brown-noise/">Deep Brown Noise</a>.</p>
+        <h3>Pink noise, the balanced one</h3>
+        <p>Pink noise spreads its energy more evenly across the octaves, which gives it a balanced, natural quality — warmer than white noise, lighter than brown. Many people settle on it for long stretches of focus or background masking, where a steady wash matters more than drama. Try <a href="/sounds/pink-noise/">Pink Noise</a> on its own, or start from <a href="/for/focus/">sounds for focus</a>.</p>
+        <h3>White noise, the even wash</h3>
+        <p>White noise carries equal energy across the whole spectrum, hiss and all. That evenness is what makes it a masking tool: sharp voices, a doorbell or sudden household sounds get smoothed into one steady level. It is the most direct of the three — hear <a href="/sounds/white-noise/">White Noise</a>, or read more on <a href="/for/noise-masking/">noise masking</a>.</p>
+        <h3>Warmth, layers, and the daily allowance</h3>
+        <p>The warmth control is a low-pass filter: turn it down and the top end closes in, leaving a darker, softer noise; leave it open for the colour as generated. Under any of the three colours you can blend up to three real recordings — rain on the window, soft wind, firelight — in the mixer above. Listening here runs 30 minutes a day, separate from Places and Sounds, and resets at midnight. In the app the same noise keeps playing screen-off, with a sleep timer that fades out gently from fifteen minutes to two hours — <a href="#get">take it with you</a>, or build a room in the <a href="/mix/">custom mixer</a>.</p>
       </div>
     </section>
 
@@ -138,6 +173,7 @@ function buildNoiseGeneratorPage() {
       overlayHeader: true,
       hasPlayer: true,
       bodyAttrs: 'data-preview-key="hushfield.noise_lab" data-preview-limit="1800"',
+      extraStyles: ["/styles/noise-generator.css"],
       extraScripts: ["/scripts/tools.js"],
       jsonLd,
       content
