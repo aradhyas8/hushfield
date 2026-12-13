@@ -64,26 +64,26 @@ export function buildHomePage() {
       const pct = Math.round(vol * 100);
       return `<div class="ro-layer" data-ro-layer="${escapeHtml(id)}">
         <a class="ro-layer__name" href="/sounds/${escapeHtml(id)}/">${escapeHtml(SOUNDS[id]?.name || id)}</a>
-        <input class="ro-range" type="range" min="0" max="100" value="${pct}" disabled style="--v:${pct}%" aria-label="${escapeHtml(SOUNDS[id]?.name || id)} level">
+        <input class="ed-range" type="range" min="0" max="100" value="${pct}" disabled style="--v:${pct}%" aria-label="${escapeHtml(SOUNDS[id]?.name || id)} level">
         <span class="ro-layer__val" data-ro-val aria-hidden="true">${pct}%</span>
       </div>`;
     })
     .join("");
 
   const content = `<main class="page ro">
-    <section class="hero ro-hero" aria-labelledby="ro-now-h">
-      <div class="ro-hero__art" data-ro-hero-art style="background-image:url(/assets/places/${defaultPlace.id}.webp)"></div>
-      <div class="ro-hero__inner">
+    <section class="hero ed-hero" aria-labelledby="ro-now-h">
+      <div class="ed-hero__art" data-ro-hero-art style="background-image:url(/assets/places/${defaultPlace.id}.webp)"></div>
+      <div class="ed-hero__inner">
         <p class="ro-hero__clock num" aria-hidden="true"><span data-ro-clock>16:00</span></p>
-        <h1 id="ro-now-h" class="ro-hero__title"><span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span> <span class="ro-hero__ison">is on.</span></h1>
-        <p class="ro-hero__lede">Hushfield keeps a running order of ambient places for sleep, focus, and quiet, set to your clock. This is the one for now — an ad-free app for iPhone and Android, with 30 minutes of listening a day here in the browser.</p>
+        <h1 id="ro-now-h" class="ed-hero__title"><span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span> <span class="ro-hero__ison">is on.</span></h1>
+        <p class="ed-hero__lede">Hushfield keeps a running order of ambient places for sleep, focus, and quiet, set to your clock. This is the one for now — an ad-free app for iPhone and Android, with 30 minutes of listening a day here in the browser.</p>
         <div class="ro-tunerow">
-          <button class="ro-tune" type="button" data-ro-tune aria-label="Play ${escapeHtml(defaultPlace.name)}">
-            <svg class="ro-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
-            <svg class="ro-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          <button class="ed-tune" type="button" data-ed-tune aria-label="Play ${escapeHtml(defaultPlace.name)}">
+            <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+            <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
           </button>
-          <p class="ro-status" data-ro-status role="status">Sound starts quietly.</p>
-          <button class="ro-textbtn" type="button" data-ro-follow aria-pressed="false">Let the sound follow as you scroll</button>
+          <p class="ed-status" data-ed-status role="status">Sound starts quietly.</p>
+          <button class="ed-textbtn" type="button" data-ro-follow aria-pressed="false">Let the sound follow as you scroll</button>
         </div>
         <p class="ro-capline" data-ro-capline hidden>Today’s listening here has ended. <a href="#get">Keep listening in the app</a> — listening here returns tomorrow.</p>
         <div class="ro-hero__stores">
@@ -92,8 +92,8 @@ export function buildHomePage() {
       </div>
     </section>
 
-    <section class="ro-section" id="order" aria-labelledby="ro-order-h">
-      <div class="ro-head ro-rv">
+    <section class="ed-section" id="order" aria-labelledby="ro-order-h">
+      <div class="ed-head ed-rv">
         <h2 id="ro-order-h">The running order</h2>
         <p>Set to your clock: a place for every two hours, day and night. Choose one to step inside, or tune in above and let the sound follow as you scroll.</p>
       </div>
@@ -119,22 +119,22 @@ export function buildHomePage() {
       </div>
     </section>
 
-    <section class="ro-section" id="try" aria-labelledby="ro-try-h">
-      <h2 id="ro-try-h" class="ro-rv">Same place.<br>Try a change.</h2>
-      <p class="ro-lede ro-rv">Shifts move the sounds already in <span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span>, or let one more in. It is still the place you tuned in to.</p>
-      <div class="ro-rv">
+    <section class="ed-section" id="try" aria-labelledby="ro-try-h">
+      <h2 id="ro-try-h" class="ed-rv">Same place.<br>Try a change.</h2>
+      <p class="ed-lede ed-rv">Shifts move the sounds already in <span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span>, or let one more in. It is still the place you tuned in to.</p>
+      <div class="ed-rv">
         <script type="application/json" data-ro-shifts-data>${JSON.stringify(SHIFTS).replace(/</g, "\\u003c")}</script>
         <div class="ro-shifts" role="group" aria-label="Shift this place" data-ro-shifts></div>
         <p class="ro-still" data-ro-still aria-live="polite"></p>
         <div class="ro-layers" data-ro-layers>${layerRowsSSR}</div>
-        <p class="ro-rv"><a class="ro-playlink" data-ro-now-link href="/places/${defaultPlace.id}/">Step inside <span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span></a></p>
-        <noscript><p class="ro-lede">Listening here needs JavaScript. The app does not — <a href="/places/${defaultPlace.id}/">${escapeHtml(defaultPlace.name)}</a> and every other place are one tap away on your phone.</p></noscript>
+        <p class="ed-rv"><a class="ed-link" data-ro-now-link href="/places/${defaultPlace.id}/">Step inside <span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span></a></p>
+        <noscript><p class="ed-lede">Listening here needs JavaScript. The app does not — <a href="/places/${defaultPlace.id}/">${escapeHtml(defaultPlace.name)}</a> and every other place are one tap away on your phone.</p></noscript>
       </div>
     </section>
 
-    <section class="ro-section" id="tonight" aria-labelledby="ro-tonight-h">
-      <h2 id="ro-tonight-h" class="ro-rv">Tonight, from six.</h2>
-      <div class="ro-tonight ro-rv">
+    <section class="ed-section" id="tonight" aria-labelledby="ro-tonight-h">
+      <h2 id="ro-tonight-h" class="ed-rv">Tonight, from six.</h2>
+      <div class="ro-tonight ed-rv">
         ${TONIGHT_HOURS.map((hour) => {
           const id = SCHEDULE.find(([h]) => h === hour)[1];
           const p = byId[id];
@@ -145,12 +145,12 @@ export function buildHomePage() {
           </a>`;
         }).join("")}
       </div>
-      <p class="ro-tonight__end ro-rv">First light.</p>
+      <p class="ro-tonight__end ed-rv">First light.</p>
     </section>
 
-    <section class="ro-section" id="hour" aria-labelledby="ro-hour-h">
-      <h2 id="ro-hour-h" class="ro-rv">In the app, places drift a little while you listen. An hour at ${escapeHtml(defaultPlace.name)} might go like this.</h2>
-      <div class="ro-hourline ro-rv">
+    <section class="ed-section" id="hour" aria-labelledby="ro-hour-h">
+      <h2 id="ro-hour-h" class="ed-rv">In the app, places drift a little while you listen. An hour at ${escapeHtml(defaultPlace.name)} might go like this.</h2>
+      <div class="ro-hourline ed-rv">
         <div class="ro-hourstep">
           <span class="ro-hourstep__min num">0 min</span>
           <p class="ro-hourstep__what">${escapeHtml(defaultPlace.name)}</p>
@@ -164,12 +164,12 @@ export function buildHomePage() {
           </div>`)
           .join("")}
       </div>
-      <p class="ro-rv"><button class="ro-playlink" type="button" data-ro-play-place="${defaultPlace.id}">Tune in to ${escapeHtml(defaultPlace.name)}</button></p>
+      <p class="ed-rv"><button class="ed-link" type="button" data-ro-play-place="${defaultPlace.id}">Tune in to ${escapeHtml(defaultPlace.name)}</button></p>
     </section>
 
-    <section class="ro-section ro-app" id="get" aria-labelledby="ro-app-h">
+    <section class="ed-section ro-app" id="get" aria-labelledby="ro-app-h">
       <div class="ro-app__grid">
-        <div class="ro-rv">
+        <div class="ed-rv">
           <h2 id="ro-app-h">The browser plays half an hour a day.<br>The app plays all night.</h2>
           <ul class="ro-applines">
             <li>Screen off, in the background.</li>
@@ -192,7 +192,7 @@ export function buildHomePage() {
             "Explore Hushfield"
           )}</div>
         </div>
-        <figure class="ro-app__shot ro-rv">
+        <figure class="ro-app__shot ed-rv">
           <img src="/assets/screenshots/corner-table-player.jpeg" alt="Corner Table, Rain Outside playing with the session fade timer in the Hushfield app" width="390" height="844" loading="lazy">
         </figure>
       </div>

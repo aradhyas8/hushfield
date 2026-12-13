@@ -110,24 +110,36 @@ export function renderGetBand({
         ? "This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield."
         : "Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.");
 
+  // Editorial band (approved landing #get): plain lines, no perk cards.
   const perks = isFocus
-    ? `<li><b>Full-length sessions, screen off</b><span>Keep your workspace room playing without browser tab limits or screen lock cutoffs.</span></li>
-      <li><b>Offline work &amp; travel</b><span>Download Places for flights, trains, and quiet study anywhere.</span></li>
-      <li><b>Mixes you keep</b><span>Save custom 4-layer focus rooms on-device and return to them anytime.</span></li>
-      <li><b>Places that live &amp; grow</b><span>Some Places subtly evolve as you listen, with new rooms arriving over time.</span></li>`
-    : `<li><b>A sleep timer that fades</b><span>Pick 15 minutes to 2 hours and the sound eases out on its own.</span></li>
-      <li><b>Screen-off &amp; offline</b><span>Keep your room playing all night with your phone locked or in airplane mode.</span></li>
-      <li><b>Mixes you keep</b><span>Save custom 4-layer rooms on-device and return to them any night.</span></li>
-      <li><b>Places that live &amp; grow</b><span>Some Places subtly evolve as you listen, with new rooms arriving over time.</span></li>`;
+    ? [
+        ["Full sessions, screen off.", "No browser tab limits or screen-lock cutoffs."],
+        ["Offline.", "Download places for flights, trains and quiet study."],
+        ["Mixes you keep.", "Up to four layers, saved on your device."],
+        ["Places that drift.", "Some places change a little as you listen."]
+      ]
+    : [
+        ["A sleep timer that fades out,", "from fifteen minutes to two hours."],
+        ["Screen off and offline.", "Your place keeps playing with the phone locked."],
+        ["Mixes you keep.", "Up to four layers, saved on your device."],
+        ["Places that drift.", "Some places change a little as you listen."]
+      ];
+  const shot = SITE.screenshots[isMix ? 1 : 0];
 
-  return `<section class="get" id="get" aria-labelledby="get-h">
-    <h2 id="get-h">${escapeHtml(finalHeading)}</h2>
-    <p class="get__lede">${escapeHtml(finalLede)}</p>
-    <ul class="perks">${perks}</ul>
-    ${renderStoreButtons(placement)}
-    ${renderQrHandoff(placement)}
-    <p class="fineprint">Free to download · No account · No third-party ads · Optional Pro Access (3-day free trial on iOS Annual)</p>
-    <p class="promise">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
+  return `<section class="ed-section ed-band" id="get" aria-labelledby="get-h">
+    <div class="ed-split">
+      <div class="ed-rv">
+        <h2 id="get-h">${escapeHtml(finalHeading)}</h2>
+        <p class="ed-lede">${escapeHtml(finalLede)}</p>
+        <ul class="ed-lines">${perks.map(([b, t]) => `<li><b>${escapeHtml(b)}</b> ${escapeHtml(t)}</li>`).join("")}</ul>
+        ${renderStoreButtons(placement)}
+        ${renderQrHandoff(placement)}
+        <p class="ed-band__fine">Free to download. No account, no third-party ads. Optional Pro Access, with a 3-day free trial on iOS Annual. Listening history and saved mixes stay on your device — <a href="/privacy/">privacy policy</a>.</p>
+      </div>
+      <figure class="ed-band__shot ed-rv">
+        <img src="${shot.src}" alt="${escapeHtml(shot.alt)}" width="390" height="844" loading="lazy" decoding="async">
+      </figure>
+    </div>
   </section>`;
 }
 

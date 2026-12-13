@@ -5,9 +5,6 @@
   const H = window.Hush;
   const root = document.querySelector(".ro");
   if (!root) return;
-  // Opt into hidden reveal states only once enhancement is actually running,
-  // so content stays visible if this script fails or never loads.
-  root.classList.add("ro-js");
   if (!H) return;
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -40,7 +37,7 @@
   let activeShift = null;
 
   const say = (t) => {
-    const el = $("[data-ro-status]");
+    const el = $("[data-ed-status]");
     if (el) el.textContent = t;
   };
 
@@ -121,12 +118,12 @@
         const name = H.getSoundMeta(l.id).name;
         return `<div class="ro-layer" data-ro-layer="${esc(l.id)}">
           <a class="ro-layer__name" href="/sounds/${esc(l.id)}/">${esc(name)}</a>
-          <input class="ro-range" type="range" min="0" max="100" value="${pct}" style="--v:${pct}%" aria-label="${esc(name)} level" aria-valuetext="${esc(valText(l.vol, orig[l.id]))}">
+          <input class="ed-range" type="range" min="0" max="100" value="${pct}" style="--v:${pct}%" aria-label="${esc(name)} level" aria-valuetext="${esc(valText(l.vol, orig[l.id]))}">
           <span class="ro-layer__val" data-ro-val aria-hidden="true">${pct}%</span>
         </div>`;
       })
       .join("");
-    $$(".ro-range", layersHost).forEach(bindRange);
+    $$(".ed-range", layersHost).forEach(bindRange);
   }
 
   function bindRange(inp) {
@@ -202,7 +199,7 @@
   }
 
   /* ---------- playback sync ---------- */
-  const tuneBtn = $("[data-ro-tune]");
+  const tuneBtn = $("[data-ed-tune]");
   const capLine = $("[data-ro-capline]");
   function syncState() {
     const st = H.state;
@@ -294,20 +291,6 @@
       { rootMargin: "-42% 0px -42% 0px" }
     );
     slots.forEach((s) => io.observe(s.el));
-
-    const rvIO = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add("in");
-            rvIO.unobserve(en.target);
-          }
-        }),
-      { threshold: 0.08 }
-    );
-    $$(".ro-rv").forEach((el) => rvIO.observe(el));
-  } else {
-    $$(".ro-rv").forEach((el) => el.classList.add("in"));
   }
 
   /* ---------- clock ---------- */

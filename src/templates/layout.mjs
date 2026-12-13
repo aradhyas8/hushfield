@@ -103,9 +103,11 @@ export function renderLayout({
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/base.css">
   <link rel="stylesheet" href="/styles/components.css">
+  <link rel="stylesheet" href="/styles/editorial.css">
   ${moreStyles}
   ${ldScript}
   <script src="/scripts/nav.js" defer></script>
+  <script src="/scripts/editorial.js" defer></script>
   ${playerScripts}
   ${moreScripts}
   <script src="/scripts/analytics.js" defer></script>${hasPlayer || content.includes("data-qr-handoff") ? '\n  <script src="/scripts/qr.js" defer></script>' : ""}
