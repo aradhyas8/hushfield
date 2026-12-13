@@ -124,6 +124,8 @@
     const ftRoomEl = q("[data-ft-room]");
     const ftRoomThumb = q("[data-ft-room-thumb]");
     const ftRoomDesc = q("[data-ft-room-desc]");
+    const ftFigureNameEl = q("[data-ft-figure-name]");
+    const figureImgs = qa("[data-ed-figure-art]");
     const focusToggleBtn = q("[data-focus-mode-toggle]");
     const focusModeLabel = q("[data-focus-mode-label]");
     const modeBtns = qa("[data-timer-mode-btn]");
@@ -157,7 +159,7 @@
           return;
         }
         const dist = Math.abs(idx - exact);
-        const opacity = Math.max(0.28, 1 - dist * 0.22);
+        const opacity = Math.max(0.45, 1 - dist * 0.17);
         const scale = Math.max(0.82, 1 - dist * 0.055);
         opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
         opt.style.setProperty("--opt-scale", scale.toFixed(3));
@@ -170,6 +172,7 @@
     let timerPhase = H.state.focusPhase === "break" ? "break" : "focus";
     let timerCycle = H.state.focusCycle || 1;
     let lastThumbId = "";
+    let lastFigureId = "";
 
     const syncFtEmbedCode = () => {
       if (!ftEmbedOut) return;
@@ -208,6 +211,7 @@
       document.body.classList.toggle("is-focus-running", lifecycle === "running");
       document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
       document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
+      if (startBtn) startBtn.classList.toggle("is-playing", running);
 
       modeBtns.forEach((btn) => {
         const isCur = btn.dataset.timerModeBtn === timerMode;
@@ -250,7 +254,16 @@
       if (ftRoomEl) ftRoomEl.textContent = s.place.name;
       if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
 
+      if (ftFigureNameEl) ftFigureNameEl.textContent = s.place.name;
+
       const artId = s.place.artId || s.place.id;
+      if (artId && artId !== "custom" && artId !== lastFigureId) {
+        const figImg = figureImgs.find((img) => img.dataset.edFigureArt === artId);
+        if (figImg) {
+          figureImgs.forEach((img) => img.classList.toggle("is-cur", img === figImg));
+          lastFigureId = artId;
+        }
+      }
       if (ftRoomThumb && artId && artId !== "custom" && artId !== lastThumbId) {
         lastThumbId = artId;
         ftRoomThumb.src = `/assets/places/${artId}-sm.webp`;
