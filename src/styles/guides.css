@@ -120,6 +120,7 @@
 .gui .compare-table td { color: var(--color-ink-3); }
 .gui .compare-table td:first-child {
   font-family: var(--font-display);
+  font-weight: 400;
   font-size: clamp(1.05rem, 1.6vw, 1.3rem);
   line-height: 1.25;
   letter-spacing: var(--tracking-heading);
