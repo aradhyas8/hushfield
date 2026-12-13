@@ -138,11 +138,11 @@
   margin: 0 auto;
   padding: clamp(4.5rem, 11vh, 8rem) var(--ed-pad) 0;
 }
-.ed-section h2,
-.ed-section h3 {
+.ed-section :where(h2),
+.ed-section :where(h3) {
   font-weight: 400;
 }
-.ed-section h2 {
+.ed-section :where(h2) {
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(2rem, 4.4vw, 3.4rem);

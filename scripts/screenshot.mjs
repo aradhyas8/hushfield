@@ -79,6 +79,7 @@ for (const route of routes) {
       for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.6) {
         scrollTo(0, y); await new Promise(r => setTimeout(r, 140));
       }
+      scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 900));
       scrollTo(0, 0); await new Promise(r => setTimeout(r, 1000));
     })()`);
     const overflow = await evaluate("document.documentElement.scrollWidth - innerWidth");
