@@ -345,6 +345,7 @@
       if (e.target.matches("input[type=range]")) {
         H.setVolume(e.target.dataset.id, e.target.value / 100);
         paint(e.target);
+        e.target.setAttribute("aria-valuetext", `${e.target.value}%`);
         const pctEl = e.target.closest(".layer")?.querySelector("[data-pct]");
         if (pctEl) pctEl.textContent = `${e.target.value}%`;
       }
@@ -443,12 +444,13 @@
         const thumb = l.id.startsWith("synth:")
           ? SYNTH_SVG
           : `<img src="${BASE}sounds/${l.id}.webp" alt="" width="44" height="44">`;
+        const name = CAT.sounds[l.id] ? `<a href="/sounds/${l.id}/">${sname(l.id)}</a>` : sname(l.id);
         return `
       <li class="layer${samePlace ? fresh(l.id) : " is-new"}">
         ${thumb}
         <label class="layer__body">
-          <span class="layer__top"><span class="layer__name">${sname(l.id)}</span><span data-pct>${pct}%</span></span>
-          <input type="range" min="0" max="100" value="${pct}" data-id="${l.id}" aria-label="${sname(l.id)} volume">
+          <span class="layer__top"><span class="layer__name">${name}</span><span data-pct>${pct}%</span></span>
+          <input class="ed-range" type="range" min="0" max="100" value="${pct}" data-id="${l.id}" aria-valuetext="${pct}%" aria-label="${sname(l.id)} volume">
         </label>
         <button class="icon-btn" type="button" data-remove="${l.id}" aria-label="Remove ${sname(l.id)}" ${s.mix.length <= 1 ? "disabled" : ""}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>

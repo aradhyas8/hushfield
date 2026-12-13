@@ -1,0 +1,174 @@
+/* Sound Mixer (/mix/): editorial instrument built on the shared ed-* primitives.
+ * Separation by space and type only — no sheets, panels, pills or divider lines.
+ * The shared .layer slider stays as components.css styles it; this file only
+ * recomposes the row around it and restyles the add-list as typography. */
+
+/* ---------- hero transport ---------- */
+.mx-tunerow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-xl);
+}
+.mx-hero__stores { margin-top: var(--space-xl); }
+.mx-hero__stores .stores { margin-top: 0; }
+.mx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-xl);
+  margin-top: var(--space-lg);
+}
+
+/* text controls get a full 44px target on this instrument page */
+.mx .ed-textbtn { min-height: 44px; padding: 0.8rem 0; }
+
+/* ---------- place picker + crossfading art ---------- */
+.mx-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+.mx-stage button.ed-row {
+  background: none;
+  border: 0;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mx-stage button.ed-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+/* wider lead column so intent words (Sleep / Focus / Relax / Mask) sit on one line */
+.mx-stage .ed-row { grid-template-columns: 6.2rem minmax(0, 1fr) auto; }
+.mx-stage .ed-row__lead { font-size: 1.05rem; white-space: nowrap; }
+.mx-figure .ed-figure__frame { aspect-ratio: 3 / 2; }
+
+/* ---------- the mix ---------- */
+.mx-count {
+  font-size: var(--text-sm);
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.mx-mixhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 var(--space-xl);
+}
+.mx-mixactions { display: flex; flex-wrap: wrap; gap: 0 var(--space-xl); }
+
+.mx-layers { margin-top: var(--space-xl); gap: calc(var(--space-md) + 0.35rem); max-width: 52rem; }
+.mx .layer { grid-template-columns: minmax(0, 1fr) auto; }
+.mx .layer img,
+.mx .layer__synth-icon { display: none; }
+.mx .layer__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  letter-spacing: var(--tracking-heading);
+}
+.mx .layer__name a {
+  color: var(--color-ink);
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: color var(--dur-short) var(--ease-out), background-size var(--dur-short) var(--ease-out);
+}
+.mx .layer__name a:hover { color: var(--color-accent-hi); background-size: 100% 1px; }
+/* level reads out only while the slider is focused or being dragged */
+.mx .layer [data-pct] {
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.mx .layer:focus-within [data-pct],
+.mx .layer:has(input:active) [data-pct] { opacity: 1; transform: none; }
+
+.mx .layer [data-remove] {
+  border: 0;
+  background: none;
+  color: var(--color-ink-3);
+}
+.mx .layer [data-remove]:hover:not(:disabled) { color: var(--color-accent-hi); border-color: transparent; }
+.mx .layer [data-remove]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.mx .layer [data-remove]:disabled { opacity: 0.35; }
+
+/* ---------- add a layer: typographic list, not pills ---------- */
+.mx-addlabel { margin-top: clamp(2rem, 5vh, 3.25rem); }
+.mx-add {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-2xl);
+  margin-top: var(--space-md);
+  max-width: 52rem;
+}
+.mx-add .chip {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0.65rem 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  color: var(--color-ink-2);
+  transition: color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.mx-add .chip img { display: none; }
+.mx-add .chip:hover:not(:disabled) { background: none; color: var(--color-accent-hi); transform: translateX(0.3rem); }
+.mx-add .chip:active:not(:disabled) { background: none; transform: translateX(0.3rem) scale(0.99); }
+.mx-add .chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.mx-add .chip:disabled { opacity: 0.4; }
+
+.mx-full {
+  margin-top: var(--space-lg);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  line-height: 1.25;
+  color: var(--color-accent-hi);
+}
+.mx-note { margin-top: var(--space-xl); color: var(--color-ink-3); font-size: var(--text-sm); }
+.mx-note a { color: var(--color-link); }
+
+/* ---------- embed ---------- */
+.mx-embed {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-lg);
+  padding: var(--space-md);
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  resize: vertical;
+}
+.mx-embed:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .mx-stage { grid-template-columns: minmax(0, 1fr); }
+  .mx-figure { position: relative; top: auto; order: -1; }
+}
+@media (max-width: 560px) {
+  .mx-stage .ed-row { grid-template-columns: 4.4rem minmax(0, 1fr); }
+  .mx-stage .ed-row__lead { font-size: 0.95rem; }
+  .mx-add { grid-template-columns: minmax(0, 1fr); }
+  .mx-tunerow { gap: var(--space-sm) var(--space-md); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx .layer [data-pct],
+  .mx-add .chip,
+  .mx .layer__name a { transition: none; }
+  .mx-add .chip:hover:not(:disabled) { transform: none; }
+}
