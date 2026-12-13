@@ -9,6 +9,7 @@ import {
   renderLinkRow,
   renderMixerSheet,
   renderPlayDial,
+  renderQrHandoff,
   renderStoreButtons
 } from "../templates/components.mjs";
 
@@ -55,79 +56,85 @@ export function buildHomePage() {
   );
 
   const content = `<main class="page">
-    <section class="hero hero--home" aria-labelledby="greet">
-      <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
-      <div class="hero__inner">
-        <div>
-          <p class="eyebrow reveal" style="--i:0" data-greet="auto">Still awake?</p>
-          <h1 id="greet" class="reveal" style="--i:1">Ambient soundscapes for sleep, focus, and quiet.</h1>
-          <p class="hero__lede reveal" style="--i:2">Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
-          <div class="reveal" style="--i:3">
-            ${renderStoreButtons("hero")}
-            <p class="hero__hint">30 min daily web listening · No account, no third-party ads. Press play, or <a href="#choose">choose a place</a>.</p>
+    <section class="lstage" id="lstage" aria-labelledby="greet">
+      <div class="lstick">
+        <div class="llayer llayer--base"><img src="/assets/places/corner-table-rain-outside.webp" srcset="/assets/places/corner-table-rain-outside-sm.webp 480w, /assets/places/corner-table-rain-outside.webp 1200w" sizes="100vw" width="1200" height="1500" alt="Corner Table, Rain Outside — a café table by a rain-streaked window" fetchpriority="high"></div>
+        <div class="llayer llayer--fg" data-lpart="fg" aria-hidden="true"></div>
+        <div class="llayer llayer--ground" data-lpart="ground" aria-hidden="true"><div class="lapron"></div></div>
+        <p class="lbeat lbeat--1" id="lbeat1"><b>Four recordings. One room.</b>Café murmur, city rain, air conditioner — mixed fixed, moved by you in the room below.</p>
+        <p class="lbeat lbeat--2" id="lbeat2"><b>Then it stays.</b>Playback continues with the screen off, and a sleep timer fades rather than stops.</p>
+        <div class="lcopy" id="lcopy">
+          <div class="lcopy__inner">
+            <div>
+              <p class="eyebrow">Ambient sound, arranged as rooms</p>
+              <h1 id="greet">A <span class="hl">room</span>,<br>not a playlist.</h1>
+              <p class="lcopy__lede">Places built from layered field recordings, for sleep, focus, or a quieter moment.</p>
+              <div class="lactions">
+                ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside")}
+                <a class="btn laction-listen" href="/mix/">Listen in browser · 30 min</a>
+              </div>
+              ${renderStoreButtons("hero")}
+            </div>
           </div>
         </div>
-        ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}
+        <p class="lread lread--hint" id="lhint">Scroll ↓</p>
       </div>
     </section>
-
-    <section class="note" id="choose" aria-labelledby="choose-h">
-      <h2 id="choose-h">Tell it how you want to feel.</h2>
-      <p>No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits.</p>
-      <div class="ui sheet">
-        <p class="ui__title">Take me somewhere</p>
-        <p class="ui__sub">Let Hushfield choose a place for you.</p>
-        <div class="rows">
-          <button class="row" type="button" data-intent="sleep"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span><b>Sleep</b><small>Drift into restful, undisturbed quiet</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row" type="button" data-intent="focus"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span><b>Focus</b><small>Clear soundscapes for deep concentration</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row" type="button" data-intent="relax"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4C10 4 5 9 5 19"/><path d="M20 4c0 9-5 14-14 14"/><path d="M5 19l7-7"/></svg></span><span><b>Relax</b><small>Calm your mind and gently unwind</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row" type="button" data-intent="mask"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></span><span><b>Mask Noise</b><small>Shelter from background distractions</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row row--accent" type="button" data-intent=""><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2 2M15.5 15.5l2 2M6.5 17.5l2-2M15.5 8.5l2-2"/></svg></span><span><b>Surprise Me</b><small>Let Hushfield pick a serene escape</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-        </div>
-        <p class="picked" data-picked></p>
-      </div>
-    </section>
-
-    <section class="note" aria-labelledby="places-h">
-      <h2 id="places-h">Or pick the room yourself.</h2>
-      <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/">Places</a> and <a href="/sounds/">sound layers</a>.</p>
-    </section>
-    <div class="places" role="region" aria-label="Places"><ul data-places></ul>
-      <div class="places__controls">
-        <button class="icon-btn" type="button" data-places-prev aria-label="Previous place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-        <p class="places__hint" aria-hidden="true"><span class="hint-fine">Drag or browse places</span><span class="hint-touch">Swipe or tap a place</span></p>
-        <button class="icon-btn" type="button" data-places-next aria-label="Next place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-      </div>
-    </div>
 
     <section class="note" aria-labelledby="tune-h">
-      <h2 id="tune-h">Then make the room yours.</h2>
-      <p>Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
+      <h2 id="tune-h" class="lrv">Then make the room yours.</h2>
+      <p class="lrv">Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
       ${renderMixerSheet("Corner Table, Rain Outside", 3, true)}
       <p class="note__aside">Open a dedicated browser tool: <a href="/mix/">Custom Sound Mixer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/focus-timer/">Focus Timer</a></p>
     </section>
 
-    ${renderAppShowcase()}
-    <section class="note" aria-labelledby="explore-h">
-      <h2 id="explore-h">Explore by mood &amp; tools.</h2>
-      <p>Step straight into a room built for tonight, or open a browser tool with no account needed.</p>
-      ${renderLinkRow(
-        [
-          { href: "/for/sleep/", label: "For Sleep" },
-          { href: "/for/focus/", label: "For Focus" },
-          { href: "/for/concentration/", label: "For Studying" },
-          { href: "/for/relax/", label: "For Relaxation" },
-          { href: "/for/noise-masking/", label: "Noise Masking" },
-          { href: "/places/", label: "All Places" },
-          { href: "/sounds/", label: "All Sounds" },
-          { href: "/focus-timer/", label: "Focus Timer" },
-          { href: "/noise-generator/", label: "Noise Lab" },
-          { href: "/mix/", label: "Sound Mixer" }
-        ],
-        "Explore Hushfield by mood and tool"
-      )}
+    <section class="note lnight" id="lnight" aria-labelledby="night-h">
+      <h2 id="night-h" class="lrv">A night in Hushfield.</h2>
+      <p class="lrv">Three timestamps, one timer — start, settle, fade.</p>
+      <div class="lstops">
+        <div class="lstop lrv"><time>23:40</time><div><h3>Pick a room</h3><p>Press play in the browser — 30 minutes a day, no account — or take the room screen-off in the app.</p></div></div>
+        <div class="lstop lrv"><time>01:15</time><div><h3>Screen off, sound on</h3><p>A sleep timer from 15 minutes to 2 hours fades the room out instead of cutting it.</p></div></div>
+        <div class="lstop lrv"><time>06:30</time><div><h3>Nothing left running</h3><p>Your mixes and listening history stay on your device.</p></div></div>
+      </div>
     </section>
-    ${renderGetBand({ placement: "get" })}
+    <section class="note" aria-labelledby="inside-h">
+      <h2 id="inside-h" class="lrv">Inside Hushfield.</h2>
+      <p class="lrv">The player, the levels, the rooms that change as you listen.</p>
+      <div class="lshots">
+        ${[SITE.screenshots[0], SITE.screenshots[2]].map((s) => `<figure class="lshot"><img src="${s.src}" alt="${s.alt}" width="390" height="844" loading="lazy"><figcaption>${s.caption}</figcaption></figure>`).join("")}
+      </div>
+    </section>
+
+    <section class="note" aria-labelledby="explore-h">
+      <h2 id="explore-h" class="lrv">Explore by mood.</h2>
+      <p class="lrv">Rooms built for tonight, and the browser tools.</p>
+      <nav class="lindex" aria-label="Explore Hushfield by mood and tool">
+        <a href="/for/sleep/"><span>For Sleep</span><span aria-hidden="true">→</span></a>
+        <a href="/for/focus/"><span>For Focus</span><span aria-hidden="true">→</span></a>
+        <a href="/for/concentration/"><span>For Studying</span><span aria-hidden="true">→</span></a>
+        <a href="/for/relax/"><span>For Relaxation</span><span aria-hidden="true">→</span></a>
+        <a href="/for/noise-masking/"><span>Masking Noise</span><span aria-hidden="true">→</span></a>
+        <a href="/places/"><span>All Places</span><span aria-hidden="true">→</span></a>
+        <a href="/sounds/"><span>All Sounds</span><span aria-hidden="true">→</span></a>
+        <a href="/focus-timer/"><span>Focus Timer</span><span aria-hidden="true">→</span></a>
+        <a href="/noise-generator/"><span>Noise Lab</span><span aria-hidden="true">→</span></a>
+        <a href="/mix/"><span>Sound Mixer</span><span aria-hidden="true">→</span></a>
+      </nav>
+    </section>
+
+    <section class="get lget" id="get" aria-labelledby="get-h">
+      <h2 id="get-h">Take it to bed.</h2>
+      <p class="get__lede">Keep listening ad-free on iPhone or Android — screen off, offline, with the rooms above saved on your device.</p>
+      <ul class="lperks">
+        <li><b>Screen-off &amp; offline</b><span>Play all night with your phone locked or in airplane mode.</span></li>
+        <li><b>Mixes you keep</b><span>Save custom 4-layer rooms on-device and return to them any night.</span></li>
+        <li><b>Places that live &amp; grow</b><span>Some Places subtly evolve as you listen, with new rooms arriving over time.</span></li>
+      </ul>
+      ${renderStoreButtons("get")}
+      ${renderQrHandoff("get")}
+      <p class="fineprint">Free to download · No account · No third-party ads · Optional Pro Access (3-day free trial on iOS Annual)</p>
+      <p class="promise">Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
+    </section>
   </main>`;
 
   return renderLayout({
@@ -136,6 +143,8 @@ export function buildHomePage() {
     path: "/",
     overlayHeader: true,
     hasPlayer: true,
+    extraStyles: ["/styles/landing.css"],
+    extraScripts: ["/scripts/landing.js"],
     jsonLd,
     content
   });
