@@ -57,10 +57,10 @@ export function buildHomePage() {
   const content = `<main class="page">
     <section class="lstage" id="lstage" aria-labelledby="greet">
       <div class="lstick">
-        <div class="llayer llayer--base"><img src="/assets/places/corner-table-rain-outside.webp" alt="Corner Table, Rain Outside — a café table by a rain-streaked window" fetchpriority="high"></div>
-        <div class="llayer llayer--l" data-lpart="l"><img src="/assets/places/room-above-a-wet-street.webp" alt="" aria-hidden="true"></div>
-        <div class="llayer llayer--r" data-lpart="r"><img src="/assets/places/fireside-rain-on-the-glass.webp" alt="" aria-hidden="true"></div>
-        <div class="llayer llayer--t" data-lpart="t"><img src="/assets/places/storm-on-the-roof.webp" alt="" aria-hidden="true"></div>
+        <div class="llayer llayer--base"><img src="/assets/places/corner-table-rain-outside.webp" srcset="/assets/places/corner-table-rain-outside-sm.webp 480w, /assets/places/corner-table-rain-outside.webp 1200w" sizes="100vw" width="1200" height="1500" alt="Corner Table, Rain Outside — a café table by a rain-streaked window" fetchpriority="high"></div>
+        <div class="llayer llayer--l" data-lpart="l"><img src="/assets/places/room-above-a-wet-street.webp" srcset="/assets/places/room-above-a-wet-street-sm.webp 480w, /assets/places/room-above-a-wet-street.webp 1200w" sizes="(max-width: 767px) 44vw, 32vw" width="1200" height="1500" decoding="async" alt="" aria-hidden="true"></div>
+        <div class="llayer llayer--r" data-lpart="r"><img src="/assets/places/fireside-rain-on-the-glass.webp" srcset="/assets/places/fireside-rain-on-the-glass-sm.webp 480w, /assets/places/fireside-rain-on-the-glass.webp 1200w" sizes="(max-width: 767px) 42vw, 28vw" width="1200" height="1500" decoding="async" alt="" aria-hidden="true"></div>
+        <div class="llayer llayer--t" data-lpart="t"><img src="/assets/places/storm-on-the-roof.webp" srcset="/assets/places/storm-on-the-roof-sm.webp 480w, /assets/places/storm-on-the-roof.webp 1200w" sizes="(max-width: 767px) 74vw, 38vw" width="1200" height="1500" decoding="async" alt="" aria-hidden="true"></div>
         <div class="llayer llayer--fg" data-lpart="fg" aria-hidden="true"></div>
         <div class="llayer llayer--ground" data-lpart="ground" aria-hidden="true"><div class="lapron"></div></div>
         <div class="lrail" aria-hidden="true"><i id="lrailfill"></i></div>
@@ -123,7 +123,7 @@ export function buildHomePage() {
     <section class="note lnight" id="lnight" aria-labelledby="night-h">
       <h2 id="night-h" class="lrv">A night in Hushfield.</h2>
       <p class="lrv">Three timestamps, one timer. The route draws as you scroll — the same way a session runs: start, settle, fade.</p>
-      <svg viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+      <svg id="lroutesvg" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
         <path id="lroutepath" d="M10,130 C260,30 420,150 620,80 C820,10 980,120 1190,50"/>
       </svg>
       <div class="lstops">

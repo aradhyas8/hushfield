@@ -1,13 +1,17 @@
 /* Landing scroll engine — one rAF loop, transform/opacity only.
-   Depth stack (far to near, Scrolltide layers.md): base backdrop, top strip,
-   side midground layers, foreground vignette, ground+apron. Exit travel grows
-   far->near so the scene tilts away instead of sliding off as one sheet.
-   Progress lerped (0.14) toward scroll target; windows are smoothstep ranges.
-   Reduced motion: no smoothing lag; scroll mappings still apply. */
+   Depth stack (far to near): base, top strip, side rooms, foreground vignette,
+   ground+apron. Exit travel grows far->near. Progress lerped (0.14) toward
+   scroll target; windows are smoothstep ranges. Mobile branch (<=767px,
+   mobile-scrolltide-spec §5): shorter stage windows, wider side travel.
+   Reduced motion: mappings still apply (sp = p, no smoothing lag, header
+   never hides) — only ambient smoothing is dropped. */
 document.documentElement.classList.add("js");
 
 (() => {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  const mqMobile = matchMedia("(max-width: 767px)");
+  let mobile = mqMobile.matches;
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
   const win = (p, a, b) => {
     const t = clamp01((p - a) / (b - a));
@@ -15,18 +19,57 @@ document.documentElement.classList.add("js");
   };
   const lerp = (a, b, t) => a + (b - a) * t;
 
+  /* Desktop defaults; mobile overrides applied when mqMobile matches. */
+  const W = {
+    settle: [0, 0.5], part: [0, 0.85], exit: [0.72, 1],
+    copy: [0.06, 0.3], copyPx: 30, hint: [0.03, 0.14], readout: [0.55, 0.75],
+    b1in: [0.24, 0.42], b1out: [0.52, 0.68], b2in: [0.56, 0.72], b2out: [0.86, 0.97],
+    ground: [0.66, 0.96], groundFrom: 34, groundTo: -18,
+    baseScale: [1.03, 1.12], baseTy: -2,
+    tTy: [-16, -8], tScale: 0.05, tFade: 0.5,
+    sideX: [30, 14], sideTy: [5, -4], sideRot: 2, sideScale: 0.07,
+    fgTy: [10, -26], fgScale: [1.04, 0.1], fgOp: [0.55, 0.45],
+    count2: 0.3, count3: 0.64
+  };
+  const W_MOBILE = {
+    settle: [0, 0.45], part: [0, 0.8], exit: [0.7, 1],
+    copy: [0.04, 0.24], copyPx: 24, hint: [0.02, 0.12], readout: [0.58, 0.74],
+    b1in: [0.26, 0.4], b1out: [0.54, 0.66], b2in: [0.6, 0.72], b2out: [0.88, 0.97],
+    ground: [0.68, 0.97], groundFrom: 30, groundTo: -14,
+    baseScale: [1.04, 1.1], baseTy: -1.5,
+    tTy: [-10, -6], tScale: 0.04, tFade: 0.45,
+    sideX: [34, 16], sideTy: [5, -4], sideRot: 2.5, sideScale: 0.06,
+    fgTy: [8, -20], fgScale: [1.03, 0.08], fgOp: [0.45, 0.55],
+    count2: 0.28, count3: 0.62
+  };
+
   const stage = document.getElementById("lstage");
+  const routeSvg = document.getElementById("lroutesvg");
   const routePath = document.getElementById("lroutepath");
   const routeSection = document.getElementById("lnight");
   const header = document.querySelector(".site-head--overlay");
   const navMenu = document.querySelector("details.nav-menu");
 
+  const ROUTE_D = {
+    desktop: "M10,130 C260,30 420,150 620,80 C820,10 980,120 1190,50",
+    mobile: "M18,196 C120,120 150,210 210,140 C270,70 300,150 372,64"
+  };
   let pathLen = 0;
-  if (routePath) {
+  function applyRoute() {
+    if (!routePath) return;
+    routePath.setAttribute("d", mobile ? ROUTE_D.mobile : ROUTE_D.desktop);
+    if (routeSvg) {
+      routeSvg.setAttribute("viewBox", mobile ? "0 0 390 220" : "0 0 1200 160");
+      routeSvg.setAttribute("preserveAspectRatio", mobile ? "xMidYMid meet" : "none");
+    }
     pathLen = routePath.getTotalLength();
     routePath.style.strokeDasharray = pathLen;
-    routePath.style.strokeDashoffset = pathLen;
+    routePath.style.strokeDashoffset = pathLen * (1 - srp);
   }
+  mqMobile.addEventListener?.("change", (e) => {
+    mobile = e.matches;
+    applyRoute();
+  });
 
   const layerL = document.querySelector('[data-lpart="l"]');
   const layerR = document.querySelector('[data-lpart="r"]');
@@ -50,12 +93,15 @@ document.documentElement.classList.add("js");
   let lastY = scrollY;
   let headScrolled = false;
   let headHidden = false;
+  applyRoute();
 
   function frame() {
-    /* Header: frost + condense past 24px, hide on fast scroll down, show on up.
-       Class toggles only (CSS transitions retarget); never hides with menu open. */
+    /* Header: frost + condense past 24px; hide going down, show going up.
+       Deadband 8px on coarse pointers (momentum jitter), 4px fine.
+       Never hides near top, with Explore open, or under reduced motion. */
     if (header) {
       const y = scrollY;
+      const deadband = coarse ? 8 : 4;
       const scrolled = y > 24;
       if (scrolled !== headScrolled) {
         headScrolled = scrolled;
@@ -63,8 +109,8 @@ document.documentElement.classList.add("js");
       }
       const menuOpen = navMenu?.open;
       let hidden = headHidden;
-      if (y < 320 || menuOpen || y < lastY - 4) hidden = false;
-      else if (y > lastY + 4) hidden = true;
+      if (reduced || y < 320 || menuOpen || y < lastY - deadband) hidden = false;
+      else if (y > lastY + deadband) hidden = true;
       if (hidden !== headHidden) {
         headHidden = hidden;
         header.classList.toggle("is-hidden", hidden);
@@ -78,71 +124,61 @@ document.documentElement.classList.add("js");
       const p = clamp01(-rect.top / Math.max(total, 1));
       sp = reduced ? p : sp + (p - sp) * 0.14;
       if (Math.abs(p - sp) < 0.0004) sp = p;
+      const q = mobile ? W_MOBILE : W;
 
-      if (!reduced) {
-        const settle = win(sp, 0, 0.5);
-        const part = win(sp, 0, 0.85);
-        const exit = win(sp, 0.72, 1);
+      const settle = win(sp, ...q.settle);
+      const part = win(sp, ...q.part);
+      const exit = win(sp, ...q.exit);
 
-        /* Far: backdrop barely travels, settles from a slight push-in. */
-        if (baseImg) {
-          baseImg.style.transform = `translate3d(0, ${-2 * part}vh, 0) scale(${lerp(1.03, 1.12, settle)})`;
-        }
-        /* Mid-far: top strip drifts up slowly, fades half away on exit. */
-        layerT.style.transform = `translate3d(0, ${-16 * part - 8 * exit}vh, 0) scale(${1 + 0.05 * part})`;
-        layerT.style.opacity = String(1 - 0.5 * exit);
-        /* Midground: side rooms part outward, scale up as they near, slight turn. */
-        layerL.style.transform = `translate3d(${-30 * part - 14 * exit}vw, ${5 * part}vh, 0) rotate(${-2 * part}deg) scale(${1 + 0.07 * part})`;
-        layerR.style.transform = `translate3d(${30 * part + 14 * exit}vw, ${-4 * part}vh, 0) rotate(${2 * part}deg) scale(${1 + 0.07 * part})`;
-        /* Near: foreground vignette frame closes in around the view, leaves fastest. */
-        if (layerFg) {
-          layerFg.style.transform = `translate3d(0, ${10 * part - 26 * exit}vh, 0) scale(${1.04 + 0.1 * part})`;
-          layerFg.style.opacity = String(0.55 + 0.45 * part);
-        }
-        /* Nearest: ground rises from below; its apron fills the screen to hand
-           straight over to the page below (no unstick jump). */
-        if (layerGround) {
-          const up = win(sp, 0.66, 0.96);
-          layerGround.style.transform = `translate3d(0, ${lerp(34, -18, up)}vh, 0)`;
-        }
+      if (baseImg) {
+        baseImg.style.transform = `translate3d(0, ${q.baseTy * part}vh, 0) scale(${lerp(q.baseScale[0], q.baseScale[1], settle)})`;
+      }
+      layerT.style.transform = `translate3d(0, ${q.tTy[0] * part + q.tTy[1] * exit}vh, 0) scale(${1 + q.tScale * part})`;
+      layerT.style.opacity = String(1 - q.tFade * exit);
+      layerL.style.transform = `translate3d(${-q.sideX[0] * part - q.sideX[1] * exit}vw, ${q.sideTy[0] * part}vh, 0) rotate(${-q.sideRot * part}deg) scale(${1 + q.sideScale * part})`;
+      layerR.style.transform = `translate3d(${q.sideX[0] * part + q.sideX[1] * exit}vw, ${q.sideTy[1] * part}vh, 0) rotate(${q.sideRot * part}deg) scale(${1 + q.sideScale * part})`;
+      if (layerFg) {
+        layerFg.style.transform = `translate3d(0, ${q.fgTy[0] * part + q.fgTy[1] * exit}vh, 0) scale(${q.fgScale[0] + q.fgScale[1] * part})`;
+        layerFg.style.opacity = String(q.fgOp[0] + q.fgOp[1] * part);
+      }
+      if (layerGround) {
+        const up = win(sp, ...q.ground);
+        layerGround.style.transform = `translate3d(0, ${lerp(q.groundFrom, q.groundTo, up)}vh, 0)`;
+      }
 
-        /* Hero copy exits continuously as the room opens. */
-        const hx = win(sp, 0.06, 0.3);
-        copy.style.opacity = 1 - hx;
-        copy.style.transform = `translateY(${-30 * hx}px)`;
-        copy.style.pointerEvents = hx > 0.6 ? "none" : "auto";
+      const hx = win(sp, ...q.copy);
+      copy.style.opacity = 1 - hx;
+      copy.style.transform = `translateY(${-q.copyPx * hx}px)`;
+      copy.style.pointerEvents = hx > 0.6 ? "none" : "auto";
 
-        /* Beats crossfade with drift; both gone before the stage unsticks. */
-        const b1v = win(sp, 0.24, 0.42) * (1 - win(sp, 0.52, 0.68));
-        const b2v = win(sp, 0.56, 0.72) * (1 - win(sp, 0.86, 0.97));
-        if (beat1) {
-          beat1.style.opacity = b1v;
-          beat1.style.transform = `translateY(${(1 - win(sp, 0.24, 0.42)) * 14}px)`;
+      const b1v = win(sp, ...q.b1in) * (1 - win(sp, ...q.b1out));
+      const b2v = win(sp, ...q.b2in) * (1 - win(sp, ...q.b2out));
+      if (beat1) {
+        beat1.style.opacity = b1v;
+        beat1.style.transform = `translateY(${(1 - win(sp, ...q.b1in)) * 14}px)`;
+      }
+      if (beat2) {
+        beat2.style.opacity = b2v;
+        beat2.style.transform = `translateY(${(1 - win(sp, ...q.b2in)) * 14}px)`;
+      }
+      if (hint) hint.style.opacity = 1 - win(sp, ...q.hint);
+      if (readout) readout.style.opacity = 1 - win(sp, ...q.readout);
+      if (railFill) railFill.style.height = `${sp * 100}%`;
+      if (counter) {
+        const c = sp < q.count2 ? "01" : sp < q.count3 ? "02" : "03";
+        if (c !== lastCount) {
+          lastCount = c;
+          counter.textContent = c;
         }
-        if (beat2) {
-          beat2.style.opacity = b2v;
-          beat2.style.transform = `translateY(${(1 - win(sp, 0.56, 0.72)) * 14}px)`;
-        }
-        if (hint) hint.style.opacity = 1 - win(sp, 0.03, 0.14);
-        if (readout) readout.style.opacity = 1 - win(sp, 0.55, 0.75);
-        if (railFill) railFill.style.height = `${sp * 100}%`;
-        if (counter) {
-          const c = sp < 0.3 ? "01" : sp < 0.64 ? "02" : "03";
-          if (c !== lastCount) {
-            lastCount = c;
-            counter.textContent = c;
-          }
-        }
-
-        if (clock) {
-          const mins = 23 * 60 + 47 + Math.floor(sp * 95);
-          if (mins !== lastMinute) {
-            lastMinute = mins;
-            clock.textContent =
-              String(Math.floor(mins / 60) % 24).padStart(2, "0") +
-              ":" +
-              String(mins % 60).padStart(2, "0");
-          }
+      }
+      if (clock) {
+        const mins = 23 * 60 + 47 + Math.floor(sp * 95);
+        if (mins !== lastMinute) {
+          lastMinute = mins;
+          clock.textContent =
+            String(Math.floor(mins / 60) % 24).padStart(2, "0") +
+            ":" +
+            String(mins % 60).padStart(2, "0");
         }
       }
     }
@@ -159,7 +195,6 @@ document.documentElement.classList.add("js");
   }
   requestAnimationFrame(frame);
 
-  /* Once-only reveals; content stays visible if this script never runs. */
   const reveals = document.querySelectorAll(".lrv");
   if ("IntersectionObserver" in window && reveals.length) {
     const io = new IntersectionObserver(

@@ -434,6 +434,293 @@ body::after {
 .site-head--overlay.is-hidden {
   transform: translateY(-110%);
 }
+/* ---- Mobile cut (<=767px): recomposed portrait stage, spec mobile-scrolltide-spec ---- */
+@media (max-width: 47.99rem) {
+  .lstage {
+    height: 380svh;
+  }
+  .llayer,
+  .lbeat,
+  .lread {
+    pointer-events: none;
+  }
+  .llayer img {
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .llayer--base img {
+    object-position: 60% 50%;
+  }
+  .llayer--t {
+    left: 18vw;
+    top: max(9svh, calc(4.75rem + env(safe-area-inset-top)));
+    width: 74vw;
+    height: auto;
+    aspect-ratio: 16/7;
+  }
+  .llayer--t img {
+    height: 100%;
+    object-position: 50% 26%;
+  }
+  .llayer--l {
+    left: -16vw;
+    top: 15%;
+    width: 44vw;
+    height: auto;
+    aspect-ratio: 5/8;
+  }
+  .llayer--l img {
+    height: 100%;
+    object-position: 68% 50%;
+  }
+  .llayer--r {
+    right: -16vw;
+    top: 28%;
+    width: 42vw;
+    height: auto;
+    aspect-ratio: 5/8;
+  }
+  .llayer--r img {
+    height: 100%;
+    object-position: 24% 50%;
+  }
+  .llayer--fg {
+    inset: -8%;
+  }
+  .llayer--ground {
+    top: auto;
+    bottom: 0;
+    height: 20svh;
+  }
+  .lrail {
+    display: none;
+  }
+  .lread--count {
+    left: var(--gutter);
+    right: auto;
+    top: calc(env(safe-area-inset-top, 0px) + 5.25rem);
+    bottom: auto;
+  }
+  .lread--hint {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+  body.show-mini .lread--hint {
+    display: none;
+  }
+  .lbeat {
+    max-width: min(78vw, 20rem);
+    padding: 0.875rem 1rem;
+    text-align: left;
+    text-shadow: none;
+    background: color-mix(in oklch, var(--color-paper) 62%, transparent);
+    border-color: color-mix(in oklch, var(--color-ink) 14%, transparent);
+    backdrop-filter: blur(8px) saturate(1.1);
+    -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  }
+  .lbeat b {
+    font-size: var(--text-md);
+    line-height: 1.25;
+  }
+  .lbeat--1 {
+    top: 21svh;
+  }
+  .lbeat--2 {
+    top: auto;
+    bottom: 21svh;
+  }
+  .lcopy__inner {
+    padding: 0 var(--gutter) calc(2.75rem + env(safe-area-inset-bottom));
+  }
+  .lcopy h1 {
+    font-size: clamp(2.25rem, 10.5vw, 2.75rem);
+    max-width: 12ch;
+  }
+  .lcopy__lede {
+    font-size: var(--text-base);
+    line-height: 1.5;
+    max-width: 32ch;
+    margin-top: var(--space-sm);
+  }
+  .lcopy .stores {
+    margin-top: var(--space-md);
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+  .lcopy .dial {
+    margin-top: var(--space-md);
+  }
+  .lcopy .dial__btn {
+    width: 5.5rem;
+  }
+  .dial__label {
+    text-align: left;
+  }
+  body.show-mini .lcopy__inner {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+  .site-head--overlay {
+    padding: calc(0.75rem + env(safe-area-inset-top))
+      calc(var(--gutter) + env(safe-area-inset-left)) 0.625rem
+      calc(var(--gutter) + env(safe-area-inset-right));
+    /* scrim keeps wordmark/nav legible over the bright skylight strip at p=0 */
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-paper) 62%, transparent) 0%,
+      color-mix(in oklch, var(--color-paper) 28%, transparent) 62%,
+      transparent 100%
+    );
+  }
+  .site-head--overlay.is-scrolled {
+    padding-top: calc(0.375rem + env(safe-area-inset-top));
+    padding-bottom: 0.375rem;
+  }
+  .logo {
+    font-size: 1.3rem;
+  }
+  .logo img {
+    width: 28px;
+    height: 28px;
+  }
+  .nav-panel {
+    max-height: calc(100svh - 6rem - env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  section[id],
+  .get[id] {
+    scroll-margin-top: 72px;
+  }
+  body::after {
+    display: none;
+  }
+  .lcopy,
+  .lbeat,
+  .lread {
+    will-change: auto;
+  }
+  .lnight svg {
+    height: auto;
+    aspect-ratio: 390 / 220;
+  }
+  .lstops {
+    gap: 1.75rem;
+  }
+  .lstop {
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-rule);
+  }
+  .lstop p {
+    max-width: none;
+  }
+  .places {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  }
+  .places ul {
+    touch-action: pan-y;
+    padding-bottom: var(--space-md);
+  }
+  .rows {
+    gap: var(--space-xs);
+  }
+  .row {
+    min-height: 64px;
+    padding: 0.625rem 0.75rem;
+  }
+  .row small {
+    line-height: 1.4;
+  }
+  .mixer__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+  }
+  .get {
+    padding: 3.5rem var(--gutter);
+  }
+  body.show-mini .site-foot {
+    padding-bottom: calc(var(--space-xl) + 5rem + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 47.99rem) and (max-height: 37.5rem) {
+  .lread--count {
+    display: none;
+  }
+  .lcopy h1 {
+    font-size: 2rem;
+  }
+  .lcopy__lede {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .lcopy .stores {
+    margin-top: var(--space-sm);
+  }
+  .lcopy .dial__btn {
+    width: 4.5rem;
+  }
+  .lcopy__hint {
+    display: none;
+  }
+  .lcopy__inner {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 56rem) and (max-height: 31.25rem) {
+  .lstage {
+    height: 300svh;
+  }
+}
+@media (max-width: 29.99rem) {
+  .lbeat b {
+    font-size: var(--text-base);
+  }
+  .note {
+    padding-top: 4rem;
+  }
+  #choose {
+    padding-top: 3rem;
+  }
+  .phone-shot {
+    padding: 6px;
+  }
+  .phone-shot figcaption {
+    font-size: var(--text-2xs);
+    line-height: 1.45;
+  }
+}
+@media (max-width: 22.5rem) {
+  .store {
+    min-height: 48px;
+    padding: 0.5rem 0.75rem;
+    min-width: 0;
+  }
+  .store span {
+    font-size: 0.875rem;
+  }
+  .store small {
+    font-size: 0.625rem;
+  }
+  .lbeat {
+    max-width: calc(100vw - 2 * var(--gutter) - 8px);
+    padding: 0.75rem 0.875rem;
+  }
+}
+@media (pointer: coarse) {
+  .layer input[type="range"]::-webkit-slider-thumb {
+    width: 44px;
+    height: 28px;
+  }
+  .layer input[type="range"]::-moz-range-thumb {
+    width: 44px;
+    height: 28px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;
