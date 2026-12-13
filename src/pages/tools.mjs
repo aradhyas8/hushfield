@@ -62,7 +62,7 @@ function buildNoiseGeneratorPage() {
             <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
             <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
           </button>
-          <p class="ed-status" data-lab-status role="status">Ready · 30 min today</p>
+          <p class="ed-status"><span data-lab-status role="status">Ready · 30 min today</span><span data-lab-countdown></span></p>
         </div>
         <div class="nl-hero__stores">${renderStoreButtons("noise_lab")}</div>
       </div>

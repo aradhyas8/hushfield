@@ -16,6 +16,8 @@
     const toneVal = q("[data-tone-val]");
     const labPlayBtn = q("[data-lab-play]");
     const labStatus = q("[data-lab-status]");
+    const labCountdown = q("[data-lab-countdown]");
+    let labAnnounced = "";
     const fmtLabLeft = (sec) => {
       const s = Math.max(0, Math.ceil(sec));
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -53,17 +55,27 @@
           s.capped ? "Daily limit reached" : s.playing ? `Pause ${name}` : `Play ${name}`
         );
       }
-      if (labStatus) {
+      if (labStatus || labCountdown) {
         const left = s.limit - s.used;
-        labStatus.textContent = s.capped
+        const announce = s.capped
           ? "Daily limit reached"
           : s.loading
             ? `Loading ${name}…`
             : s.playing
-              ? `${name} playing · ${fmtLabLeft(left)} left today`
+              ? `${name} playing`
               : s.used > 0
-                ? `Paused · ${fmtLabLeft(left)} left today`
+                ? "Paused"
                 : "Ready · 30 min today";
+        // Announce only transitions; the per-second countdown sits outside the
+        // live region so screen readers are not spammed on every hush:tick.
+        if (labStatus && announce !== labAnnounced) {
+          labAnnounced = announce;
+          labStatus.textContent = announce;
+        }
+        if (labCountdown) {
+          const count = !s.capped && (s.playing || s.used > 0) ? ` · ${fmtLabLeft(left)} left today` : "";
+          if (labCountdown.textContent !== count) labCountdown.textContent = count;
+        }
       }
 
       enhanceLayers();
