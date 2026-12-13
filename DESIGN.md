@@ -78,3 +78,28 @@ library grows over time.** If a proof slot has no real number, cut the slot.
 Run `node scripts/build.mjs`, serve `dist/`, then check 320 / 375 / 414 / 768 / 1024 / 1200 / 1440
 px for horizontal overflow, clipped text, two-line clickable text and sub-44px hit targets.
 `node tests/site.test.mjs` and `node --test tests/` cover link integrity and build output.
+
+## Editorial system (from the approved landing, Concept B)
+
+The landing (`/`, PR #23) is the visual reference for every route. Its generic parts live in
+[`src/styles/editorial.css`](src/styles/editorial.css) and
+[`src/scripts/editorial.js`](src/scripts/editorial.js), both loaded on every page by `renderLayout`.
+Templates compose these classes; they do not copy them into page CSS.
+
+| Class | Use |
+| --- | --- |
+| `.ed-hero` (+ `__art`, `__inner`, `__title`, `__lede`, `--short`, `--bare`) | Full-bleed place art, type anchored bottom-left. `--short` for directories, guides and tools; `--bare` for text-only heads (legal, 404). Add `.hero` too only where `player-ui.js` must drive blur-to-sharp. |
+| `.ed-section`, `.ed-head`, `.ed-lede` | 86rem frame, vertical rhythm, serif H2, two-column head with lede. |
+| `.ed-index` / `.ed-row` (+ `__lead`, `__name`, `__meta`, `__tag`, `.is-active`) | Typographic lists instead of card grids. `.ed-index--plain` drops the lead column. |
+| `.ed-figure`, `.ed-sticky` | Unframed art with caption; `data-ed-swap` + `.is-cur` crossfades stacked images. |
+| `.ed-split`, `.ed-steps`, `.ed-lines`, `.ed-quiet` | Two-column composition, numbered steps, plain benefit lines, quiet text-link rows. |
+| `.ed-tune`, `.ed-status`, `.ed-textbtn`, `.ed-link`, `.ed-range` | Accent play button with listening ring, polite status line, underline-on-hover text control, accent-underlined link, refined slider (`--v` fill kept in sync by `editorial.js`). |
+| `.ed-prose` | Long-form copy: guides, comparisons, legal. |
+| `.ed-rv` | One-shot reveal. Visible without JS; never re-runs; off under reduced motion. Call `HushEditorial.observe()` after inserting rows client-side. |
+| `renderGetBand()` | Shared editorial app band (`#get`); same arguments, store links, QR handoff and analytics placements. |
+
+Rules carried over: no divider lines, no cards, no pills or badges, no glass, no gradients beyond a
+hero legibility scrim. One accent (`--color-accent-hi`) marks live state and the primary action.
+Screenshots: `node scripts/screenshot.mjs http://127.0.0.1:<port>/ <outDir> <route>...` writes
+desktop (1440) and mobile (390 @2x) full-page PNGs and exits 2 on horizontal overflow
+(in Git Bash prefix `MSYS_NO_PATHCONV=1`).
