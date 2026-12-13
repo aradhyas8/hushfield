@@ -970,23 +970,63 @@
     renderEmbedFt();
   }
 
-  // 3. Shareable Mix, Preset Switcher & Embed Code (/mix/ & /embed/)
-  const mixPreset = q("[data-mix-preset]");
-  if (mixPreset) {
-    mixPreset.addEventListener("change", () => {
-      if (mixPreset.value) {
-        H.play(mixPreset.value);
-        window.HushTrack?.("tool_used", { tool: "custom_mix_preset", place_id: mixPreset.value });
+  // 3. Shareable Mix, Place Picker & Embed Code (/mix/ & /embed/)
+  const presetBtns = qa("[data-preset-place]");
+  const mixStatus = q("[data-mix-status]");
+  const mixTune = q("[data-mix-tune]");
+  if (presetBtns.length || mixStatus) {
+    const fmtMinLeft = (sec) => `${Math.max(1, Math.ceil(Math.max(0, sec) / 60))} min`;
+    let lastStatus = "";
+    const syncMix = () => {
+      const s = H.state;
+      presetBtns.forEach((b) => {
+        const on = b.dataset.presetPlace === s.place.id;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", String(on));
+        const tag = q("[data-mx-tag]", b);
+        if (tag) {
+          tag.hidden = !on;
+          tag.textContent = on ? (s.playing ? "Playing" : "Selected") : "";
+        }
+      });
+      const artId = s.place.artId || s.place.id;
+      if (artId && artId !== "custom") {
+        qa("[data-mx-art]").forEach((img) => img.classList.toggle("is-cur", img.dataset.mxArt === artId));
+        const place = H.catalog.places.find((p) => p.id === artId);
+        if (place) {
+          const artName = q("[data-mx-art-name]");
+          const artMeta = q("[data-mx-art-meta]");
+          if (artName) artName.textContent = place.name;
+          if (artMeta) artMeta.textContent = `${place.layers.length} layers · ${place.duration}`;
+        }
       }
-    });
-    const syncPreset = () => {
-      const pid = H.state.place.id;
-      if ([...mixPreset.options].some((o) => o.value === pid)) {
-        mixPreset.value = pid;
+      mixTune?.classList.toggle("is-playing", Boolean(s.playing));
+      if (mixStatus) {
+        const left = s.limit - s.used;
+        const text = s.capped
+          ? "Daily limit reached"
+          : s.loading
+            ? "Opening the room…"
+            : s.playing
+              ? `Playing · ${fmtMinLeft(left)} left today`
+              : s.used > 0
+                ? `Paused · ${fmtMinLeft(left)} left today`
+                : "Sound starts quietly.";
+        if (text !== lastStatus) {
+          lastStatus = text;
+          mixStatus.textContent = text;
+        }
       }
     };
-    document.addEventListener("hush:change", syncPreset);
-    syncPreset();
+    presetBtns.forEach((b) =>
+      b.addEventListener("click", () => {
+        H.play(b.dataset.presetPlace);
+        window.HushTrack?.("tool_used", { tool: "custom_mix_preset", place_id: b.dataset.presetPlace });
+      })
+    );
+    document.addEventListener("hush:change", syncMix);
+    document.addEventListener("hush:tick", syncMix);
+    syncMix();
   }
 
   const embedArt = q("[data-embed-art]");

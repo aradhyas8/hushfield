@@ -1,4 +1,4 @@
-import { PLACES, SOUNDS } from "../data/catalog.mjs";
+import { INTENTS, PLACES, SOUNDS } from "../data/catalog.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
@@ -408,66 +408,105 @@ function buildFocusTimerPage() {
 }
 
 function buildMixPage() {
-  const presetOpts = PLACES.map(
-    (p) => `<option value="${p.id}"${p.id === "corner-table-rain-outside" ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.intent)})</option>`
-  ).join("");
+  const DEFAULT_PLACE = "corner-table-rain-outside";
+  const defaultPlace = PLACES.find((p) => p.id === DEFAULT_PLACE) || PLACES[0];
+  const intentName = (id) => (id === "mask" ? "Mask" : INTENTS.find((i) => i.id === id)?.name || id);
 
-  const content = `<main>
-    <section class="hero hero--compact hero--tool" aria-labelledby="mix-page-h">
-      <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
-      <div class="hero__inner">
-        <div>
-          ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Room Preview" }])}
-          <p class="eyebrow">Sound Mixer</p>
-          <h1 id="mix-page-h">Custom Ambient Sound Mixer</h1>
-          <p class="hero__lede">Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on iOS and Android for ad-free, screen-off playback.</p>
-          <div class="hero__ctas">${renderStoreButtons("mix_hero")}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem">
-            <button class="btn" type="button" data-copy-mix>Copy preview link</button>
-            <button class="btn" type="button" data-export-card>Download room card</button>
-          </div>
+  const presetRows = PLACES.map((p) => {
+    const active = p.id === DEFAULT_PLACE;
+    return `<li><button class="ed-row${active ? " is-active" : ""}" type="button" data-preset-place="${p.id}" aria-pressed="${active ? "true" : "false"}" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.short)}">
+      <span class="ed-row__lead">${escapeHtml(intentName(p.intent))}</span>
+      <span><span class="ed-row__name">${escapeHtml(p.name)}</span><span class="ed-row__meta">${escapeHtml(p.short)}</span></span>
+      <span class="ed-row__tag" data-mx-tag${active ? "" : " hidden"}>${active ? "Selected" : ""}</span>
+    </button></li>`;
+  }).join("");
+
+  const figureArt = PLACES.map((p) => {
+    const active = p.id === DEFAULT_PLACE;
+    return `<img data-ed-swap data-mx-art="${p.id}" src="/assets/places/${p.id}.webp" alt="" width="1200" height="800" loading="${active ? "eager" : "lazy"}" decoding="async"${active ? ' class="is-cur"' : ""}>`;
+  }).join("");
+
+  const content = `<main class="mx">
+    <section class="hero ed-hero ed-hero--short" aria-labelledby="mix-page-h">
+      <div class="ed-hero__art" style="background-image:url(/assets/places/${DEFAULT_PLACE}.webp)"></div>
+      <div class="ed-hero__inner">
+        <div class="ed-crumbs">${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Room Preview" }])}</div>
+        <p class="ed-eyebrow">Sound Mixer</p>
+        <h1 id="mix-page-h" class="ed-hero__title">Custom Ambient Sound Mixer</h1>
+        <p class="ed-hero__lede">Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on iOS and Android for ad-free, screen-off playback.</p>
+        <div class="mx-tunerow">
+          <button class="ed-tune" type="button" data-toggle-play data-mix-tune aria-pressed="false" aria-label="Preview custom room">
+            <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+            <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <p class="ed-status" data-mix-status role="status">Sound starts quietly.</p>
         </div>
-        ${renderPlayDial("Corner Table, Rain Outside", "Preview custom room")}
+        <div class="mx-hero__stores">${renderStoreButtons("mix_hero")}</div>
+        <div class="mx-actions">
+          <button class="ed-textbtn" type="button" data-copy-mix>Copy preview link</button>
+          <button class="ed-textbtn" type="button" data-export-card>Download room card</button>
+        </div>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="mix-ctrl-h">
-      <div class="section__inner tool-panel">
-        <h2 id="mix-ctrl-h" class="sr">Customize layers</h2>
-        <div class="tool-split">
-          ${renderMixerSheet("Corner Table, Rain Outside", 3, false).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
-          <div style="display:grid;gap:var(--space-md)">
-            <div class="ui sheet ui--wide">
-              <p class="ui__title">Starter room preset</p>
-              <p class="ui__sub" style="margin-bottom:.75rem">Switch the starting Place before customizing layers.</p>
-              <span class="select-wrap">
-                <select class="select" data-mix-preset aria-label="Starter room preset">
-                  ${presetOpts}
-                </select>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </span>
-            </div>
-            <div class="ui sheet ui--wide">
-              <p class="ui__title">Embed this preview</p>
-              <p class="ui__sub">Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
-              <textarea data-embed-code aria-label="Embed code" readonly rows="3" style="width:100%;margin-top:.75rem;padding:.75rem;border-radius:10px;background:var(--color-paper);color:var(--color-ink-2);border:1px solid var(--color-rule);font-family:monospace;font-size:.82rem"></textarea>
-              <div style="margin-top:.75rem">
-                <button class="btn" type="button" data-copy-embed>Copy embed code</button>
-              </div>
-            </div>
+    <section class="ed-section" aria-labelledby="mix-pick-h">
+      <div class="ed-head ed-rv">
+        <h2 id="mix-pick-h">Start from a place.</h2>
+        <p>Pick the room, then change its layers below. The mix you hear here is the mix the link carries.</p>
+      </div>
+      <div class="mx-stage ed-rv">
+        <ol class="ed-index" aria-label="Starter room presets">${presetRows}</ol>
+        <figure class="ed-figure mx-figure ed-sticky" data-mx-figure aria-hidden="true">
+          <div class="ed-figure__frame">${figureArt}</div>
+          <figcaption><b data-mx-art-name>${escapeHtml(defaultPlace.name)}</b><span class="num" data-mx-art-meta>${escapeHtml(`${defaultPlace.layers.length} layers · ${defaultPlace.duration}`)}</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="ed-section" aria-labelledby="mix-ctrl-h">
+      <div class="ed-head ed-rv">
+        <h2 id="mix-ctrl-h"><span data-mix-place>${escapeHtml(defaultPlace.name)}</span>, mixed.</h2>
+        <p>Four layers at most. Raise one, let another in, or take a layer away — the room keeps playing while you change it.</p>
+      </div>
+      <div class="mx-mix ed-rv">
+        <div class="mx-mixhead">
+          <p class="mx-count num" data-count>${defaultPlace.layers.length} of 4 layers</p>
+          <div class="mx-mixactions">
+            <button class="ed-textbtn" type="button" data-copy-mix>Copy preview link</button>
+            <button class="ed-textbtn" type="button" data-reset>Reset</button>
           </div>
         </div>
-        ${renderLinkRow(
-          [
-            { href: "/focus-timer/", label: "Focus Timer" },
-            { href: "/noise-generator/", label: "Noise Lab" },
-            { href: "/places/", label: "Browse Places" },
-            { href: "/sounds/", label: "Browse Sounds" },
-            { href: "/for/sleep/", label: "For Sleep" },
-            { href: "/for/focus/", label: "For Focus" }
-          ],
-          "Explore more rooms and tools"
-        )}
+        <ul class="layers mx-layers" data-layers></ul>
+        <p class="ed-eyebrow mx-addlabel" id="mx-add-h">Add a layer</p>
+        <div class="add mx-add" data-add role="group" aria-labelledby="mx-add-h"></div>
+        <p class="mx-full" data-full hidden>Four layers maximum. Remove one to add another.</p>
+        <p class="mx-note">Changes stay in this preview. <a href="#get">Save custom mixes on-device in the app →</a></p>
+      </div>
+      <noscript><p class="ed-lede">Listening here needs JavaScript. Browse the places in the <a href="/places/">catalogue</a> instead — every room is one tap away in the app.</p></noscript>
+    </section>
+
+    <section class="ed-section" aria-labelledby="mix-embed-h">
+      <div class="ed-split ed-split--even">
+        <div class="ed-rv">
+          <h2 id="mix-embed-h">Embed this preview</h2>
+          <p class="ed-lede">Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page. It follows the mix above.</p>
+          <textarea class="mx-embed" data-embed-code aria-label="Embed code" readonly rows="4"></textarea>
+          <button class="ed-textbtn" type="button" data-copy-embed>Copy embed code</button>
+        </div>
+        <div class="ed-rv">
+          <h2>More rooms and tools</h2>
+          <div class="ed-quiet">${renderLinkRow(
+            [
+              { href: "/focus-timer/", label: "Focus Timer" },
+              { href: "/noise-generator/", label: "Noise Lab" },
+              { href: "/places/", label: "Browse Places" },
+              { href: "/sounds/", label: "Browse Sounds" },
+              { href: "/for/sleep/", label: "For Sleep" },
+              { href: "/for/focus/", label: "For Focus" }
+            ],
+            "Explore more rooms and tools"
+          )}</div>
+        </div>
       </div>
     </section>
 
@@ -507,6 +546,7 @@ function buildMixPage() {
       overlayHeader: true,
       hasPlayer: true,
       bodyAttrs: 'data-preview-key="hushfield.noise_lab" data-preview-limit="1800"',
+      extraStyles: ["/styles/mixer.css"],
       extraScripts: ["/scripts/tools.js"],
       jsonLd,
       content
