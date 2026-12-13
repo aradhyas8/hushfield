@@ -169,10 +169,7 @@ function buildFocusTimerPage() {
     const p = PLACES.find((item) => item.id === room.id);
     if (!p) return "";
     const active = room.id === DEFAULT_PLACE;
-    return `<button class="ft-room-pill${active ? " is-active" : ""}" type="button" data-quick-place="${p.id}" aria-pressed="${active ? "true" : "false"}" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.short)}" title="${escapeHtml(p.name)}">
-      <img src="/assets/places/${p.id}-sm.webp" alt="" width="32" height="32">
-      <span>${escapeHtml(room.label)}</span>
-    </button>`;
+    return `<button class="ed-textbtn ft-room-btn${active ? " is-active" : ""}" type="button" data-quick-place="${p.id}" aria-pressed="${active ? "true" : "false"}" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.short)}" title="${escapeHtml(p.name)}">${escapeHtml(room.label)}</button>`;
   }).join("");
 
   const watchStops = Array.from({ length: 26 }, (_, i) => i + 5)
@@ -186,26 +183,23 @@ function buildFocusTimerPage() {
     .join("");
 
   const content = `<main class="ft-main" data-focus-timer data-focus-state="idle">
-    <section class="hero ft-stage" id="ft-stage" aria-labelledby="ft-h">
-      <div class="hero__art" style="background-image:url(/assets/places/${DEFAULT_PLACE}.webp)"></div>
-      <div class="ft-studio">
-        <div class="ft-instrument">
-          <div class="ft-instrument__bar">
-            <h1 id="ft-h" class="ft-title">Ambient Focus Timer</h1>
-            <button class="ft-focus-toggle" type="button" data-focus-mode-toggle aria-pressed="false">
-              <svg class="ft-ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
-              </svg>
-              <svg class="ft-ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>
-              </svg>
-              <span data-focus-mode-label>Focus view</span>
-            </button>
-          </div>
+    <section class="hero ed-hero ft-stage" id="ft-stage" aria-labelledby="ft-h">
+      <div class="ed-hero__art hero__art ft-stage__art" style="background-image:url(/assets/places/${DEFAULT_PLACE}.webp)"></div>
+      <div class="ed-hero__inner ft-stage__inner">
+        <div class="ed-crumbs ft-crumbs">${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Focus Timer" }])}</div>
+        <p class="ed-eyebrow">Focus Timer</p>
+        <h1 id="ft-h" class="ed-hero__title ft-title">Ambient Focus Timer</h1>
+        <p class="ed-hero__lede ft-lede">A 5 to 30 minute study timer with a rain room behind it. No account, no ads — and the sound fades gently when the time runs out.</p>
 
-          <div class="ft-mode-switch" role="group" aria-label="Timer mode" data-mode-switch>
-            <button class="ft-mode-btn is-active" type="button" data-timer-mode-btn="single" aria-pressed="true">Single</button>
-            <button class="ft-mode-btn" type="button" data-timer-mode-btn="pomodoro" aria-pressed="false">Pomodoro 25/5</button>
+        <div class="ft-instrument">
+          <div class="ft-modes">
+            <div class="ft-mode-switch" role="group" aria-label="Timer mode" data-mode-switch>
+              <button class="ed-textbtn ft-mode-btn is-active" type="button" data-timer-mode-btn="single" aria-pressed="true">Single</button>
+              <span class="ft-mode-sep" aria-hidden="true">·</span>
+              <button class="ed-textbtn ft-mode-btn" type="button" data-timer-mode-btn="pomodoro" aria-pressed="false">Pomodoro 25/5</button>
+            </div>
+            <span class="ft-mode-sep" aria-hidden="true">·</span>
+            <button class="ed-textbtn ft-focus-btn" type="button" data-focus-mode-toggle aria-pressed="false"><span data-focus-mode-label>Focus view</span></button>
           </div>
 
           <div class="ft-clock" data-clock-wrap>
@@ -216,12 +210,12 @@ function buildFocusTimerPage() {
               <circle class="ft-clock__prog prog" cx="120" cy="120" r="102" pathLength="1"/>
             </svg>
             <div class="ft-clock__face">
-              <span class="ft-state">
+              <p class="ed-status ft-state" role="status">
                 <span class="ft-state__dot" aria-hidden="true"></span>
                 <span data-timer-mode>Ready · 25 min</span>
-              </span>
-              <div class="timer-display ft-countdown" data-timer-display aria-live="off">25:00</div>
-              <p class="ft-clock__sub" data-timer-sub>Audio fades gently at 0:00</p>
+              </p>
+              <div class="timer-display ft-countdown num" data-timer-display aria-live="off">25:00</div>
+              <p class="ft-clock__sub num" data-timer-sub>Audio fades gently at 0:00</p>
             </div>
           </div>
 
@@ -234,39 +228,33 @@ function buildFocusTimerPage() {
             </div>
           </div>
 
-          <div class="ft-session-meta" data-session-meta hidden>
+          <p class="ed-status ft-session-meta" data-session-meta hidden>
             <span data-session-block>25 min block</span>
             <span aria-hidden="true">·</span>
             <span data-session-room>${escapeHtml(defaultPlaceObj.name)}</span>
-          </div>
+          </p>
 
           <div class="ft-controls">
-            <button class="btn btn--accent ft-btn-primary" type="button" data-timer-start>
-              <svg class="ft-btn-ico ft-btn-ico--play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
-              <svg class="ft-btn-ico ft-btn-ico--pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
-              <span data-timer-start-label>Start 25m session</span>
+            <button class="ed-tune ft-tune" type="button" data-timer-start aria-pressed="false" aria-label="Start 25 minute focus session">
+              <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+              <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+              <span class="sr" data-timer-start-label>Start 25m session</span>
             </button>
-            <button class="btn ft-btn-reset" type="button" data-timer-skip-break hidden>
-              <span>Skip break</span>
-            </button>
-            <button class="btn ft-btn-reset" type="button" data-timer-end hidden>
-              <svg class="ft-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-              <span>Reset</span>
-            </button>
+            <button class="ed-textbtn ft-reset-btn" type="button" data-timer-skip-break hidden><span>Skip break</span></button>
+            <button class="ed-textbtn ft-reset-btn" type="button" data-timer-end hidden><span>Reset</span></button>
           </div>
 
-          <a class="ft-room-jump" href="#ft-sound-panel">
+          <a class="ed-textbtn ft-room-jump" href="#ft-sound-panel">
             <img data-ft-room-thumb src="/assets/places/${DEFAULT_PLACE}-sm.webp" alt="" width="28" height="28">
-            <span class="ft-room-jump__text"><strong data-ft-room>${escapeHtml(defaultPlaceObj.name)}</strong></span>
-            <span class="ft-room-jump__action">Room &amp; Mix <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="m6 9 6 6 6-6"/></svg></span>
+            <span><strong data-ft-room>${escapeHtml(defaultPlaceObj.name)}</strong> · Room &amp; Mix</span>
           </a>
 
           <div class="ft-done" data-focus-demo-done hidden>
             <p class="ft-done__lead" data-ft-done-lead>Session complete. Take a breath before your next block.</p>
             <div class="ft-done__actions">
-              <button class="btn ft-done__btn" type="button" data-ft-restart>Start another block</button>
-              <a class="ft-done__link" data-ft-next-room href="/places/fireside-rain-on-the-glass/">Wind down in Fireside, Rain on the Glass →</a>
-              <a class="ft-done__link" href="#get">Take this room screen-off on your phone →</a>
+              <button class="ed-link ft-done__btn" type="button" data-ft-restart>Start another block</button>
+              <a class="ed-textbtn ft-done__link" data-ft-next-room href="/places/fireside-rain-on-the-glass/">Wind down in Fireside, Rain on the Glass →</a>
+              <a class="ed-textbtn ft-done__link" href="#get">Take this room screen-off on your phone →</a>
             </div>
           </div>
 
@@ -276,94 +264,88 @@ function buildFocusTimerPage() {
             <span><kbd>F</kbd> Focus view</span>
           </p>
         </div>
+      </div>
+    </section>
 
-        <aside class="ui sheet ui--wide ft-studio-panel" id="ft-sound-panel" aria-labelledby="ft-room-h">
-          <div class="ft-panel-head">
-            <div>
-              <h2 id="ft-room-h" class="ft-panel-title">Sound Environment</h2>
-              <p class="ft-panel-sub" data-ft-room-desc>${escapeHtml(defaultPlaceObj.short)}</p>
+    <section class="ed-section ft-panel-wrap" id="ft-sound-panel" aria-labelledby="ft-room-h">
+      <div class="ed-head ed-rv">
+        <h2 id="ft-room-h">Sound environment</h2>
+        <p data-ft-room-desc>${escapeHtml(defaultPlaceObj.short)}</p>
+      </div>
+
+      <div class="ft-panel ed-rv">
+        <div class="ft-rooms" role="group" aria-label="Quick focus rooms">
+          <span class="ft-rooms__label" aria-hidden="true">Quick rooms</span>
+          ${quickRooms}
+        </div>
+
+        <label class="ft-select-field">
+          <span class="ft-field-label">All Places &amp; Sounds</span>
+          <span class="select-wrap ft-select-wrap">
+            <select class="select" data-focus-place>
+              <optgroup label="Places">${placeOpts}</optgroup>
+              <optgroup label="Individual Sounds">${soundOpts}</optgroup>
+            </select>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </label>
+
+        <div class="ft-mixer">
+          <div class="ft-mixer__head">
+            <p class="ft-mixer__title"><b data-mix-place>${escapeHtml(defaultPlaceObj.name)}</b> · <span data-count>2 of 4 layers</span></p>
+            <div class="ft-mixer__actions">
+              <button class="text-btn" type="button" data-copy-mix>Copy link</button>
+              <button class="ed-textbtn ft-mixer-reset" type="button" data-reset>Reset</button>
             </div>
           </div>
-
-          <div class="ft-rooms" role="group" aria-label="Quick focus rooms">
-            ${quickRooms}
-          </div>
-
-          <label class="ft-select-field">
-            <span class="ft-field-label">All Places &amp; Sounds</span>
-            <span class="select-wrap ft-select-wrap">
-              <select class="select" data-focus-place>
-                <optgroup label="Places">${placeOpts}</optgroup>
-                <optgroup label="Individual Sounds">${soundOpts}</optgroup>
-              </select>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
-          </label>
-
-          <div class="ft-mixer">
-            <div class="mixer__head">
-              <div>
-                <p class="ft-mixer__title"><b data-mix-place>${escapeHtml(defaultPlaceObj.name)}</b></p>
-                <p class="ui__sub" data-count>2 of 4 layers</p>
-              </div>
-              <div class="mixer__actions">
-                <button class="text-btn" type="button" data-copy-mix>Copy link</button>
-                <button class="text-btn" type="button" data-reset>Reset</button>
-              </div>
-            </div>
-            <ul class="layers" data-layers></ul>
-            <details class="ft-add-drawer" data-add-drawer>
-              <summary class="ft-add-summary">
-                <span>Add a sound layer</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </summary>
-              <div class="ft-add-body">
-                <div class="add" data-add></div>
-                <p class="full" data-full hidden>Four layers maximum. Remove one to add another.</p>
-              </div>
-            </details>
-          </div>
-
-          <details class="ft-add-drawer ft-embed-drawer" data-ft-embed-drawer>
+          <ul class="layers" data-layers></ul>
+          <details class="ft-drawer" data-add-drawer>
             <summary class="ft-add-summary">
-              <span>Embed this timer</span>
+              <span>Add a sound layer</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
-            <div class="ft-add-body">
-              <p class="ft-embed-note">Add this focus room and countdown to Notion, Obsidian, or your site.</p>
-              <textarea class="ft-embed-code" data-ft-embed-code readonly rows="3" aria-label="Focus timer embed code"></textarea>
-              <div class="ft-embed-actions">
-                <button class="btn ft-embed-copy" type="button" data-copy-ft-embed>Copy embed code</button>
-              </div>
+            <div class="ft-add-body ed-quiet">
+              <div class="add" data-add></div>
+              <p class="full" data-full hidden>Four layers maximum. Remove one to add another.</p>
             </div>
           </details>
-        </aside>
+        </div>
+
+        <details class="ft-drawer ft-embed-drawer" data-ft-embed-drawer>
+          <summary class="ft-add-summary">
+            <span>Embed this timer</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="ft-add-body">
+            <p class="ft-embed-note">Add this focus room and countdown to Notion, Obsidian, or your site.</p>
+            <textarea class="ft-embed-code" data-ft-embed-code readonly rows="3" aria-label="Focus timer embed code"></textarea>
+            <div class="ft-embed-actions">
+              <button class="ed-textbtn ft-embed-copy" type="button" data-copy-ft-embed>Copy embed code</button>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
 
-    <section class="ft-get" id="get" aria-labelledby="get-h">
-      <div class="ft-get__card">
-        <div class="ft-get__copy">
-          <h2 id="get-h">Keep your focus room running screen-off.</h2>
-          <p>Browser sessions run 5 to 30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
-          ${renderLinkRow(
-            [
-              { href: "/noise-generator/", label: "Noise Lab" },
-              { href: "/mix/", label: "Sound Mixer" },
-              { href: "/places/", label: "All Places" },
-              { href: "/for/concentration/", label: "For Studying" }
-            ],
-            "Explore more focus rooms and tools"
-          )}
-          <p class="ft-get__meta">Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
-        </div>
-        <div class="ft-get__actions">
-          ${renderStoreButtons("focus_timer_bottom")}
-          ${renderQrHandoff("focus_timer_bottom")}
-        </div>
+    <section class="ed-section ft-seo" aria-labelledby="ft-seo-h">
+      <div class="ed-head ed-rv">
+        <h2 id="ft-seo-h">A session length you choose. A room behind it.</h2>
+        <p>Pick the minutes, pick the place, and work against a countdown that ends with quiet instead of a beep.</p>
+      </div>
+      <div class="ed-prose ed-rv">
+        <p>Scroll the wheel under the clock to set a block from 5 to 30 minutes, in one-minute steps. Twenty-five is the starting point for a single block, and the countdown is tied to the clock itself, so it stays true if the tab slows down. When it reaches zero, the room fades gently rather than stopping dead — the same way the app closes a session.</p>
+        <p>Prefer a rhythm? <b>Pomodoro 25/5</b> runs four 25-minute focus cycles with a 5-minute break between them. You can skip a break, pause or resume either phase, and end a block early; the wheel comes back when the session does.</p>
+        <h3>The room is yours to change</h3>
+        <p>The default place is <b>${escapeHtml(defaultPlaceObj.name)}</b> — ${escapeHtml(defaultPlaceObj.short)} — but every Hushfield <a href="/places/">Place</a> works here, along with individual sounds. Start from a quick room, open the full list, or <a href="/mix/">build your own mix</a> of up to four layers and adjust each level while the timer runs. Switching places mid-session changes the sound, not the countdown.</p>
+        <p>Browser listening here is simple: sessions of 5 to 30 minutes, up to 30 minutes a day in the browser, with no ads and no account. For longer, <a href="/for/focus/">focus places</a> and <a href="/for/concentration/">study rooms</a> keep playing screen-off in the app, and the <a href="/noise-generator/">Noise Lab</a> covers brown, pink, and white noise when what you need is masking rather than a place.</p>
+        <h3>Take the timer with you</h3>
+        <p>Open “Embed this timer” above to copy a snippet that puts the countdown and its room into Notion, Obsidian, or any page. And when a block ends, the next step is a breath — then, if you like, another block, a different room, or the same one on your phone.</p>
       </div>
     </section>
+
+    ${renderGetBand({ mode: "focus", placement: "focus_timer_bottom" })}
   </main>`;
+
 
   const title = "Ambient Focus Timer (5 to 30 min) · Rain & Noise";
   const description =

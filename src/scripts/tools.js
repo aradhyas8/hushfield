@@ -157,7 +157,7 @@
           return;
         }
         const dist = Math.abs(idx - exact);
-        const opacity = Math.max(0.28, 1 - dist * 0.22);
+        const opacity = Math.max(0.45, 1 - dist * 0.17);
         const scale = Math.max(0.82, 1 - dist * 0.055);
         opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
         opt.style.setProperty("--opt-scale", scale.toFixed(3));
@@ -208,6 +208,10 @@
       document.body.classList.toggle("is-focus-running", lifecycle === "running");
       document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
       document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
+      if (startBtn) {
+        startBtn.classList.toggle("is-playing", running);
+        startBtn.setAttribute("aria-pressed", String(running));
+      }
 
       modeBtns.forEach((btn) => {
         const isCur = btn.dataset.timerModeBtn === timerMode;
