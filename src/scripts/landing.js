@@ -21,22 +21,22 @@ document.documentElement.classList.add("js");
 
   /* Desktop defaults; mobile overrides applied when mqMobile matches. */
   const W = {
-    settle: [0, 0.5], part: [0, 0.85], exit: [0.72, 1],
-    copy: [0.06, 0.3], copyPx: 30, hint: [0.03, 0.14], readout: [0.55, 0.75],
-    b1in: [0.24, 0.42], b1out: [0.52, 0.68], b2in: [0.56, 0.72], b2out: [0.86, 0.97],
-    ground: [0.66, 0.96], groundFrom: 34, groundTo: -18,
-    baseScale: [1.03, 1.12], baseTy: -2,
+    settle: [0, 0.5], part: [0, 0.9], exit: [0.78, 1],
+    copy: [0.24, 0.42], copyPx: 30, hint: [0.04, 0.16], readout: [0.55, 0.75],
+    b1in: [0.38, 0.52], b1out: [0.6, 0.72], b2in: [0.66, 0.8], b2out: [0.9, 0.99],
+    ground: [0.74, 0.97], groundFrom: 30, groundTo: -16,
+    baseScale: [1.03, 1.14], baseTy: -2,
     tTy: [-16, -8], tScale: 0.05, tFade: 0.5,
     sideX: [30, 14], sideTy: [5, -4], sideRot: 2, sideScale: 0.07,
     fgTy: [10, -26], fgScale: [1.04, 0.1], fgOp: [0.55, 0.45],
     count2: 0.3, count3: 0.64
   };
   const W_MOBILE = {
-    settle: [0, 0.45], part: [0, 0.8], exit: [0.7, 1],
-    copy: [0.04, 0.24], copyPx: 24, hint: [0.02, 0.12], readout: [0.58, 0.74],
-    b1in: [0.26, 0.4], b1out: [0.54, 0.66], b2in: [0.6, 0.72], b2out: [0.88, 0.97],
-    ground: [0.68, 0.97], groundFrom: 30, groundTo: -14,
-    baseScale: [1.04, 1.1], baseTy: -1.5,
+    settle: [0, 0.45], part: [0, 0.88], exit: [0.78, 1],
+    copy: [0.22, 0.4], copyPx: 24, hint: [0.03, 0.14], readout: [0.58, 0.74],
+    b1in: [0.36, 0.5], b1out: [0.58, 0.7], b2in: [0.64, 0.78], b2out: [0.9, 0.99],
+    ground: [0.76, 0.97], groundFrom: 28, groundTo: -14,
+    baseScale: [1.04, 1.12], baseTy: -1.5,
     tTy: [-10, -6], tScale: 0.04, tFade: 0.45,
     sideX: [34, 16], sideTy: [5, -4], sideRot: 2.5, sideScale: 0.06,
     fgTy: [8, -20], fgScale: [1.03, 0.08], fgOp: [0.45, 0.55],
@@ -118,7 +118,7 @@ document.documentElement.classList.add("js");
       lastY = y;
     }
 
-    if (stage && layerL && layerR && layerT && copy) {
+    if (stage && copy) {
       const rect = stage.getBoundingClientRect();
       const total = stage.offsetHeight - innerHeight;
       const p = clamp01(-rect.top / Math.max(total, 1));
@@ -133,10 +133,12 @@ document.documentElement.classList.add("js");
       if (baseImg) {
         baseImg.style.transform = `translate3d(0, ${q.baseTy * part}vh, 0) scale(${lerp(q.baseScale[0], q.baseScale[1], settle)})`;
       }
-      layerT.style.transform = `translate3d(0, ${q.tTy[0] * part + q.tTy[1] * exit}vh, 0) scale(${1 + q.tScale * part})`;
-      layerT.style.opacity = String(1 - q.tFade * exit);
-      layerL.style.transform = `translate3d(${-q.sideX[0] * part - q.sideX[1] * exit}vw, ${q.sideTy[0] * part}vh, 0) rotate(${-q.sideRot * part}deg) scale(${1 + q.sideScale * part})`;
-      layerR.style.transform = `translate3d(${q.sideX[0] * part + q.sideX[1] * exit}vw, ${q.sideTy[1] * part}vh, 0) rotate(${q.sideRot * part}deg) scale(${1 + q.sideScale * part})`;
+      if (layerT) {
+        layerT.style.transform = `translate3d(0, ${q.tTy[0] * part + q.tTy[1] * exit}vh, 0) scale(${1 + q.tScale * part})`;
+        layerT.style.opacity = String(1 - q.tFade * exit);
+      }
+      if (layerL) layerL.style.transform = `translate3d(${-q.sideX[0] * part - q.sideX[1] * exit}vw, ${q.sideTy[0] * part}vh, 0) rotate(${-q.sideRot * part}deg) scale(${1 + q.sideScale * part})`;
+      if (layerR) layerR.style.transform = `translate3d(${q.sideX[0] * part + q.sideX[1] * exit}vw, ${q.sideTy[1] * part}vh, 0) rotate(${q.sideRot * part}deg) scale(${1 + q.sideScale * part})`;
       if (layerFg) {
         layerFg.style.transform = `translate3d(0, ${q.fgTy[0] * part + q.fgTy[1] * exit}vh, 0) scale(${q.fgScale[0] + q.fgScale[1] * part})`;
         layerFg.style.opacity = String(q.fgOp[0] + q.fgOp[1] * part);
