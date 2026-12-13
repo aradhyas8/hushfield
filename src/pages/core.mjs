@@ -55,25 +55,34 @@ export function buildHomePage() {
   );
 
   const content = `<main class="page">
-    <section class="hero hero--home" aria-labelledby="greet">
-      <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
-      <div class="hero__inner">
-        <div>
-          <p class="eyebrow reveal" style="--i:0" data-greet="auto">Still awake?</p>
-          <h1 id="greet" class="reveal" style="--i:1">Ambient soundscapes for sleep, focus, and quiet.</h1>
-          <p class="hero__lede reveal" style="--i:2">Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
-          <div class="reveal" style="--i:3">
-            ${renderStoreButtons("hero")}
-            <p class="hero__hint">30 min daily web listening · No account, no third-party ads. Press play, or <a href="#choose">choose a place</a>.</p>
+    <section class="lstage" id="lstage" aria-labelledby="greet">
+      <div class="lstick">
+        <div class="llayer llayer--base"><img src="/assets/places/corner-table-rain-outside.webp" alt="Corner Table, Rain Outside — a café table by a rain-streaked window" fetchpriority="high"></div>
+        <div class="llayer llayer--l" data-lpart="l"><img src="/assets/places/room-above-a-wet-street.webp" alt="" aria-hidden="true"></div>
+        <div class="llayer llayer--r" data-lpart="r"><img src="/assets/places/fireside-rain-on-the-glass.webp" alt="" aria-hidden="true"></div>
+        <div class="llayer llayer--t" data-lpart="t"><img src="/assets/places/storm-on-the-roof.webp" alt="" aria-hidden="true"></div>
+        <p class="lread lread--tr" id="lreadtr">Rain · City · Room tone<br><span data-clock>23:47</span> · screen off</p>
+        <p class="lbeat lbeat--1" id="lbeat1"><b>Four recordings. One room.</b>Café murmur, city rain, air conditioner — mixed fixed, moved by you in the room below.</p>
+        <p class="lbeat lbeat--2" id="lbeat2"><b>Then it stays.</b>Playback continues with the screen off, and a sleep timer fades rather than stops.</p>
+        <div class="lcopy" id="lcopy">
+          <div class="lcopy__inner">
+            <div>
+              <p class="eyebrow">Ambient sound, arranged as rooms</p>
+              <h1 id="greet">A <span class="hl">room</span>,<br>not a playlist.</h1>
+              <p class="lcopy__lede">Places built from layered field recordings, for sleep, focus, or a quieter moment. Ad-free in the app on iOS and Android — or listen here, 30 minutes a day.</p>
+              ${renderStoreButtons("hero")}
+              <p class="lcopy__hint">No account · No third-party ads · <a href="/mix/">Listen in your browser</a></p>
+            </div>
+            ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside")}
           </div>
         </div>
-        ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}
+        <p class="lread lread--hint" id="lhint">Scroll — the room opens ↓</p>
       </div>
     </section>
 
     <section class="note" id="choose" aria-labelledby="choose-h">
-      <h2 id="choose-h">Tell it how you want to feel.</h2>
-      <p>No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits.</p>
+      <h2 id="choose-h" class="lrv">Tell it how you want to feel.</h2>
+      <p class="lrv">No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits.</p>
       <div class="ui sheet">
         <p class="ui__title">Take me somewhere</p>
         <p class="ui__sub">Let Hushfield choose a place for you.</p>
@@ -89,8 +98,8 @@ export function buildHomePage() {
     </section>
 
     <section class="note" aria-labelledby="places-h">
-      <h2 id="places-h">Or pick the room yourself.</h2>
-      <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/">Places</a> and <a href="/sounds/">sound layers</a>.</p>
+      <h2 id="places-h" class="lrv">Or pick the room yourself.</h2>
+      <p class="lrv">Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/">Places</a> and <a href="/sounds/">sound layers</a>.</p>
     </section>
     <div class="places" role="region" aria-label="Places"><ul data-places></ul>
       <div class="places__controls">
@@ -101,10 +110,23 @@ export function buildHomePage() {
     </div>
 
     <section class="note" aria-labelledby="tune-h">
-      <h2 id="tune-h">Then make the room yours.</h2>
-      <p>Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
+      <h2 id="tune-h" class="lrv">Then make the room yours.</h2>
+      <p class="lrv">Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
       ${renderMixerSheet("Corner Table, Rain Outside", 3, true)}
       <p class="note__aside">Open a dedicated browser tool: <a href="/mix/">Custom Sound Mixer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/focus-timer/">Focus Timer</a></p>
+    </section>
+
+    <section class="note lnight" id="lnight" aria-labelledby="night-h">
+      <h2 id="night-h" class="lrv">A night in Hushfield.</h2>
+      <p class="lrv">Three timestamps, one timer. The route draws as you scroll — the same way a session runs: start, settle, fade.</p>
+      <svg viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+        <path id="lroutepath" d="M10,130 C260,30 420,150 620,80 C820,10 980,120 1190,50"/>
+      </svg>
+      <div class="lstops">
+        <div class="lstop lrv"><h3><time>23:40</time></h3><p>Pick a room and press play — 30 minutes a day in the browser with no account, or screen-off in the app.</p></div>
+        <div class="lstop lrv"><h3><time>01:15</time></h3><p>Screen off, sound on. A sleep timer from 15 minutes to 2 hours fades the room out instead of cutting it.</p></div>
+        <div class="lstop lrv"><h3><time>06:30</time></h3><p>Nothing left running. No account, no third-party ads, and saved mixes stay on your device.</p></div>
+      </div>
     </section>
 
     ${renderAppShowcase()}
@@ -136,6 +158,8 @@ export function buildHomePage() {
     path: "/",
     overlayHeader: true,
     hasPlayer: true,
+    extraStyles: ["/styles/landing.css"],
+    extraScripts: ["/scripts/landing.js"],
     jsonLd,
     content
   });
