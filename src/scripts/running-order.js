@@ -4,7 +4,11 @@
 (() => {
   const H = window.Hush;
   const root = document.querySelector(".ro");
-  if (!H || !root) return;
+  if (!root) return;
+  // Opt into hidden reveal states only once enhancement is actually running,
+  // so content stays visible if this script fails or never loads.
+  root.classList.add("ro-js");
+  if (!H) return;
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -225,14 +229,16 @@
     const st = H.state;
     if (st.playing) return H.pause();
     if (st.capped) return syncState();
-    // Resume the current engine mix when it's still the on-now place.
-    if (st.hasPlayed && st.place.id === curPlace && st.mix.length) return H.play(curPlace, st.mix);
+    // Always resume from the local mix: it is what the sliders/shifts show,
+    // including edits made while paused (engine state alone would discard them).
     playPlace(curPlace, mix, "running-order");
   });
 
   $$("[data-ro-play-place]").forEach((b) =>
     b.addEventListener("click", () => {
-      playPlace(b.dataset.roPlayPlace, baseMix(b.dataset.roPlayPlace), "hour");
+      const id = b.dataset.roPlayPlace;
+      setNow(id); // hero title, shifts and sliders must describe the playing place
+      playPlace(id, mix, "hour");
       tuneBtn?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
     })
   );
@@ -303,7 +309,9 @@
     if (clockEl)
       clockEl.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const id = onNowId(now);
-    if (id !== curPlace && !(H.state.playing && follow)) setNow(id);
+    // Never yank identity/mixer out from under active playback (follow mode
+    // is driven by the schedule observer instead).
+    if (id !== curPlace && !H.state.playing) setNow(id);
   };
   tickClock();
   setInterval(tickClock, 30000);
