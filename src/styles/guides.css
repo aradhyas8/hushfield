@@ -1,0 +1,154 @@
+/* Guides: /for/<slug>/ use-cases and /compare/<slug>/ comparisons.
+ * Built on the shared editorial primitives (editorial.css). Separation by
+ * space and type only — no divider lines, boxes, badges or glass. The one
+ * gradient is the hero's legibility scrim in editorial.css. */
+.gui-tunerow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-xl);
+}
+.gui-capline { margin-top: var(--space-md); color: var(--color-ink-2); font-size: var(--text-sm); }
+.gui-capline a { color: var(--color-link); }
+.gui-hero__stores { margin-top: var(--space-xl); }
+.gui-hero__stores .stores { margin-top: 0; }
+.gui .ed-crumbs .breadcrumbs { color: var(--color-ink-2); }
+
+/* ---------- recommended places: index + sticky figure (landing #order pattern) ---------- */
+.gui-figure { --ed-ratio: 4 / 3; }
+.gui-figure .ed-figure__frame img { transition: opacity 900ms var(--ease-out); }
+@media (max-width: 900px) {
+  .gui-places .gui-figurecol { order: -1; }
+  .gui-figure .ed-figure__frame { aspect-ratio: 16 / 10; }
+}
+
+/* ---------- mixer, unboxed: controls sit directly on the page ---------- */
+.gui .ui.sheet {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+  max-width: none;
+}
+.gui .layer__synth-icon { border: 0; }
+.gui .add .chip {
+  border: 0;
+  background: none;
+  border-radius: 0;
+  padding: 0.5rem 0.25rem;
+  min-height: 44px;
+  color: var(--color-ink-3);
+  transition: color var(--dur-short) var(--ease-out);
+}
+.gui .add .chip:hover:not(:disabled) { background: none; color: var(--color-ink); }
+.gui .add .chip:disabled { opacity: 0.45; }
+
+/* ---------- FAQ: plain details, smooth open, no boxes ---------- */
+.gui-faqs .faq-item {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 1.05rem 0;
+  interpolate-size: allow-keywords;
+}
+.gui-faqs .faq-item:hover { border-color: transparent; background: none; }
+.gui-faqs .faq-item summary {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-heading);
+  color: var(--color-ink);
+  min-height: 44px;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.gui-faqs .faq-item summary:hover { color: var(--color-accent-hi); }
+.gui-faqs .faq-item summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.gui-faqs .faq-item summary::after { color: var(--color-ink-3); transition: transform var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.gui-faqs .faq-item[open] summary::after { content: "+"; transform: rotate(45deg); color: var(--color-accent-hi); }
+.gui-faqs .faq-item::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out),
+    content-visibility var(--dur-short) var(--ease-out) allow-discrete;
+}
+.gui-faqs .faq-item[open]::details-content { block-size: auto; opacity: 1; }
+.gui-faqs .faq-item p {
+  margin-top: 0.35rem;
+  padding-bottom: 0.35rem;
+  font-size: var(--text-base);
+  color: var(--color-ink-2);
+  line-height: var(--leading-body);
+  max-width: 38rem;
+}
+
+/* ---------- comparison table: aligned columns, whitespace only ---------- */
+.gui .compare-table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 0;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+.gui .compare-table th:nth-child(1) { width: 30%; }
+.gui .compare-table th:nth-child(2) { width: 35%; }
+.gui .compare-table th:nth-child(3) { width: 35%; }
+.gui .compare-table th,
+.gui .compare-table td {
+  padding: 1.3rem 1.75rem 1.3rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+.gui .compare-table th {
+  font-weight: 500;
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+  padding-top: 0;
+}
+.gui .compare-table th:last-child { background: none; color: var(--color-accent-hi); }
+.gui .compare-table td { color: var(--color-ink-3); }
+.gui .compare-table td:first-child {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-heading);
+  color: var(--color-ink);
+}
+.gui .compare-table td:last-child { background: none; color: var(--color-ink); }
+@media (max-width: 48rem) {
+  .gui .compare-table th:first-child,
+  .gui .compare-table td:first-child {
+    position: static;
+    background: none;
+    box-shadow: none;
+  }
+  .gui .compare-table th:nth-child(1) { width: 34%; }
+  .gui .compare-table th:nth-child(2) { width: 33%; }
+  .gui .compare-table th:nth-child(3) { width: 33%; }
+  .gui .compare-table th,
+  .gui .compare-table td { padding: 1rem 0.65rem 1rem 0; font-size: var(--text-sm); }
+  .gui .compare-table td:first-child { font-size: 1rem; }
+  .gui .compare-table th:last-child { background: none; }
+}
+
+@media (max-width: 900px) {
+  .gui .ed-quiet .chip { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gui-faqs .faq-item::details-content { transition: none; }
+  .gui-faqs .faq-item summary::after { transition: none; }
+  .gui-figure .ed-figure__frame img { transition: none; }
+}
