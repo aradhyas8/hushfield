@@ -2565,8 +2565,18 @@ body.show-mini .site-foot {
 }
 
 /* ---- Shared Refinements: Copy Pill, Filters, Tool Split & Embed ---- */
-/* Copy-link is a text control like .ed-textbtn: underline grows on hover, no pill. */
-[data-copy-mix] {
+.btn[data-copy-mix] {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  padding: 0 0.95rem;
+}
+
+.btn[data-copy-mix]:hover {
+  border-color: var(--color-ink-3);
+}
+
+/* The mixer sheet copy-link is a text control like .ed-textbtn: underline grows on hover, no pill. */
+.text-btn[data-copy-mix] {
   background-image: linear-gradient(currentColor, currentColor);
   background-size: 0% 1px;
   background-repeat: no-repeat;
@@ -2574,7 +2584,7 @@ body.show-mini .site-foot {
   transition: color var(--dur-short) var(--ease-out), background-size var(--dur-short) var(--ease-out);
 }
 
-[data-copy-mix]:hover {
+.text-btn[data-copy-mix]:hover {
   background-size: 100% 1px;
 }
 
