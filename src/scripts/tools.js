@@ -21,39 +21,62 @@
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     };
 
+    const profileName = (id) =>
+      ({ "synth:brown": "Brown Noise", "synth:pink": "Pink Noise", "synth:white": "White Noise" })[id] || "Noise Lab";
+    const rangeValText = (v) => (v <= 0 ? "muted" : `${v} percent`);
+    // Mixer layer sliders are rendered by player-ui.js; dress them as ed-range
+    // and keep aria-valuetext in sync so volume is spoken, not just seen.
+    const enhanceLayers = () => {
+      qa("[data-layers] input[type=range]").forEach((inp) => {
+        inp.classList.add("ed-range");
+        inp.setAttribute("aria-valuetext", rangeValText(Number(inp.value)));
+      });
+    };
+
     const syncLabState = () => {
       const s = H.state;
       const activeSynth = s.mix.find((l) => l.id.startsWith("synth:"));
       if (activeSynth) activeColor = activeSynth.id;
+      const name = profileName(activeColor);
 
-      qa("[data-noise-color]").forEach((b) =>
-        b.classList.toggle("is-active", Boolean(activeSynth && b.dataset.noiseColor === activeSynth.id))
-      );
+      qa("[data-noise-color]").forEach((b) => {
+        const on = Boolean(activeSynth && b.dataset.noiseColor === activeSynth.id);
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
 
-      if (labPlayBtn) labPlayBtn.textContent = s.playing ? "Pause" : "Play";
+      if (labPlayBtn) {
+        labPlayBtn.classList.toggle("is-playing", Boolean(s.playing));
+        labPlayBtn.setAttribute("aria-pressed", String(Boolean(s.playing)));
+        labPlayBtn.setAttribute(
+          "aria-label",
+          s.capped ? "Daily limit reached" : s.playing ? `Pause ${name}` : `Play ${name}`
+        );
+      }
       if (labStatus) {
         const left = s.limit - s.used;
         labStatus.textContent = s.capped
           ? "Daily limit reached"
           : s.loading
-            ? "Loading…"
+            ? `Loading ${name}…`
             : s.playing
-              ? `${fmtLabLeft(left)} left today`
+              ? `${name} playing · ${fmtLabLeft(left)} left today`
               : s.used > 0
                 ? `Paused · ${fmtLabLeft(left)} left today`
                 : "Ready · 30 min today";
       }
 
-      const dialTitle = q("[data-dial-label] b");
-      if (dialTitle && activeSynth) {
-        dialTitle.textContent = H.getSoundMeta(activeSynth.id).name || "Noise Lab";
-      }
+      enhanceLayers();
     };
 
     qa("[data-noise-color]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeColor = btn.dataset.noiseColor;
-        qa("[data-noise-color]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        qa("[data-noise-color]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
         const currentSynth = H.state.mix.find((l) => l.id.startsWith("synth:"));
         const synthVol = currentSynth ? currentSynth.vol : 0.6;
         const nonSynth = H.state.mix.filter((l) => !l.id.startsWith("synth:"));
@@ -69,10 +92,9 @@
         const hz = Math.round(350 * Math.pow(18000 / 350, val / 100));
         toneSlider.style.setProperty("--v", `${val}%`);
         H.setTone(hz);
-        if (toneVal) {
-          toneVal.textContent =
-            val >= 85 ? "Open" : val >= 55 ? "Balanced" : val >= 25 ? "Warm" : "Deep";
-        }
+        const label = val >= 85 ? "Open" : val >= 55 ? "Balanced" : val >= 25 ? "Warm" : "Deep";
+        if (toneVal) toneVal.textContent = label;
+        toneSlider.setAttribute("aria-valuetext", `${val} percent, ${label}`);
       };
       toneSlider.addEventListener("input", updateTone);
       toneSlider.addEventListener("change", () => {
@@ -88,6 +110,12 @@
     } else {
       q("[data-reset]")?.addEventListener("click", () => H.setTone(18000));
     }
+
+    noiseRoot.addEventListener("input", (e) => {
+      if (e.target instanceof HTMLInputElement && e.target.matches("[data-layers] input[type=range]")) {
+        e.target.setAttribute("aria-valuetext", rangeValText(Number(e.target.value)));
+      }
+    });
 
     document.addEventListener("hush:change", syncLabState);
     document.addEventListener("hush:tick", syncLabState);

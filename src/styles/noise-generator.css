@@ -1,0 +1,205 @@
+/* Noise Lab (/noise-generator/) — editorial instrument page.
+ * Composes the shared ed-* primitives (editorial.css). Page-local rules only:
+ * the profile choice list, the warmth control, and un-framing the shared mixer
+ * sheet (renderMixerSheet markup is owned by components/player-ui, so its
+ * card chrome and teal layer sliders are neutralised here under [data-noise-lab]). */
+
+/* --short is overridden by the later .ed-hero min-height in editorial.css;
+ * this page-local rule restores the intended short hero. */
+.ed-hero.nl-hero { min-height: min(68svh, 40rem); }
+
+.nl-tunerow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-xl);
+}
+.nl-tune:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.nl-hero__stores { margin-top: var(--space-xl); }
+.nl-hero__stores .stores { margin-top: 0; }
+
+/* ---------- noise colour profiles: typographic choice list ---------- */
+.nl-profiles { display: grid; }
+.nl-profile {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 1.35rem 0.25rem;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--color-ink-3);
+  cursor: pointer;
+  transition: transform var(--dur-long) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+.nl-profile__lead {
+  font-size: clamp(1.3rem, 2vw, 1.7rem);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  transition: color var(--dur-short) var(--ease-out);
+}
+.nl-profile__name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.3vw, 1.95rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+  transition: color var(--dur-short) var(--ease-out);
+}
+.nl-profile__meta {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: var(--text-sm);
+  color: var(--color-ink-3);
+  line-height: 1.5;
+  max-width: 34rem;
+}
+.nl-profile__tag {
+  font-size: var(--text-2xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.nl-profile:hover .nl-profile__name,
+.nl-profile:focus-visible .nl-profile__name { color: var(--color-accent-hi); }
+.nl-profile:active { transform: translateX(0.3rem); }
+.nl-profile.is-active { transform: translateX(0.65rem); color: var(--color-ink); }
+.nl-profile.is-active .nl-profile__name,
+.nl-profile.is-active .nl-profile__lead,
+.nl-profile.is-active .nl-profile__tag { color: var(--color-accent-hi); }
+
+/* ---------- warmth (low-pass) control ---------- */
+.nl-tone { margin-top: clamp(2.5rem, 6vh, 4rem); max-width: 42rem; }
+.nl-tone__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-md);
+}
+.nl-tone__label { font-size: var(--text-base); color: var(--color-ink); font-weight: 500; }
+.nl-tone__label span { color: var(--color-ink-3); font-weight: 400; }
+.nl-tone__val { font-size: var(--text-sm); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+.nl-tone__note { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-3); }
+.nl-tone__note a { color: var(--color-link); }
+@media (pointer: coarse) {
+  [data-noise-lab] .ed-range { height: 44px; }
+}
+
+/* ---------- mixer: un-frame the shared sheet, de-teal its sliders ---------- */
+[data-noise-lab] .nl-mixer .ui.sheet {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0;
+  max-width: none;
+}
+[data-noise-lab] .nl-mixer .ui__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  letter-spacing: -0.015em;
+}
+[data-noise-lab] .layer__synth-icon {
+  background: var(--color-paper-2);
+  border-color: var(--color-rule);
+  color: var(--color-ink-3);
+}
+[data-noise-lab] .icon-btn { border-color: transparent; background: none; }
+[data-noise-lab] .icon-btn:hover { color: var(--color-ink); border-color: transparent; }
+[data-noise-lab] .icon-btn:disabled { color: var(--color-ink-3); }
+
+/* Layer volume sliders dressed as ed-range (accent fill, ringed thumb). */
+[data-noise-lab] .layer input[type="range"] {
+  height: 32px;
+  --v: 50%;
+}
+[data-noise-lab] .layer input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-accent-hi) var(--v, 50%), oklch(95% 0.018 82 / 0.22) var(--v, 50%));
+}
+[data-noise-lab] .layer input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--color-thumb);
+  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
+  box-shadow: none;
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+[data-noise-lab] .layer input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.14); }
+[data-noise-lab] .layer input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.24);
+  box-shadow: 0 0 0 6px oklch(66% 0.16 50 / 0.18);
+}
+[data-noise-lab] .layer input[type="range"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 999px; }
+[data-noise-lab] .layer input[type="range"]:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 6px oklch(66% 0.16 50 / 0.16);
+}
+[data-noise-lab] .layer input[type="range"]::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: oklch(95% 0.018 82 / 0.22);
+}
+[data-noise-lab] .layer input[type="range"]::-moz-range-progress { height: 2px; border-radius: 2px; background: var(--color-accent-hi); }
+[data-noise-lab] .layer input[type="range"]::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-thumb);
+  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
+  box-shadow: none;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+[data-noise-lab] .layer input[type="range"]:hover::-moz-range-thumb { transform: scale(1.14); }
+[data-noise-lab] .layer input[type="range"]:active::-moz-range-thumb { transform: scale(1.24); }
+@media (pointer: coarse) {
+  [data-noise-lab] .layer input[type="range"] { height: 44px; touch-action: pan-y; }
+}
+
+/* Add-layer chips as quiet text controls, not pills. */
+[data-noise-lab] .add { gap: 0.45rem var(--space-lg); }
+[data-noise-lab] .add .chip {
+  border: 0;
+  background: none;
+  padding: 0.35rem 0;
+  border-radius: 0;
+  color: var(--color-ink-3);
+}
+[data-noise-lab] .add .chip:hover:not(:disabled) { color: var(--color-ink); background: none; border-color: transparent; }
+[data-noise-lab] .add .chip:active:not(:disabled) { transform: none; }
+[data-noise-lab] .add .chip img { margin-left: 0; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 560px) {
+  .nl-profile { grid-template-columns: 3.6rem minmax(0, 1fr); padding: 1.15rem 0; }
+  .nl-profile__tag { grid-column: 2; margin-top: 0.2rem; }
+  .nl-profile.is-active { transform: translateX(0.4rem); }
+  .nl-tunerow { gap: var(--space-sm) var(--space-md); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-profile,
+  .nl-profile__name,
+  .nl-profile__lead,
+  .nl-profile__tag { transition: none; }
+  .nl-profile:active,
+  .nl-profile.is-active { transform: none; }
+  [data-noise-lab] .layer input[type="range"]::-webkit-slider-thumb,
+  [data-noise-lab] .layer input[type="range"]::-moz-range-thumb { transition: none; }
+}
