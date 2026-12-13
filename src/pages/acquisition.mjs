@@ -576,6 +576,137 @@ function buildSoundPages() {
   });
 }
 
+/* ---------- Editorial guides (/for/, /compare/): shared pieces ---------- */
+const INTENT_LABEL = Object.fromEntries(INTENTS.map((i) => [i.id, i.name]));
+
+function renderTuneRow(place) {
+  return `<div class="gui-tunerow">
+    <button class="ed-tune" type="button" data-toggle-play data-ed-tune aria-pressed="false" aria-label="Play ${escapeHtml(place.name)}">
+      <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+      <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+    </button>
+    <p class="ed-status" data-gui-status role="status">Sound starts quietly.</p>
+  </div>
+  <p class="gui-capline" data-gui-capline hidden>Today’s listening here has ended. <a href="#get">Keep listening in the app</a> — listening here returns tomorrow.</p>`;
+}
+
+function renderGuidePlaces(places) {
+  const rows = places
+    .map(
+      (p, i) => `<li><a class="ed-row${i === 0 ? " is-active" : ""}" href="/places/${p.id}/" data-gui-row="${p.id}">
+        <span class="ed-row__lead num">${String(i + 1).padStart(2, "0")}</span>
+        <span><span class="ed-row__name">${escapeHtml(p.name)}</span><span class="ed-row__meta">${escapeHtml(p.short)}</span></span>
+        <span class="ed-row__tag">${escapeHtml(INTENT_LABEL[p.intent] || p.intent)}</span>
+      </a></li>`
+    )
+    .join("");
+  const imgs = places
+    .map(
+      (p, i) =>
+        `<img data-ed-swap data-gui-art="${p.id}" src="/assets/places/${p.id}.webp" alt="" loading="lazy" decoding="async"${i === 0 ? ` class="is-cur"` : ""}>`
+    )
+    .join("");
+  const first = places[0];
+  return `<div class="gui-places ed-split ed-split--top">
+    <ol class="ed-index">${rows}</ol>
+    <div class="gui-figurecol ed-rv">
+      <figure class="ed-figure ed-sticky gui-figure" aria-hidden="true">
+        <div class="ed-figure__frame">${imgs}</div>
+        <figcaption><b data-gui-cap-name>${escapeHtml(first.name)}</b><span data-gui-cap-meta>${escapeHtml(`${INTENT_LABEL[first.intent] || first.intent} · ${first.duration}`)}</span></figcaption>
+      </figure>
+    </div>
+  </div>`;
+}
+
+const HOW_TO_USE = {
+  sleep: [
+    ["Tune in", "Start with {place} above, or choose a room below. Browser listening uses your 30 minutes for today, then resets at midnight."],
+    ["Settle the level", "Bring rain or airflow up until the room sits steady over the street, then leave it a little quieter than you think you need."],
+    ["Take it to bed", "In the app, {place} plays screen-off with a fade-out sleep timer from fifteen minutes to two hours."]
+  ],
+  focus: [
+    ["Tune in", "Start with {place} above, or pick a quieter room below. Nothing here has lyrics to follow."],
+    ["Blend the room", "Move the layer sliders below, soften the café murmur, or add brown noise until the room holds still."],
+    ["Work in blocks", "Pair any room with the Focus Timer, for five to thirty minutes at a time."]
+  ],
+  concentration: [
+    ["Tune in", "Start with {place} above. Rain and café sound give the desk a foreground to settle into."],
+    ["Dial in texture", "Adjust up to four layers until chatter and room tone sit at the same level — enough texture, nothing competing."],
+    ["Study in blocks", "Pair the room with the Focus Timer for five to thirty minute sessions."]
+  ],
+  relax: [
+    ["Tune in", "Start with {place} above, or choose a warmer or wilder room below."],
+    ["Warm, or quiet", "Bring fire crackle or surf forward for reading, then ease it back and let rain and stream carry the room."],
+    ["Take it offline", "In the app, Places download for screen-off listening, with no account and no ads."]
+  ],
+  "noise-masking": [
+    ["Tune in", "Start with {place} above — the densest room here, made to sit over traffic and thin walls."],
+    ["Match your room", "Raise deep brown noise and steady airflow until voices lose their edges. Keep the top end gentle."],
+    ["Shape it further", "Shape color noise in Noise Lab, or save a four-layer mix on your device in the app."]
+  ]
+};
+
+function renderGuideScript() {
+  return `<script>
+  (() => {
+    const init = () => {
+      const H = window.Hush;
+      if (H) {
+        const btn = document.querySelector("[data-ed-tune]");
+        const status = document.querySelector("[data-gui-status]");
+        const cap = document.querySelector("[data-gui-capline]");
+        if (btn) {
+          const fmt = (sec) => {
+            const s = Math.max(0, Math.ceil(sec));
+            return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+          };
+          const sync = () => {
+            const st = H.state;
+            btn.classList.toggle("is-playing", Boolean(st.playing));
+            if (cap) cap.hidden = !st.capped;
+            if (!status) return;
+            status.textContent = st.capped
+              ? "Today's listening here has ended."
+              : st.loading
+                ? "Opening the room…"
+                : st.playing
+                  ? st.place.name + " is playing. " + fmt(st.limit - st.used) + " left today."
+                  : st.hasPlayed
+                    ? st.place.name + " is paused. " + fmt(st.limit - st.used) + " left today."
+                    : "Sound starts quietly.";
+          };
+          document.addEventListener("hush:change", sync);
+          document.addEventListener("hush:tick", sync);
+          document.addEventListener("hush:capped", sync);
+          sync();
+        }
+      }
+      const rows = [...document.querySelectorAll("[data-gui-row]")];
+      const imgs = [...document.querySelectorAll("[data-gui-art]")];
+      if (!rows.length || !imgs.length) return;
+      const capName = document.querySelector("[data-gui-cap-name]");
+      const capMeta = document.querySelector("[data-gui-cap-meta]");
+      const places = Object.fromEntries((H ? H.catalog.places : []).map((p) => [p.id, p]));
+      let cur = rows[0].dataset.guiRow;
+      const show = (id) => {
+        if (!id || !places[id]) return;
+        cur = id;
+        rows.forEach((r) => r.classList.toggle("is-active", r.dataset.guiRow === id));
+        imgs.forEach((im) => im.classList.toggle("is-cur", im.dataset.guiArt === id));
+        if (capName) capName.textContent = places[id].name;
+        if (capMeta) capMeta.textContent = places[id].duration;
+      };
+      rows.forEach((r) => {
+        r.addEventListener("mouseenter", () => show(r.dataset.guiRow));
+        r.addEventListener("focus", () => show(r.dataset.guiRow));
+      });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
+  })();
+  </script>`;
+}
+
 function buildUseCasePages() {
   return USE_CASES.map((uc) => {
     const matchedPlaces = PLACES.filter(
@@ -598,79 +729,94 @@ function buildUseCasePages() {
 
     const otherUses = USE_CASES.filter((o) => o.id !== uc.id)
       .map(
-        (o) => `<article class="card">
-        <div class="card__body">
-          <span class="eyebrow">Use case</span>
-          <h3><a class="card__link" href="/for/${o.slug}/">${escapeHtml(o.title)}</a></h3>
-          <p>${escapeHtml(o.cardSummary || o.metaDesc)}</p>
-        </div>
-      </article>`
+        (o) => `<li><a class="ed-row" href="/for/${o.slug}/">
+          <span><span class="ed-row__name">${escapeHtml(o.title)}</span><span class="ed-row__meta">${escapeHtml(o.cardSummary || o.metaDesc)}</span></span>
+        </a></li>`
       )
       .join("");
 
-    const content = `<main>
-      <section class="hero hero--compact" aria-labelledby="uc-h">
-        <div class="hero__art" style="background-image:url(/assets/places/${defaultP.id}.webp)"></div>
-        <div class="hero__inner">
+    const steps = (HOW_TO_USE[uc.id] || [])
+      .map(
+        ([what, note], i) => `<li class="ed-rv">
+          <span class="ed-step__lead num">${String(i + 1).padStart(2, "0")}</span>
+          <p class="ed-step__what">${escapeHtml(what)}</p>
+          <p class="ed-step__note">${escapeHtml(note.replaceAll("{place}", defaultP.name))}</p>
+        </li>`
+      )
+      .join("");
+
+    const content = `<main class="gui">
+      <section class="hero ed-hero ed-hero--short" aria-labelledby="uc-h">
+        <div class="ed-hero__art" style="background-image:url(/assets/places/${defaultP.id}.webp)"></div>
+        <div class="ed-hero__inner">
+          <div class="ed-crumbs">${renderBreadcrumbs([
+            { label: "Home", href: "/" },
+            { label: uc.title }
+          ])}</div>
+          <h1 id="uc-h" class="ed-hero__title">${escapeHtml(uc.h1)}</h1>
+          <p class="ed-hero__lede">${escapeHtml(uc.intro)}</p>
+          ${renderTuneRow(defaultP)}
+          <div class="gui-hero__stores">${renderStoreButtons(`for_${uc.slug}`)}</div>
+        </div>
+      </section>
+
+      <section class="ed-section" aria-labelledby="uc-places-h">
+        <div class="ed-head ed-rv">
           <div>
-            ${renderBreadcrumbs([
-              { label: "Home", href: "/" },
-              { label: uc.title }
-            ])}
-            <h1 id="uc-h">${escapeHtml(uc.h1)}</h1>
-            <p class="hero__lede">${escapeHtml(uc.intro)}</p>
-            <div class="hero__ctas">${renderStoreButtons(`for_${uc.slug}`)}</div>
-          </div>
-          ${renderPlayDial(defaultP.name, `Play ${defaultP.name}`)}
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="uc-places-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Recommended rooms</span>
+            <p class="ed-eyebrow">Recommended rooms</p>
             <h2 id="uc-places-h">${escapeHtml(uc.placesHeading)}</h2>
-            <p>${uc.highlights.map(escapeHtml).join(" · ")}</p>
           </div>
-          <div class="card-grid card-grid--curated">${matchedPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
+          <p>${uc.highlights.map(escapeHtml).join(" · ")}</p>
         </div>
+        ${renderGuidePlaces(matchedPlaces)}
       </section>
 
-      <section class="section" aria-labelledby="uc-mix-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Interactive preview</span>
+      <section class="ed-section" aria-labelledby="uc-how-h">
+        <div class="ed-head ed-rv">
+          <h2 id="uc-how-h">How to use it</h2>
+        </div>
+        <ol class="ed-steps" style="--ed-cols:3">${steps}</ol>
+      </section>
+
+      <section class="ed-section" aria-labelledby="uc-mix-h">
+        <div class="ed-head ed-rv">
+          <div>
+            <p class="ed-eyebrow">Interactive preview</p>
             <h2 id="uc-mix-h">${escapeHtml(uc.mixerHeading)}</h2>
           </div>
+          <p>${escapeHtml(defaultP.name)} — adjust any layer, or blend up to four sounds.</p>
+        </div>
+        <div class="ed-rv">
           ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
-          ${renderLinkRow(
+          <div class="ed-quiet">${renderLinkRow(
             [
-              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer", btn: true },
+              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer" },
               ...(uc.slug === "focus" || uc.slug === "concentration"
-                ? [{ href: "/focus-timer/", label: "Open 5 to 30m Focus Timer", btn: true }]
-                : [{ href: "/noise-generator/", label: "Open Noise Lab", btn: true }]),
+                ? [{ href: "/focus-timer/", label: "Open 5 to 30m Focus Timer" }]
+                : [{ href: "/noise-generator/", label: "Open Noise Lab" }]),
               { href: "/places/", label: "Browse all Places" },
               { href: "/sounds/", label: "Browse all Sounds" }
             ],
             "Interactive tools and catalogs"
-          )}
+          )}</div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="uc-faq-h">
-        <div class="section__inner">
-          <div class="section__head"><h2 id="uc-faq-h">Common questions</h2></div>
-          <div class="faq-list">${faqs}</div>
+      <section class="ed-section" aria-labelledby="uc-faq-h">
+        <div class="ed-head ed-rv">
+          <h2 id="uc-faq-h">Common questions</h2>
         </div>
+        <div class="gui-faqs ed-prose">${faqs}</div>
       </section>
 
-      <section class="section" aria-labelledby="uc-more-h">
-        <div class="section__inner">
-          <div class="section__head"><h2 id="uc-more-h">Explore other moments</h2></div>
-          <div class="card-grid">${otherUses}</div>
+      <section class="ed-section" aria-labelledby="uc-more-h">
+        <div class="ed-head ed-rv">
+          <h2 id="uc-more-h">Explore other moments</h2>
         </div>
+        <ol class="ed-index ed-index--plain">${otherUses}</ol>
       </section>
 
+      ${renderGuideScript()}
       ${renderGetBand({ mode: uc.mode || "sleep", placement: `for_bottom_${uc.slug}` })}
     </main>`;
 
@@ -709,6 +855,7 @@ function buildUseCasePages() {
         hasPlayer: true,
         defaultPlace: defaultP.id,
         bodyAttrs: `data-atmosphere="${escapeHtml(uc.intents[0] || "sleep")}"`,
+        extraStyles: ["/styles/guides.css"],
         jsonLd,
         content
       })
@@ -731,13 +878,9 @@ function buildComparisonPages() {
 
     const otherComps = COMPARISONS.filter((o) => o.slug !== c.slug)
       .map(
-        (o) => `<article class="card">
-        <div class="card__body">
-          <span class="eyebrow">Comparison</span>
-          <h3><a class="card__link" href="/compare/${o.slug}/">Hushfield vs ${escapeHtml(o.competitor)}</a></h3>
-          <p>${escapeHtml(o.cardSummary || o.metaDesc)}</p>
-        </div>
-      </article>`
+        (o) => `<li><a class="ed-row" href="/compare/${o.slug}/">
+          <span><span class="ed-row__name">Hushfield vs ${escapeHtml(o.competitor)}</span><span class="ed-row__meta">${escapeHtml(o.cardSummary || o.metaDesc)}</span></span>
+        </a></li>`
       )
       .join("");
 
@@ -747,54 +890,57 @@ function buildComparisonPages() {
       "corner-table-rain-outside"
     ]
       .map((pid) => PLACES.find((p) => p.id === pid))
-      .filter(Boolean)
-      .map((p) => renderPlaceCard(p))
-      .join("");
+      .filter(Boolean);
 
-    const content = `<main>
-      <section class="hero hero--compact" aria-labelledby="comp-h">
-        <div class="hero__art" style="background-image:url(/assets/places/${defaultP.id}.webp)"></div>
-        <div class="hero__inner">
-          <div>
-            ${renderBreadcrumbs([
-              { label: "Home", href: "/" },
-              { label: `vs ${c.competitor}` }
-            ])}
-            <h1 id="comp-h">${escapeHtml(c.h1)}</h1>
-            <p class="hero__lede">${escapeHtml(c.summary)}</p>
-            <div class="hero__ctas">${renderStoreButtons(`compare_${c.slug}`)}</div>
-          </div>
-          ${renderPlayDial(defaultP.name, `Try ${defaultP.name}`)}
+    const content = `<main class="gui">
+      <section class="hero ed-hero ed-hero--short" aria-labelledby="comp-h">
+        <div class="ed-hero__art" style="background-image:url(/assets/places/${defaultP.id}.webp)"></div>
+        <div class="ed-hero__inner">
+          <div class="ed-crumbs">${renderBreadcrumbs([
+            { label: "Home", href: "/" },
+            { label: `vs ${c.competitor}` }
+          ])}</div>
+          <h1 id="comp-h" class="ed-hero__title">${escapeHtml(c.h1)}</h1>
+          <p class="ed-hero__lede">${escapeHtml(c.summary)}</p>
+          ${renderTuneRow(defaultP)}
+          <div class="gui-hero__stores">${renderStoreButtons(`compare_${c.slug}`)}</div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="table-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Side by side</span>
+      <section class="ed-section" aria-labelledby="table-h">
+        <div class="ed-head ed-rv">
+          <div>
+            <p class="ed-eyebrow">Side by side</p>
             <h2 id="table-h">Hushfield vs ${escapeHtml(c.competitor)}</h2>
           </div>
-          <div class="compare-wrap">
-            <table class="compare-table">
-              <thead>
-                <tr><th>Feature</th><th>${escapeHtml(c.competitor)}</th><th>Hushfield</th></tr>
-              </thead>
-              <tbody>${tableRows}</tbody>
-            </table>
+          <p>What each one is built for, in plain terms.</p>
+        </div>
+        <div class="ed-rv">
+          <table class="compare-table">
+            <thead>
+              <tr><th scope="col">Feature</th><th scope="col">${escapeHtml(c.competitor)}</th><th scope="col">Hushfield</th></tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+          <div class="ed-prose" style="margin-top:var(--space-xl)">
+            <p>How to read this table: Hushfield’s column describes the browser preview above and the app for iPhone and Android. ${escapeHtml(c.competitor)}’s column describes its main experience. Apps change their plans and features, so check ${escapeHtml(c.competitor)}’s own pages for its current detail — this table is about what each one is built for.</p>
           </div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="comp-try-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Interactive preview</span>
+      <section class="ed-section" aria-labelledby="comp-try-h">
+        <div class="ed-head ed-rv">
+          <div>
+            <p class="ed-eyebrow">Interactive preview</p>
             <h2 id="comp-try-h">Preview the 4-layer mixer right here</h2>
           </div>
+          <p>${escapeHtml(defaultP.name)} — adjust any layer, or blend up to four sounds.</p>
+        </div>
+        <div class="ed-rv">
           ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
-          ${renderLinkRow(
+          <div class="ed-quiet">${renderLinkRow(
             [
-              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer", btn: true },
+              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer" },
               { href: "/noise-generator/", label: "Noise Lab" },
               { href: "/focus-timer/", label: "Focus Timer" },
               { href: "/places/", label: "Browse Places" },
@@ -803,27 +949,29 @@ function buildComparisonPages() {
               { href: "/for/focus/", label: "For Focus" }
             ],
             "Explore Hushfield tools and rooms"
-          )}
+          )}</div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="comp-places-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Listen before you install</span>
+      <section class="ed-section" aria-labelledby="comp-places-h">
+        <div class="ed-head ed-rv">
+          <div>
+            <p class="ed-eyebrow">Listen before you install</p>
             <h2 id="comp-places-h">Featured Places to preview</h2>
           </div>
-          <div class="card-grid card-grid--curated">${featuredPlaces}</div>
+          <p>Three rooms, straight from the catalogue.</p>
         </div>
+        ${renderGuidePlaces(featuredPlaces)}
       </section>
 
-      <section class="section" aria-labelledby="comp-more-h">
-        <div class="section__inner">
-          <div class="section__head"><h2 id="comp-more-h">More comparisons</h2></div>
-          <div class="card-grid card-grid--curated">${otherComps}</div>
+      <section class="ed-section" aria-labelledby="comp-more-h">
+        <div class="ed-head ed-rv">
+          <h2 id="comp-more-h">More comparisons</h2>
         </div>
+        <ol class="ed-index ed-index--plain">${otherComps}</ol>
       </section>
 
+      ${renderGuideScript()}
       ${renderGetBand({ mode: c.mode || "sleep", placement: `compare_bottom_${c.slug}` })}
     </main>`;
 
@@ -851,6 +999,7 @@ function buildComparisonPages() {
         hasPlayer: true,
         defaultPlace: defaultP.id,
         bodyAttrs: `data-atmosphere="${escapeHtml(c.slug === "noisli-alternative" ? "focus" : defaultP.intent)}"`,
+        extraStyles: ["/styles/guides.css"],
         jsonLd,
         content
       })
