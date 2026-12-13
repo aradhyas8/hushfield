@@ -1,0 +1,146 @@
+/* Sound directory + sound pages (Worker B). Local to these routes; shared
+ * primitives stay in editorial.css. Separation by space and type: no cards,
+ * no pills, no divider lines. One accent (--color-accent-hi) = live state. */
+
+/* player-ui.js crossfades .hero__art clones; drop the old soft mask so the
+ * editorial scrim alone carries legibility, and keep the title at editorial size. */
+.snd .snd-hero__art { -webkit-mask-image: none; mask-image: none; }
+.snd .ed-hero__title { font-size: clamp(2.4rem, 5.2vw, 4.3rem); }
+.snd [hidden] { display: none !important; }
+
+/* ---------- hero tune row ---------- */
+.snd-tunerow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-xl);
+}
+.snd-status b { color: var(--color-ink); font-weight: 500; margin-right: .45em; }
+.snd-hero__stores { margin-top: var(--space-xl); }
+.snd-hero__stores .stores { margin-top: 0; }
+/* player-ui.js publishes play state as aria-pressed on [data-toggle-play];
+ * editorial.css keys the pause glyph and ring off .is-playing (home only). */
+.snd-tune[aria-pressed="true"] .ed-tune__pause { display: block; }
+.snd-tune[aria-pressed="true"] .ed-tune__play { display: none; }
+.snd-tune[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid oklch(70% 0.1 55 / 0.45);
+  animation: ed-ring 2.6s var(--ease-out) infinite;
+}
+
+/* ---------- directory filters + groups ---------- */
+.snd-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem var(--space-lg);
+  margin-bottom: var(--space-sm);
+}
+.snd-filter-status { margin-bottom: var(--space-md); }
+.snd-group { margin-top: clamp(2.75rem, 6vh, 4.5rem); }
+.snd-group:first-child { margin-top: 0; }
+.snd-group__h {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  line-height: 1.12;
+  letter-spacing: var(--tracking-heading);
+  margin-bottom: var(--space-sm);
+}
+
+/* ---------- quiet links inside prose and heads ---------- */
+.snd-inlink {
+  color: var(--color-link);
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: background-size var(--dur-short) var(--ease-out);
+}
+.snd-inlink:hover { background-size: 100% 1px; }
+/* renderLinkRow btn links sit in the quiet row on sound pages: plain text,
+ * accent underline on hover, never a filled pill. */
+.snd-quiet .btn {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: .35rem 0;
+  min-height: 0;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  box-shadow: inset 0 -1px 0 transparent;
+  transition: color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+}
+.snd-quiet .btn:hover { color: var(--color-accent-hi); box-shadow: inset 0 -1px 0 var(--color-accent-hi); background: none; }
+
+/* ---------- mixer sheet, unpannelled for this route ---------- */
+.snd .ui.sheet {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 0;
+  padding: 0;
+  max-width: none;
+}
+.snd .layer input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, var(--color-accent-hi) var(--v, 50%), oklch(95% 0.018 82 / 0.22) var(--v, 50%));
+}
+.snd .layer input[type="range"]::-moz-range-track {
+  height: 2px;
+  background: oklch(95% 0.018 82 / 0.22);
+}
+.snd .layer input[type="range"]::-moz-range-progress { height: 2px; background: var(--color-accent-hi); }
+.snd .layer input[type="range"]::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
+  box-shadow: none;
+}
+.snd .layer input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid oklch(66% 0.16 50 / 0.85);
+  box-shadow: none;
+}
+.snd .layer input[type="range"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.snd .icon-btn { border: 0; background: none; color: var(--color-ink-3); }
+.snd .icon-btn:hover:not(:disabled) { color: var(--color-accent-hi); background: none; }
+.snd .ed-crumbs .breadcrumbs { color: var(--color-ink-2); }
+.snd .add { gap: .35rem var(--space-lg); }
+.snd .add .chip {
+  border: 0;
+  border-radius: 0;
+  padding: .35rem 0;
+  color: var(--color-ink-3);
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: color var(--dur-short) var(--ease-out), background-size var(--dur-short) var(--ease-out);
+}
+.snd .add .chip:hover:not(:disabled) { border-color: transparent; color: var(--color-ink); background-size: 100% 1px; }
+.snd .add .chip:active:not(:disabled) { transform: none; }
+.snd .add .chip img { border-radius: 2px; margin-left: 0; }
+.snd .layer img { border-radius: 2px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .snd-filter { min-height: 44px; padding-top: .65rem; padding-bottom: .65rem; }
+  .snd-quiet .btn { min-height: 44px; display: inline-flex; align-items: center; }
+  .snd-quiet .chip { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snd .layer.is-new { animation: none; }
+  .snd-tune[aria-pressed="true"]::after { animation: none; opacity: .5; }
+  .snd-inlink, .snd-quiet .btn { transition: none; }
+}

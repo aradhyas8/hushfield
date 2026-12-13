@@ -25,20 +25,14 @@ const COMPLEMENTARY_SOUNDS = {
   "soft-synth-pad": ["soft-brown-noise", "rainy-window", "forest-at-night"]
 };
 
-function renderSoundCard(id, s) {
-  const thumb = s.thumb || `/assets/sounds/${id}.webp`;
-  return `<a class="card card--sound" href="/sounds/${id}/">
-    <div class="card__body">
-      <div class="card__row">
-        <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="56" height="56">
-        <div>
-          <span class="eyebrow">${escapeHtml(s.category)}</span>
-          <h3>${escapeHtml(s.name)}</h3>
-        </div>
-      </div>
-      <p>${escapeHtml(s.short)}</p>
-    </div>
-  </a>`;
+function renderSoundCard(id, s, tag) {
+  return `<li><a class="ed-row" href="/sounds/${id}/" data-sound-row data-category="${escapeHtml(s.category)}">
+    <span class="ed-row__body">
+      <span class="ed-row__name">${escapeHtml(s.name)}</span>
+      <span class="ed-row__meta">${escapeHtml(s.short)}</span>
+    </span>
+    <span class="ed-row__tag">${escapeHtml(tag || s.category)}</span>
+  </a></li>`;
 }
 
 function renderPlaceCard(p, headingTag = "h3") {
@@ -56,16 +50,22 @@ function renderFilterScript(groupName, matchFnBody) {
   return `<script>
 (() => {
   const row = document.querySelector('[data-filter-group="${groupName}"]');
-  const grid = row && row.nextElementSibling;
-  if (!row || !grid) return;
-  const chips = Array.from(row.querySelectorAll('.chip'));
-  const cards = Array.from(grid.querySelectorAll(':scope > .card'));
+  if (!row) return;
+  // Grouped targets (sounds directory): filter rows anywhere under the
+  // wrapper named by data-filter-target, and drop now-empty group sections.
+  // Without it, the original single-grid behaviour below is unchanged.
+  const targetSel = row.dataset.filterTarget;
+  const grid = targetSel ? document.querySelector(targetSel) : row.nextElementSibling;
+  if (!grid) return;
+  const chips = Array.from(row.querySelectorAll('[data-filter]'));
+  const cards = Array.from(grid.querySelectorAll(targetSel ? '[data-category]' : ':scope > .card'));
+  const statusEl = document.querySelector('[data-filter-status="${groupName}"]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cs = getComputedStyle(document.documentElement);
   const duration = parseFloat(cs.getPropertyValue('--dur-short')) || 220;
   const easing = cs.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.16,1,0.3,1)';
   row.addEventListener('click', (e) => {
-    const btn = e.target.closest('.chip[data-filter]');
+    const btn = e.target.closest('[data-filter]');
     if (!btn) return;
     const val = btn.dataset.filter;
     chips.forEach((c) => {
@@ -73,6 +73,18 @@ function renderFilterScript(groupName, matchFnBody) {
       c.classList.toggle('is-active', active);
       c.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    if (targetSel) {
+      let visible = 0;
+      cards.forEach((card) => {
+        card.hidden = val !== 'all' && !(${matchFnBody});
+        if (!card.hidden) visible += 1;
+      });
+      grid.querySelectorAll('[data-filter-group-section]').forEach((sec) => {
+        sec.hidden = !sec.querySelector('[data-category]:not([hidden])');
+      });
+      if (statusEl) statusEl.textContent = visible === cards.length ? '' : visible + ' of ' + cards.length + ' sounds';
+      return;
+    }
     if (reduce) {
       cards.forEach((card) => {
         card.hidden = val !== 'all' && !(${matchFnBody});
@@ -334,62 +346,71 @@ function buildSoundsIndex() {
   const categoryChips = categories
     .map(
       (cat) =>
-        `<button class="chip" type="button" data-filter="${escapeHtml(cat)}" aria-pressed="false">${escapeHtml(cat)}</button>`
+        `<button class="ed-textbtn snd-filter" type="button" data-filter="${escapeHtml(cat)}" aria-pressed="false">${escapeHtml(cat)}</button>`
     )
     .join("");
-  const cards = entries
-    .map(
-      ([id, s]) => {
-        const thumb = s.thumb || `/assets/sounds/${id}.webp`;
-        return `<a class="card card--sound" href="/sounds/${id}/" data-category="${escapeHtml(s.category)}">
-      <div class="card__body">
-        <div class="card__row">
-          <img class="card__thumb" src="${escapeHtml(thumb)}" alt="" width="56" height="56">
-          <div>
-            <span class="eyebrow">${escapeHtml(s.category)}</span>
-            <h2>${escapeHtml(s.name)}</h2>
-          </div>
-        </div>
-        <p>${escapeHtml(s.short)}</p>
-      </div>
-    </a>`;
-      }
-    )
+  const featuredCount = (id) => PLACES.filter((p) => p.layers.some(([lid]) => lid === id)).length;
+  const groups = categories
+    .map((cat) => {
+      const slug = cat.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const rows = entries
+        .filter(([, s]) => s.category === cat)
+        .map(([id, s]) => {
+          const n = featuredCount(id);
+          return renderSoundCard(id, s, n ? `${n} Place${n === 1 ? "" : "s"}` : s.category);
+        })
+        .join("");
+      return `<section class="snd-group" data-filter-group-section aria-labelledby="snd-cat-${slug}">
+        <h2 id="snd-cat-${slug}" class="snd-group__h ed-rv">${escapeHtml(cat)}</h2>
+        <ol class="ed-index ed-index--plain">${rows}</ol>
+      </section>`;
+    })
     .join("");
 
   const soundCount = entries.length;
-  const content = `<main class="section page-with-backdrop">
-    <div class="page-backdrop" style="--backdrop-art:url(/assets/places/top-floor-in-the-rain.webp)" aria-hidden="true"><div class="page-backdrop__art"></div></div>
-    <div class="section__inner">
-      ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Sounds" }])}
-      <div class="section__head">
-        <span class="eyebrow">Sound Layers</span>
-        <h1>Ambient Sound Layers &amp; Noise Stems</h1>
-        <p>Every Hushfield Place is built from real, loop-trimmed recordings alongside synthesized color noise. Preview all ${soundCount} sounds ad-free in your browser, or install the app for screen-off mixes.</p>
+  const content = `<main class="page snd">
+    <section class="ed-hero ed-hero--short" aria-labelledby="sounds-h">
+      <div class="ed-hero__art" style="background-image:url(/assets/places/top-floor-in-the-rain.webp)"></div>
+      <div class="ed-hero__inner">
+        <div class="ed-crumbs">${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Sounds" }])}</div>
+        <h1 id="sounds-h" class="ed-hero__title">Ambient Sound Layers &amp; Noise Stems</h1>
+        <p class="ed-hero__lede">Every Hushfield Place is built from real, loop-trimmed recordings alongside synthesized color noise. Preview all ${soundCount} sounds ad-free in your browser, or install the app for screen-off mixes.</p>
       </div>
-      <div class="filter-row" role="group" aria-label="Filter sounds by category" data-filter-group="sounds">
-        <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+    </section>
+
+    <section class="ed-section" aria-labelledby="sounds-index-h">
+      <div class="ed-head ed-rv">
+        <h2 id="sounds-index-h">Every layer, by kind</h2>
+        <p>Filter by category, then choose a sound. Each one opens with its own preview, the Places it plays in, and the rooms it pairs with.</p>
+      </div>
+      <div class="snd-filters" role="group" aria-label="Filter sounds by category" data-filter-group="sounds" data-filter-target="#sounds-index">
+        <button class="ed-textbtn snd-filter is-active" type="button" data-filter="all" aria-pressed="true">All</button>
         ${categoryChips}
       </div>
-      <div class="card-grid card-grid--sounds">${cards}</div>
+      <p class="ed-status snd-filter-status" data-filter-status="sounds" role="status"></p>
+      <div id="sounds-index">${groups}</div>
       ${renderFilterScript("sounds", "card.dataset.category === val")}
-      <div style="margin-top:var(--space-xl)">
-        <span class="eyebrow">Explore more</span>
-        ${renderLinkRow(
-          [
-            { href: "/places/", label: "Browse Ambient Places" },
-            { href: "/mix/", label: "Custom Sound Mixer" },
-            { href: "/noise-generator/", label: "Noise Lab" },
-            { href: "/focus-timer/", label: "Focus Timer" },
-            { href: "/for/sleep/", label: "For Sleep" },
-            { href: "/for/focus/", label: "For Focus" },
-            { href: "/for/noise-masking/", label: "Noise Masking" },
-            { href: "/for/relax/", label: "For Relaxation" }
-          ],
-          "Explore places, tools, and use cases"
-        )}
+    </section>
+
+    <section class="ed-section" aria-labelledby="sounds-more-h">
+      <div class="ed-head ed-rv">
+        <h2 id="sounds-more-h">Explore more</h2>
+        <p>Places built from these layers, and the tools for shaping them.</p>
       </div>
-    </div>
+      <div class="ed-quiet ed-rv">${renderLinkRow(
+        [
+          { href: "/places/", label: "Browse Ambient Places" },
+          { href: "/mix/", label: "Custom Sound Mixer" },
+          { href: "/noise-generator/", label: "Noise Lab" },
+          { href: "/focus-timer/", label: "Focus Timer" },
+          { href: "/for/sleep/", label: "For Sleep" },
+          { href: "/for/focus/", label: "For Focus" },
+          { href: "/for/noise-masking/", label: "Noise Masking" },
+          { href: "/for/relax/", label: "For Relaxation" }
+        ],
+        "Explore places, tools, and use cases"
+      )}</div>
+    </section>
   </main>${renderGetBand({ placement: "sounds_index" })}`;
 
   const description =
@@ -413,6 +434,8 @@ function buildSoundsIndex() {
       title: "Ambient Sound Layers & Noise Stems",
       description,
       path: "/sounds/",
+      overlayHeader: true,
+      extraStyles: ["/styles/sounds.css"],
       bodyAttrs: 'data-atmosphere="sleep"',
       jsonLd,
       content
@@ -461,73 +484,109 @@ function buildSoundPages() {
     const fallbackPlaces = featuredIn.length
       ? []
       : PLACES.filter((p) => p.intent === atmosphere || p.also.includes(atmosphere)).slice(0, 3);
+    const intentName = (pid) => INTENTS.find((i) => i.id === pid)?.name || pid;
+    const placesForIndex = featuredIn.length ? featuredIn : fallbackPlaces;
+    const placesHeading = featuredIn.length ? `Places with ${s.name}` : `Where to use ${s.name}`;
+    const placeRows = placesForIndex
+      .map((p) => {
+        const layer = p.layers.find(([lid]) => lid === id);
+        const pct = layer ? Math.round(layer[1] * 100) : null;
+        return `<li><a class="ed-row" href="/places/${p.id}/">
+          <span class="ed-row__body">
+            <span class="ed-row__name">${escapeHtml(p.name)}</span>
+            <span class="ed-row__meta">${escapeHtml(p.short)}${pct ? ` · ${pct}% in the mix` : ""}</span>
+          </span>
+          <span class="ed-row__tag">${escapeHtml(intentName(p.intent))}</span>
+        </a></li>`;
+      })
+      .join("");
+    const placeLinksSentence = featuredIn
+      .map((p) => `<a class="snd-inlink" href="/places/${p.id}/">${escapeHtml(p.name)}</a>`)
+      .join(", ");
+    const relatedLinksSentence = relatedSoundIds
+      .filter((oid) => SOUNDS[oid])
+      .map((oid) => `<a class="snd-inlink" href="/sounds/${oid}/">${escapeHtml(SOUNDS[oid].name)}</a>`)
+      .join(", ");
 
-    const content = `<main>
-      <section class="hero hero--compact" aria-labelledby="sound-h">
-        <div class="hero__art" style="background-image:url(/assets/places/${defaultPlace}.webp)"></div>
-        <div class="hero__inner">
-          <div>
-            ${renderBreadcrumbs([
-              { label: "Home", href: "/" },
-              { label: "Sounds", href: "/sounds/" },
-              { label: s.name }
-            ])}
-            <span class="pill">${escapeHtml(s.category)}</span>
-            <h1 id="sound-h">${escapeHtml(s.name)}</h1>
-            <p class="hero__lede">${escapeHtml(s.character)}</p>
-            <div class="hero__ctas">${renderStoreButtons(`sound_${id}`)}</div>
+    const content = `<main class="page snd">
+      <section class="hero ed-hero ed-hero--short" aria-labelledby="sound-h">
+        <div class="hero__art ed-hero__art snd-hero__art" style="background-image:url(/assets/places/${defaultPlace}.webp)"></div>
+        <div class="ed-hero__inner">
+          <div class="ed-crumbs">${renderBreadcrumbs([
+            { label: "Home", href: "/" },
+            { label: "Sounds", href: "/sounds/" },
+            { label: s.name }
+          ])}</div>
+          <p class="ed-eyebrow">${escapeHtml(s.category)}</p>
+          <h1 id="sound-h" class="ed-hero__title">${escapeHtml(s.name)}</h1>
+          <p class="ed-hero__lede">${escapeHtml(s.character)}</p>
+          <div class="snd-tunerow">
+            <button class="ed-tune snd-tune" type="button" data-toggle-play aria-pressed="false" aria-label="Play ${escapeHtml(s.name)}">
+              <svg class="ed-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+              <svg class="ed-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            </button>
+            <p class="ed-status snd-status" data-dial-label role="status"><b>${escapeHtml(s.name)}</b>Tap to preview</p>
           </div>
-          ${renderPlayDial(s.name, `Play ${s.name}`)}
+          <div class="snd-hero__stores">${renderStoreButtons(`sound_${id}`)}</div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="mix-sound-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Interactive preview</span>
-            <h2 id="mix-sound-h">Preview ${escapeHtml(s.name)} with other sounds</h2>
-          </div>
+      <section class="ed-section" aria-labelledby="mix-sound-h">
+        <div class="ed-head ed-rv">
+          <h2 id="mix-sound-h">Preview ${escapeHtml(s.name)} with other sounds</h2>
+          <p>Adjust any layer below or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device.</p>
+        </div>
+        <div class="ed-rv">
           ${renderMixerSheet(s.name, 1, true, { title: "Build your mix", wide: true })}
-          ${renderLinkRow(soundLinks, "Tools and use cases for this sound")}
+          <div class="ed-quiet snd-quiet">${renderLinkRow(soundLinks, "Tools and use cases for this sound")}</div>
         </div>
       </section>
 
-      ${
-        featuredIn.length
-          ? `<section class="section" aria-labelledby="places-in-h">
-              <div class="section__inner">
-                <div class="section__head">
-                  <span class="eyebrow">Featured in</span>
-                  <h2 id="places-in-h">Places using ${escapeHtml(s.name)}</h2>
-                </div>
-                <div class="card-grid card-grid--curated">${featuredIn.map((p) => renderPlaceCard(p)).join("")}</div>
-              </div>
-            </section>`
-          : `<section class="section" aria-labelledby="places-in-h">
-              <div class="section__inner">
-                <div class="section__head">
-                  <span class="eyebrow">Layer it anywhere</span>
-                  <h2 id="places-in-h">Where to use ${escapeHtml(s.name)}</h2>
-                  <p>${escapeHtml(s.name)} is a standalone ${s.synth ? "synthesized Web Audio profile" : "layer"} included in your 30-minute daily ad-free browser allowance. Blend it into any room in the <a href="/mix/?p=sound-${id}" style="color:var(--color-link)">Sound Mixer</a>${s.category === "Color Noise" ? ` or shape it with the warmth filter in <a href="/noise-generator/" style="color:var(--color-link)">Noise Lab</a>` : ""}, or layer over these Places.</p>
-                </div>
-                <div class="card-grid card-grid--curated">${fallbackPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
-              </div>
-            </section>`
-      }
+      <section class="ed-section" aria-labelledby="places-in-h">
+        <div class="ed-head ed-rv">
+          <h2 id="places-in-h">${escapeHtml(placesHeading)}</h2>
+          <p>${
+            featuredIn.length
+              ? `${escapeHtml(s.name)} is already mixed into these rooms at Hushfield's chosen levels.`
+              : `${escapeHtml(s.name)} is a standalone ${s.synth ? "synthesized Web Audio profile" : "layer"} included in your 30-minute daily ad-free browser allowance. Blend it into any room in the <a class="snd-inlink" href="/mix/?p=sound-${id}">Sound Mixer</a>${s.category === "Color Noise" ? ` or shape it with the warmth filter in <a class="snd-inlink" href="/noise-generator/">Noise Lab</a>` : ""}, or layer it over these Places.`
+          }</p>
+        </div>
+        <ol class="ed-index ed-index--plain ed-rv">${placeRows}</ol>
+      </section>
 
       ${
         sameCategory
-          ? `<section class="section" aria-labelledby="rel-sound-h">
-              <div class="section__inner">
-                <div class="section__head">
-                  <span class="eyebrow">${escapeHtml(relatedSoundsHeading)}</span>
-                  <h2 id="rel-sound-h">Related Sounds</h2>
-                </div>
-                <div class="card-grid card-grid--curated">${sameCategory}</div>
+          ? `<section class="ed-section" aria-labelledby="rel-sound-h">
+              <div class="ed-head ed-rv">
+                <h2 id="rel-sound-h">Related Sounds</h2>
+                <p>${escapeHtml(relatedSoundsHeading)} — each opens with its own preview and Places.</p>
               </div>
+              <ol class="ed-index ed-index--plain ed-rv">${sameCategory}</ol>
             </section>`
           : ""
       }
+
+      <section class="ed-section" aria-labelledby="about-sound-h">
+        <div class="ed-head ed-rv">
+          <h2 id="about-sound-h">${escapeHtml(s.name)}, in brief</h2>
+          <p>What this layer is, where it plays, and how to hear it here — no account needed.</p>
+        </div>
+        <div class="ed-prose ed-rv">
+          <h3>What it is</h3>
+          <p>${escapeHtml(s.character)}</p>
+          <p>${escapeHtml(s.short)}. In the Hushfield library it sits in ${escapeHtml(s.category)}. Every Place is built by blending layers like this one, at levels chosen for the room.</p>
+          <h3>Where it is used</h3>
+          ${
+            featuredIn.length
+              ? `<p>It plays in ${placeLinksSentence}. Open any of those Places to hear it in context, or start from the preview above and blend it with other sounds instead.</p>`
+              : `<p>It is not mixed into a starter Place yet. Blend it into any room in the <a class="snd-inlink" href="/mix/?p=sound-${id}">Sound Mixer</a>${s.category === "Color Noise" ? `, shape it with the warmth filter in <a class="snd-inlink" href="/noise-generator/">Noise Lab</a>,` : ","} or layer it over the Places listed above.</p>`
+          }
+          <h3>Hearing it here</h3>
+          <p>The preview above draws on the same 30-minute daily browser allowance as every Place, with no account and no ads. When today's listening ends, the player says so plainly and points to the app — listening here returns at midnight. In Hushfield on iOS and Android, this layer plays screen-off, offline, and as one of up to four saved layers.</p>
+          <h3>Pairing it</h3>
+          <p>${relatedLinksSentence ? `Nearby in the library: ${relatedLinksSentence}. ` : ""}For the moment this sound suits best, see <a class="snd-inlink" href="${escapeHtml(soundUseCase.href)}">${escapeHtml(soundUseCase.label.replace(/^More ?/, ""))}</a>, and browse every layer in the <a class="snd-inlink" href="/sounds/">Sounds index</a>.</p>
+        </div>
+      </section>
 
       ${renderGetBand({
         heading: `Keep ${s.name} playing, screen off.`,
@@ -568,6 +627,7 @@ function buildSoundPages() {
         hasPlayer: true,
         defaultPlace,
         bodyAttrs: `data-default-sound="${escapeHtml(id)}" data-atmosphere="${escapeHtml(atmosphere)}"`,
+        extraStyles: ["/styles/sounds.css"],
         extraScripts: ["/scripts/sound-init.js"],
         jsonLd,
         content
