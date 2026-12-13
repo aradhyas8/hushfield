@@ -322,8 +322,16 @@
 }
 
 /* ---------- sound environment (unboxed panel below the stage) ---------- */
+.ft-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  margin-top: clamp(2rem, 5vh, 3.25rem);
+}
 .ft-panel { max-width: 48rem; }
-.ft-panel .ed-head { margin-bottom: clamp(1.75rem, 4vh, 2.75rem); }
+.ft-figure figcaption { align-items: baseline; }
+.ft-figure figcaption span { text-align: right; }
 .ft-rooms {
   display: flex;
   align-items: baseline;
@@ -477,6 +485,11 @@ body.is-focus-mode .ft-room-jump { display: none !important; }
 }
 @media (hover: none), (pointer: coarse) {
   .ft-keys { display: none; }
+}
+@media (max-width: 900px) {
+  .ft-panel-grid { grid-template-columns: minmax(0, 1fr); }
+  .ft-figure { order: -1; }
+  .ft-figure .ed-figure__frame { --ed-ratio: 16 / 9; }
 }
 @media (max-width: 40rem) {
   .ft-clock { width: min(82vw, 300px); }

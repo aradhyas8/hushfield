@@ -182,6 +182,11 @@ function buildFocusTimerPage() {
     })
     .join("");
 
+  const figureImgs = PLACES.map(
+    (p) =>
+      `<img data-ed-swap data-ed-figure-art="${p.id}"${p.id === DEFAULT_PLACE ? ' class="is-cur"' : ""} src="/assets/places/${p.id}.webp" alt="" loading="lazy" decoding="async">`
+  ).join("\n            ");
+
   const content = `<main class="ft-main" data-focus-timer data-focus-state="idle">
     <section class="hero ed-hero ft-stage" id="ft-stage" aria-labelledby="ft-h">
       <div class="ed-hero__art hero__art ft-stage__art" style="background-image:url(/assets/places/${DEFAULT_PLACE}.webp)"></div>
@@ -268,11 +273,9 @@ function buildFocusTimerPage() {
     </section>
 
     <section class="ed-section ft-panel-wrap" id="ft-sound-panel" aria-labelledby="ft-room-h">
-      <div class="ed-head ed-rv">
-        <h2 id="ft-room-h">Sound environment</h2>
-        <p data-ft-room-desc>${escapeHtml(defaultPlaceObj.short)}</p>
-      </div>
+      <h2 id="ft-room-h" class="ed-rv">Sound environment</h2>
 
+      <div class="ft-panel-grid">
       <div class="ft-panel ed-rv">
         <div class="ft-rooms" role="group" aria-label="Quick focus rooms">
           <span class="ft-rooms__label" aria-hidden="true">Quick rooms</span>
@@ -324,6 +327,14 @@ function buildFocusTimerPage() {
             </div>
           </div>
         </details>
+      </div>
+
+      <figure class="ed-figure ed-sticky ft-figure ed-rv">
+        <div class="ed-figure__frame" style="--ed-ratio:16/11" aria-hidden="true">
+            ${figureImgs}
+        </div>
+        <figcaption><b data-ft-figure-name>${escapeHtml(defaultPlaceObj.name)}</b><span data-ft-room-desc>${escapeHtml(defaultPlaceObj.short)}</span></figcaption>
+      </figure>
       </div>
     </section>
 

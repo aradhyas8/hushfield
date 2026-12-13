@@ -124,6 +124,8 @@
     const ftRoomEl = q("[data-ft-room]");
     const ftRoomThumb = q("[data-ft-room-thumb]");
     const ftRoomDesc = q("[data-ft-room-desc]");
+    const ftFigureNameEl = q("[data-ft-figure-name]");
+    const figureImgs = qa("[data-ed-figure-art]");
     const focusToggleBtn = q("[data-focus-mode-toggle]");
     const focusModeLabel = q("[data-focus-mode-label]");
     const modeBtns = qa("[data-timer-mode-btn]");
@@ -170,6 +172,7 @@
     let timerPhase = H.state.focusPhase === "break" ? "break" : "focus";
     let timerCycle = H.state.focusCycle || 1;
     let lastThumbId = "";
+    let lastFigureId = "";
 
     const syncFtEmbedCode = () => {
       if (!ftEmbedOut) return;
@@ -254,7 +257,16 @@
       if (ftRoomEl) ftRoomEl.textContent = s.place.name;
       if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
 
+      if (ftFigureNameEl) ftFigureNameEl.textContent = s.place.name;
+
       const artId = s.place.artId || s.place.id;
+      if (artId && artId !== "custom" && artId !== lastFigureId) {
+        const figImg = figureImgs.find((img) => img.dataset.edFigureArt === artId);
+        if (figImg) {
+          figureImgs.forEach((img) => img.classList.toggle("is-cur", img === figImg));
+          lastFigureId = artId;
+        }
+      }
       if (ftRoomThumb && artId && artId !== "custom" && artId !== lastThumbId) {
         lastThumbId = artId;
         ftRoomThumb.src = `/assets/places/${artId}-sm.webp`;
