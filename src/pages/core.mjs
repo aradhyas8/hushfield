@@ -1,16 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SITE } from "../data/site.mjs";
-import { renderLayout } from "../templates/layout.mjs";
+import { PLACES, SOUNDS } from "../data/catalog.mjs";
+import { SCHEDULE, TONIGHT_HOURS, SHIFTS, HOUR_PLACE_ID, HOUR_ORDER, HOUR_MINUTES } from "../data/running-order.mjs";
+import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
-import {
-  renderAppShowcase,
-  renderGetBand,
-  renderLinkRow,
-  renderMixerSheet,
-  renderPlayDial,
-  renderStoreButtons
-} from "../templates/components.mjs";
+import { renderGetBand, renderLinkRow, renderStoreButtons } from "../templates/components.mjs";
 
 function extractMain(relPath) {
   const raw = fs.readFileSync(path.resolve(relPath), "utf8");
@@ -54,80 +49,154 @@ export function buildHomePage() {
     }
   );
 
-  const content = `<main class="page">
-    <section class="hero hero--home" aria-labelledby="greet">
-      <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
-      <div class="hero__inner">
-        <div>
-          <p class="eyebrow reveal" style="--i:0" data-greet="auto">Still awake?</p>
-          <h1 id="greet" class="reveal" style="--i:1">Ambient soundscapes for sleep, focus, and quiet.</h1>
-          <p class="hero__lede reveal" style="--i:2">Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment.</p>
-          <div class="reveal" style="--i:3">
-            ${renderStoreButtons("hero")}
-            <p class="hero__hint">30 min daily web listening · No account, no third-party ads. Press play, or <a href="#choose">choose a place</a>.</p>
+  // Concept B "The Running Order": on-now place set to the visitor's clock.
+  // Server renders the full schedule (crawlable, no-JS links to every Place);
+  // running-order.js personalises hero/try to the local hour and wires playback.
+  const byId = Object.fromEntries(PLACES.map((p) => [p.id, p]));
+  for (const [, id] of SCHEDULE) if (!byId[id]) throw new Error(`Running order references unknown place: ${id}`);
+  const defaultPlace = byId[HOUR_PLACE_ID];
+  const fmtH = (h) => `${String(h).padStart(2, "0")}:00`;
+  const sorted = [...SCHEDULE].sort((a, b) => a[0] - b[0]);
+  const hourShifts = HOUR_ORDER.map((sid) => SHIFTS[HOUR_PLACE_ID].find((s) => s.id === sid)).filter(Boolean);
+
+  const layerRowsSSR = defaultPlace.layers
+    .map(([id, vol]) => {
+      const pct = Math.round(vol * 100);
+      return `<div class="ro-layer" data-ro-layer="${escapeHtml(id)}">
+        <a class="ro-layer__name" href="/sounds/${escapeHtml(id)}/">${escapeHtml(SOUNDS[id]?.name || id)}</a>
+        <input class="ro-range" type="range" min="0" max="100" value="${pct}" disabled style="--v:${pct}%" aria-label="${escapeHtml(SOUNDS[id]?.name || id)} level">
+        <span class="ro-layer__val" data-ro-val aria-hidden="true">${pct}%</span>
+      </div>`;
+    })
+    .join("");
+
+  const content = `<main class="page ro">
+    <section class="hero ro-hero" aria-labelledby="ro-now-h">
+      <div class="ro-hero__art" data-ro-hero-art style="background-image:url(/assets/places/${defaultPlace.id}.webp)"></div>
+      <div class="ro-hero__inner">
+        <p class="ro-hero__clock num" aria-hidden="true"><span data-ro-clock>16:00</span></p>
+        <h1 id="ro-now-h" class="ro-hero__title"><span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span> <span class="ro-hero__ison">is on.</span></h1>
+        <p class="ro-hero__lede">Hushfield keeps a running order of ambient places for sleep, focus, and quiet, set to your clock. This is the one for now — an ad-free app for iPhone and Android, with 30 minutes of listening a day here in the browser.</p>
+        <div class="ro-tunerow">
+          <button class="ro-tune" type="button" data-ro-tune aria-label="Play ${escapeHtml(defaultPlace.name)}">
+            <svg class="ro-tune__play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+            <svg class="ro-tune__pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <p class="ro-status" data-ro-status role="status">Sound starts quietly.</p>
+          <button class="ro-textbtn" type="button" data-ro-follow aria-pressed="false">Let the sound follow as you scroll</button>
+        </div>
+        <p class="ro-capline" data-ro-capline hidden>Today’s listening here has ended. <a href="#get">Keep listening in the app</a> — listening here returns tomorrow.</p>
+        <div class="ro-hero__stores">
+          ${renderStoreButtons("hero")}
+        </div>
+      </div>
+    </section>
+
+    <section class="ro-section" id="order" aria-labelledby="ro-order-h">
+      <div class="ro-head ro-rv">
+        <h2 id="ro-order-h">The running order</h2>
+        <p>Set to your clock: a place for every two hours, day and night. Choose one to step inside, or tune in above and let the sound follow as you scroll.</p>
+      </div>
+      <div class="ro-schedule">
+        <ol class="ro-slots">
+          ${sorted
+            .map(([hour, id]) => {
+              const p = byId[id];
+              return `<li><a class="ro-slot" href="/places/${p.id}/" data-ro-slot="${p.id}" data-ro-hour="${hour}">
+            <span class="ro-slot__time num">${fmtH(hour)}</span>
+            <span class="ro-slot__body"><span class="ro-slot__name">${escapeHtml(p.name)}</span><span class="ro-slot__short">${escapeHtml(p.short)}</span></span>
+            <span class="ro-slot__now" data-ro-now-tag hidden>on now</span>
+          </a></li>`;
+            })
+            .join("")}
+        </ol>
+        <div class="ro-art" data-ro-artwrap aria-hidden="true">
+          <div class="ro-art__frame">
+            ${sorted.map(([, id]) => `<img data-ro-art="${id}" src="/assets/places/${id}.webp" alt="" loading="lazy" decoding="async">`).join("")}
           </div>
+          <p class="ro-art__cap"><b data-ro-art-name>${escapeHtml(defaultPlace.name)}</b><span class="num" data-ro-art-meta>${fmtH(16)} · ${escapeHtml(defaultPlace.duration)}</span></p>
         </div>
-        ${renderPlayDial("Corner Table, Rain Outside", "Play Corner Table, Rain Outside", "reveal")}
       </div>
     </section>
 
-    <section class="note" id="choose" aria-labelledby="choose-h">
-      <h2 id="choose-h">Tell it how you want to feel.</h2>
-      <p>No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits.</p>
-      <div class="ui sheet">
-        <p class="ui__title">Take me somewhere</p>
-        <p class="ui__sub">Let Hushfield choose a place for you.</p>
-        <div class="rows">
-          <button class="row" type="button" data-intent="sleep"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span><b>Sleep</b><small>Drift into restful, undisturbed quiet</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row" type="button" data-intent="focus"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span><b>Focus</b><small>Clear soundscapes for deep concentration</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row" type="button" data-intent="relax"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4C10 4 5 9 5 19"/><path d="M20 4c0 9-5 14-14 14"/><path d="M5 19l7-7"/></svg></span><span><b>Relax</b><small>Calm your mind and gently unwind</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row" type="button" data-intent="mask"><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></span><span><b>Mask Noise</b><small>Shelter from background distractions</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
-          <button class="row row--accent" type="button" data-intent=""><span class="row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2 2M15.5 15.5l2 2M6.5 17.5l2-2M15.5 8.5l2-2"/></svg></span><span><b>Surprise Me</b><small>Let Hushfield pick a serene escape</small></span><span class="row__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span></button>
+    <section class="ro-section" id="try" aria-labelledby="ro-try-h">
+      <h2 id="ro-try-h" class="ro-rv">Same place.<br>Try a change.</h2>
+      <p class="ro-lede ro-rv">Shifts move the sounds already in <span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span>, or let one more in. It is still the place you tuned in to.</p>
+      <div class="ro-rv">
+        <script type="application/json" data-ro-shifts-data>${JSON.stringify(SHIFTS).replace(/</g, "\\u003c")}</script>
+        <div class="ro-shifts" role="group" aria-label="Shift this place" data-ro-shifts></div>
+        <p class="ro-still" data-ro-still aria-live="polite"></p>
+        <div class="ro-layers" data-ro-layers>${layerRowsSSR}</div>
+        <p class="ro-rv"><a class="ro-playlink" data-ro-now-link href="/places/${defaultPlace.id}/">Step inside <span data-ro-now-name>${escapeHtml(defaultPlace.name)}</span></a></p>
+        <noscript><p class="ro-lede">Listening here needs JavaScript. The app does not — <a href="/places/${defaultPlace.id}/">${escapeHtml(defaultPlace.name)}</a> and every other place are one tap away on your phone.</p></noscript>
+      </div>
+    </section>
+
+    <section class="ro-section" id="tonight" aria-labelledby="ro-tonight-h">
+      <h2 id="ro-tonight-h" class="ro-rv">Tonight, from six.</h2>
+      <div class="ro-tonight ro-rv">
+        ${TONIGHT_HOURS.map((hour) => {
+          const id = SCHEDULE.find(([h]) => h === hour)[1];
+          const p = byId[id];
+          return `<a class="ro-tstep" href="/places/${p.id}/" data-ro-tonight="${p.id}">
+            <span class="ro-tstep__time num">${fmtH(hour)}</span>
+            <span class="ro-tstep__now" data-ro-tonight-tag hidden>on now</span>
+            <span class="ro-tstep__name">${escapeHtml(p.name)}</span>
+          </a>`;
+        }).join("")}
+      </div>
+      <p class="ro-tonight__end ro-rv">First light.</p>
+    </section>
+
+    <section class="ro-section" id="hour" aria-labelledby="ro-hour-h">
+      <h2 id="ro-hour-h" class="ro-rv">In the app, places drift a little while you listen. An hour at ${escapeHtml(defaultPlace.name)} might go like this.</h2>
+      <div class="ro-hourline ro-rv">
+        <div class="ro-hourstep">
+          <span class="ro-hourstep__min num">0 min</span>
+          <p class="ro-hourstep__what">${escapeHtml(defaultPlace.name)}</p>
+          <p class="ro-hourstep__note">As it is. ${escapeHtml(defaultPlace.short)}.</p>
         </div>
-        <p class="picked" data-picked></p>
+        ${hourShifts
+          .map((s, i) => `<div class="ro-hourstep">
+            <span class="ro-hourstep__min num">${HOUR_MINUTES[i]} min</span>
+            <p class="ro-hourstep__what">${escapeHtml(s.label)}</p>
+            <p class="ro-hourstep__note">${escapeHtml(defaultPlace.name.split(",")[0])} takes over.</p>
+          </div>`)
+          .join("")}
+      </div>
+      <p class="ro-rv"><button class="ro-playlink" type="button" data-ro-play-place="${defaultPlace.id}">Tune in to ${escapeHtml(defaultPlace.name)}</button></p>
+    </section>
+
+    <section class="ro-section ro-app" id="get" aria-labelledby="ro-app-h">
+      <div class="ro-app__grid">
+        <div class="ro-rv">
+          <h2 id="ro-app-h">The browser plays half an hour a day.<br>The app plays all night.</h2>
+          <ul class="ro-applines">
+            <li>Screen off, in the background.</li>
+            <li>A sleep timer that fades out, from fifteen minutes to two hours.</li>
+            <li>Up to four sounds in a place, saved on your device.</li>
+            <li>No account. No ads.</li>
+          </ul>
+          ${renderStoreButtons("app")}
+          <div class="ro-explore">${renderLinkRow(
+            [
+              { href: "/places/", label: "All Places" },
+              { href: "/sounds/", label: "All Sounds" },
+              { href: "/for/sleep/", label: "For Sleep" },
+              { href: "/for/focus/", label: "For Focus" },
+              { href: "/for/noise-masking/", label: "Noise Masking" },
+              { href: "/focus-timer/", label: "Focus Timer" },
+              { href: "/noise-generator/", label: "Noise Lab" },
+              { href: "/mix/", label: "Sound Mixer" }
+            ],
+            "Explore Hushfield"
+          )}</div>
+        </div>
+        <figure class="ro-app__shot ro-rv">
+          <img src="/assets/screenshots/corner-table-player.jpeg" alt="Corner Table, Rain Outside playing with the session fade timer in the Hushfield app" width="390" height="844" loading="lazy">
+        </figure>
       </div>
     </section>
-
-    <section class="note" aria-labelledby="places-h">
-      <h2 id="places-h">Or pick the room yourself.</h2>
-      <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/">Places</a> and <a href="/sounds/">sound layers</a>.</p>
-    </section>
-    <div class="places" role="region" aria-label="Places"><ul data-places></ul>
-      <div class="places__controls">
-        <button class="icon-btn" type="button" data-places-prev aria-label="Previous place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-        <p class="places__hint" aria-hidden="true"><span class="hint-fine">Drag or browse places</span><span class="hint-touch">Swipe or tap a place</span></p>
-        <button class="icon-btn" type="button" data-places-next aria-label="Next place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-      </div>
-    </div>
-
-    <section class="note" aria-labelledby="tune-h">
-      <h2 id="tune-h">Then make the room yours.</h2>
-      <p>Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level.</p>
-      ${renderMixerSheet("Corner Table, Rain Outside", 3, true)}
-      <p class="note__aside">Open a dedicated browser tool: <a href="/mix/">Custom Sound Mixer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/focus-timer/">Focus Timer</a></p>
-    </section>
-
-    ${renderAppShowcase()}
-    <section class="note" aria-labelledby="explore-h">
-      <h2 id="explore-h">Explore by mood &amp; tools.</h2>
-      <p>Step straight into a room built for tonight, or open a browser tool with no account needed.</p>
-      ${renderLinkRow(
-        [
-          { href: "/for/sleep/", label: "For Sleep" },
-          { href: "/for/focus/", label: "For Focus" },
-          { href: "/for/concentration/", label: "For Studying" },
-          { href: "/for/relax/", label: "For Relaxation" },
-          { href: "/for/noise-masking/", label: "Noise Masking" },
-          { href: "/places/", label: "All Places" },
-          { href: "/sounds/", label: "All Sounds" },
-          { href: "/focus-timer/", label: "Focus Timer" },
-          { href: "/noise-generator/", label: "Noise Lab" },
-          { href: "/mix/", label: "Sound Mixer" }
-        ],
-        "Explore Hushfield by mood and tool"
-      )}
-    </section>
-    ${renderGetBand({ placement: "get" })}
   </main>`;
 
   return renderLayout({
@@ -137,6 +206,8 @@ export function buildHomePage() {
     overlayHeader: true,
     hasPlayer: true,
     jsonLd,
+    extraStyles: ["/styles/running-order.css"],
+    extraScripts: ["/scripts/running-order.js"],
     content
   });
 }
