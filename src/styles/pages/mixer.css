@@ -1,0 +1,316 @@
+/* Sound Mixer (/mix/, /embed/): the sounds draw the room. Only layout unique to it. */
+.mix-scene {
+  --mix-top: calc(var(--space-2xl) + var(--space-2xs)); /* clears the header */
+  --mix-thread: calc(var(--mix-top) + var(--space-lg)); /* threads show below the title */
+  --mix-shade: var(--space-3xl);
+  position: relative;
+  height: 100svh;
+  min-height: calc(var(--space-3xl) * 2.5);
+  overflow: hidden;
+  background: var(--color-night);
+  color: var(--color-ink);
+  font: 400 var(--text-body) / 1.5 var(--font-body);
+}
+
+/* ---- Pictures: every tile tears only its leading edge, over the one before it ---- */
+.mix-blends, .mix-blend, .mix-levels { position: absolute; inset: 0; }
+.mix-blends { overflow: hidden; }
+.mix-blend { background: var(--color-night); }
+.mix-blend + .mix-blend { animation: mix-fade var(--dur-scene) var(--ease-out); }
+@keyframes mix-fade { from { opacity: 0; } }
+.mix-blend .blend__item {
+  --tear: calc(var(--u) * 520);
+  flex: calc(var(--share) * 10) 1 0;
+  aspect-ratio: auto;
+  margin-left: calc(var(--u) * -120);
+}
+.mix-blend .blend__item img {
+  filter: brightness(var(--tone)) saturate(calc(2 - var(--tone)));
+  mask-image: var(--mask-x), linear-gradient(#000, #000);
+  mask-size: var(--tear) 100%, calc(100% - var(--tear) / 2) 100%;
+  mask-position: left, right;
+  mask-composite: add;
+}
+@media (min-width: 701px) {
+  .mix-blend .blend__item:first-child { margin-left: 0; }
+  .mix-blend .blend__item:first-child img { mask-image: none; }
+}
+.mix-blends::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-night) 82%, transparent), transparent calc(var(--mix-shade) * 1.2)),
+    linear-gradient(to top, var(--color-night) 3%, color-mix(in srgb, var(--color-night) 55%, transparent) 20%, transparent 45%),
+    color-mix(in srgb, var(--color-night) 10%, transparent);
+}
+
+/* ---- Sounds ---- */
+/* base.css gives everything a 150ms transition under reduced motion; sizes are measured here. */
+.mix-level, .mix-level .level__name, .mix-level .level__text, .mix-level .level__thread { transition-property: none; }
+/* Names can land anywhere on the picture, so they carry the shared shadow twice. */
+.mix-level {
+  text-shadow: var(--shadow-text), var(--shadow-text);
+  --knob: calc(var(--u) * (10 + var(--v) * .18));
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: max-content;
+  padding-top: calc(var(--space-md) - var(--space-2xs) / 2);
+}
+/* Small gold volume digits need a third halo to stay at 4.5:1 on wet, bright pictures. */
+.mix-level sup { text-shadow: var(--shadow-text), var(--shadow-text), var(--shadow-text); }
+.mix-level .level__thread {
+  bottom: auto;
+  top: 0;
+  left: 0;
+  height: var(--y);
+  transform: translate(-50%, -100%);
+  background: linear-gradient(to bottom, transparent var(--mix-thread), var(--color-line) calc(var(--mix-thread) + var(--space-xl)));
+  cursor: grab;
+  touch-action: none;
+}
+.mix-level .level__thread::after { width: var(--knob); height: var(--knob); }
+.mix-level .level__thread::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--touch);
+  height: var(--touch);
+  transform: translate(-50%, 50%);
+}
+.mix-level .level__name { margin-left: calc(var(--slide, 0px) - var(--space-2xs)); }
+.mix-level .level__text {
+  display: block;
+  font-size: calc(var(--size, max(17, var(--v) * var(--level-factor))) * 1px);
+  touch-action: none;
+}
+.mix-level:focus-within .level__text { outline: 0; }
+.mix-level:has(.level__range:focus-visible) .level__text { outline: var(--focus-w) solid var(--color-focus); }
+.mix-remove {
+  position: absolute;
+  top: 0;
+  left: var(--space-sm);
+  width: var(--touch);
+  height: var(--touch);
+  transform: translateY(-50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: 400 var(--text-second) / 1 var(--font-body);
+  text-shadow: var(--shadow-text);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.mix-level:hover .mix-remove, .mix-level:focus-within .mix-remove { opacity: 1; }
+.mix-remove:disabled { display: none; }
+@media (hover: none) { .mix-remove { opacity: 1; } }
+
+/* ---- Quiet title, play and acts ---- */
+.mix-h1 {
+  position: absolute;
+  top: var(--mix-top);
+  left: var(--head-x);
+  font: 400 var(--text-quiet) / 1.5 var(--font-body);
+  letter-spacing: 0;
+  color: var(--color-ink-2);
+  text-shadow: var(--shadow-text);
+}
+.mix-controls {
+  position: absolute;
+  inset: auto 0 calc(var(--space-md) + env(safe-area-inset-bottom));
+  z-index: var(--z-spot);
+  width: fit-content;
+  margin-inline: auto;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+}
+.mix-play { display: grid; position: relative; }
+.mix-left {
+  display: none;
+  position: absolute;
+  left: calc(var(--play) + var(--space-md));
+  top: calc(50% + var(--space-sm));
+  color: var(--color-ink-2);
+  font-size: var(--text-quiet);
+  white-space: nowrap;
+  text-shadow: var(--shadow-text);
+}
+.mix-left b { display: none; }
+.is-capped .mix-left b { display: inline; margin-right: var(--space-xs); font-weight: 500; }
+.mix-left a { color: var(--color-gold); }
+body.is-playing .mix-left, body.is-capped .mix-left { display: block; }
+body.is-playing .mix-play .play__label, body.is-capped .mix-play .play__label { transform: translateY(-60%); }
+
+/* ---- Sound, Place and Share: names over the dim picture ---- */
+.mix-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0 var(--page-x) var(--space-2xl);
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: 400 var(--text-body) / 1.5 var(--font-body);
+  text-shadow: var(--shadow-text);
+  overflow-y: auto;
+}
+.mix-dialog::backdrop { background: color-mix(in srgb, var(--color-night) 72%, transparent); }
+body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls, .mix-bar) { opacity: 0; }
+.mix-dialog__head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-spot);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-inline: calc(var(--page-x) * -1);
+  --head-pad: var(--space-lg);
+  padding: var(--head-pad) var(--page-x);
+  /* Solid behind the header so scrolled choices never ghost through its text. */
+  background: var(--color-night);
+}
+.mix-dialog__head .bed__h { margin: 0; }
+.mix-dialog__head p { grid-column: 1 / -1; color: var(--color-ink-2); }
+.mix-dialog__head .label { color: var(--color-gold); min-height: 1.4em; }
+.mix-groups { columns: var(--names-min) 4; column-gap: var(--space-lg); }
+.mix-group { break-inside: avoid; margin-bottom: var(--space-lg); }
+.mix-choice {
+  position: relative;
+  display: block;
+  min-height: var(--touch);
+  padding: var(--space-2xs) 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: var(--weight-name) var(--text-second) / 1.15 var(--font-display);
+  letter-spacing: var(--tracking-second);
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.mix-choice:hover { color: var(--color-gold); }
+.mix-choice[aria-disabled="true"] { cursor: default; }
+.mix-choice[aria-disabled="true"][aria-pressed="false"] { color: var(--color-ink-3); }
+.mix-choice[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--space-md) * -1);
+  top: calc(var(--touch) / 2 - var(--space-2xs));
+  width: var(--space-xs);
+  height: var(--space-xs);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.mix-choice small { display: block; margin-top: var(--space-2xs); color: var(--color-ink-2); font: 400 var(--text-quiet) / 1.5 var(--font-body); letter-spacing: 0; }
+.mix-dialog .names__grid { align-items: start; margin-top: 0; }
+.mix-share { display: grid; gap: var(--space-xl); max-width: var(--measure); }
+.mix-share p { color: var(--color-ink-2); }
+.mix-code {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-md);
+  padding: 0;
+  border: 0;
+  resize: none;
+  background: none;
+  color: var(--color-ink-3);
+  font: 400 var(--text-quiet) / 1.5 var(--font-body);
+}
+
+/* ---- Page-scoped fix for the shared header overflowing below 880px (see report) ---- */
+@media (max-width: 880px) {
+  .site-head { gap: var(--space-xs); }
+  .site-head .head-nav, .site-head .head-actions { gap: var(--space-xs); }
+  .site-head .head-actions { margin-left: var(--space-xs); }
+  .site-head .head-link { padding-inline: var(--space-2xs); }
+}
+@media (max-width: 360px) {
+  .site-head { padding-inline: var(--space-sm); }
+  .site-head .head-actions { gap: var(--space-xs); margin-left: var(--space-sm); }
+}
+
+/* ---- Below the picture ---- */
+.mix-bed { padding: var(--space-3xl) var(--page-x) var(--space-2xl); }
+.mix-perks { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.mix-perks b { color: var(--color-ink); font-weight: 500; }
+
+/* ---- Embed: the same room without header and lower content ---- */
+.mix-embed { display: block; padding: 0; }
+.mix-embed main { width: 100%; }
+.mix-embed .mix-scene { --mix-thread: var(--space-lg); --mix-shade: var(--space-2xl); min-height: 0; }
+.mix-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: var(--z-spot);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--space-lg);
+  padding-inline: var(--space-sm);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  text-shadow: var(--shadow-text);
+  white-space: nowrap;
+}
+.mix-bar a { color: var(--color-ink); }
+.is-capped .mix-bar > a { display: none; }
+
+/* ---- Phone: pictures stacked, quiet at the top ---- */
+@media (max-width: 700px) {
+  .mix-blend .blend__item {
+    --tear: calc(var(--u) * 520);
+    order: var(--rank);
+    min-height: 0;
+    margin-left: 0;
+    margin-top: calc(var(--u) * -120);
+  }
+  .mix-blend .blend__item img {
+    mask-image: var(--mask-y), linear-gradient(#000, #000);
+    mask-size: 100% var(--tear), 100% calc(100% - var(--tear) / 2);
+    mask-position: top, bottom;
+  }
+  .mix-blend .blend__item[style*="--rank:0"], .mix-blend .blend__item[style*="--rank: 0"] { margin-top: 0; }
+  .mix-blend .blend__item[style*="--rank:0"] img, .mix-blend .blend__item[style*="--rank: 0"] img { mask-image: none; }
+  .mix-level { --knob: var(--space-sm); left: var(--xm, var(--x)); top: var(--ym, var(--y)); }
+  .mix-level .level__thread { height: var(--ym, var(--y)); }
+  .mix-controls .acts { flex-wrap: nowrap; gap: var(--space-sm); }
+  .mix-dialog { padding-inline: var(--space-lg); }
+  .mix-dialog__head { margin-inline: calc(var(--space-lg) * -1); padding-inline: var(--space-lg); }
+}
+@media (max-width: 360px) {
+  .mix-controls .acts { gap: var(--space-xs); }
+  .mix-controls .act { gap: var(--space-2xs); font-size: var(--text-quiet); }
+}
+
+/* ---- Short views (embeds, phones on their side): play and acts in one row ---- */
+@media (max-height: 480px) {
+  .mix-dialog { padding-bottom: var(--space-lg); }
+  .mix-dialog__head { --head-pad: var(--space-sm); }
+  .mix-controls { grid-auto-flow: column; align-items: center; gap: var(--space-lg); bottom: var(--space-2xs); }
+  .mix-controls .play { width: var(--touch); height: var(--touch); }
+  .mix-left { left: calc(var(--touch) + var(--space-md)); }
+}
+@media (max-height: 480px) and (max-width: 760px) {
+  .mix-controls .acts { gap: var(--space-xs); }
+  .mix-controls .act { min-width: var(--touch); justify-content: center; }
+  .mix-controls .act > span:last-child { position: absolute; width: var(--rule-hair); height: var(--rule-hair); overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-height: 480px) and (max-width: 440px) {
+  .mix-controls { gap: var(--space-md); }
+  .mix-controls .play__label { display: none; }
+}
+@media (max-height: 300px) {
+  .mix-level { padding-top: var(--space-sm); --knob: var(--space-xs); }
+}
+@media (max-height: 200px) {
+  .mix-levels { display: none; }
+}
