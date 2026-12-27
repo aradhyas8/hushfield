@@ -1,0 +1,143 @@
+/* Quiet pages: guides, comparisons, legal, 404. Layout only; tokens from tokens.css. */
+
+/* ---- Shared first view ---- */
+.quietview {
+  height: 88svh;
+  min-height: calc(var(--space-3xl) * 4);
+}
+.quietview--small {
+  height: 45svh;
+  min-height: calc(var(--space-3xl) * 2);
+}
+.quietview__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(to bottom, #000 52%, transparent 97%);
+  mask-image: linear-gradient(to bottom, #000 52%, transparent 97%);
+}
+.quietview__inner {
+  position: relative;
+  z-index: var(--z-spot);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+  padding: var(--space-xl) var(--page-x) var(--space-2xl);
+  text-shadow: var(--shadow-text);
+}
+.quietview__inner .acts { justify-content: center; }
+.quietview__h {
+  font: var(--weight-display) var(--text-hero) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  max-width: 52rem;
+}
+.quietview--small .quietview__h { font-size: var(--text-title); }
+.quietview__quiet { margin-top: var(--space-md); max-width: var(--col); }
+.quietview__action { margin-top: var(--space-lg); }
+.quietview--small .quietview__action { margin-top: var(--space-md); }
+
+/* ---- Section headings on night ---- */
+.qv-h2 {
+  font: var(--weight-display) var(--text-title) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  color: var(--color-ink);
+  text-shadow: var(--shadow-text);
+  padding-inline: var(--page-x);
+  margin-bottom: var(--space-lg);
+}
+
+/* ---- Guide blend melting out of the first view ---- */
+.quiet-blend {
+  background: var(--color-night);
+  padding-bottom: var(--space-2xl);
+}
+.quiet-blend .qv-h2 { margin-top: var(--space-2xl); }
+.quiet-blend__note {
+  padding-inline: var(--page-x);
+  margin-top: var(--space-lg);
+  color: var(--color-ink-2);
+  text-align: center;
+}
+
+/* ---- Guide sounds (second-level names) ---- */
+.quiet-sounds { background: var(--color-night); padding: 0 var(--page-x) var(--space-2xl); }
+.quiet-sounds__inner { max-width: 72rem; margin: 0 auto; }
+
+/* ---- About extras ---- */
+.about h3 {
+  font: var(--weight-display) var(--text-second) / 1.2 var(--font-display);
+  letter-spacing: var(--tracking-second);
+  color: var(--color-ink);
+  margin-top: var(--space-lg);
+}
+.about ul { display: grid; gap: var(--space-xs); }
+.about__links { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
+.bed { padding: var(--space-2xl) var(--page-x); background: var(--color-night); }
+
+/* ---- Comparison rows: plain type, hairline rules, stacks on phones ---- */
+.cmp { background: var(--color-night); padding: var(--space-2xl) var(--page-x); }
+.cmp__inner { max-width: 72rem; margin: 0 auto; }
+.cmp__h { margin-bottom: var(--space-xl); padding-inline: 0; }
+.cmp__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-md) var(--space-xl);
+  padding-block: var(--space-md);
+  border-top: var(--rule-hair) solid color-mix(in srgb, var(--color-line) 16%, transparent);
+  color: var(--color-ink-2);
+}
+.cmp__row h3 {
+  font: var(--weight-name) var(--text-second) / 1.15 var(--font-display);
+  letter-spacing: var(--tracking-second);
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.cmp__who {
+  display: block;
+  color: var(--color-gold);
+  font: 500 var(--text-label) / 1.4 var(--font-body);
+  margin-bottom: var(--space-2xs);
+}
+.cmp__us .cmp__who { color: var(--color-ink); }
+
+/* ---- Legal column ---- */
+.legal { background: var(--color-night); padding: var(--space-2xl) var(--page-x) var(--space-3xl); color: var(--color-ink-2); }
+.legal__inner {
+  max-width: var(--measure);
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-md);
+  font-size: var(--text-body);
+  line-height: 1.7;
+}
+.legal__inner h2 {
+  font: var(--weight-display) var(--text-title) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-ink);
+  text-wrap: balance;
+  margin-top: var(--space-lg);
+}
+.legal__inner h3 { font: var(--weight-name) var(--text-second) / 1.2 var(--font-display); color: var(--color-ink); margin-top: var(--space-md); }
+.legal__inner section { display: grid; gap: var(--space-md); }
+.legal__inner a { color: var(--color-gold); }
+.legal__inner .effective-date { color: var(--color-ink-3); }
+.legal__inner .toc-box { border: 0; background: none; padding: 0; }
+.legal__inner .toc-title { color: var(--color-gold); font-weight: 500; margin-bottom: var(--space-xs); }
+.legal__inner .toc-list { list-style: none; padding: 0; display: grid; gap: var(--space-2xs); }
+.legal__inner .fineprint { color: var(--color-ink-3); font-size: var(--text-quiet); }
+.legal__links { margin-top: var(--space-lg); }
+
+@media (max-width: 700px) {
+  .cmp__row { grid-template-columns: 1fr; }
+  .quietview { min-height: 0; }
+  .quietview--small { min-height: 0; }
+}

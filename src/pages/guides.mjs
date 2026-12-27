@@ -1,18 +1,16 @@
-import { PLACES, SOUNDS, INTENTS } from "../data/catalog.mjs";
+import { PLACES, SOUNDS } from "../data/catalog.mjs";
 import { USE_CASES, COMPARISONS } from "../data/acquisition.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
-import {
-  renderBreadcrumbs,
-  renderGetBand,
-  renderLinkRow,
-  renderMixerSheet,
-  renderPlayDial,
-  renderStoreButtons
-} from "../templates/components.mjs";
+import { renderAbout, renderBed, renderBlend, renderNames, renderPlay } from "../templates/scene.mjs";
+import { renderQuietView } from "./quiet-view.mjs";
 
-import { INTENT_USE_CASE, COMPLEMENTARY_SOUNDS, renderSoundCard, renderPlaceCard, renderFilterScript } from "./shared.mjs";
+const linkList = (items) =>
+  `<ul class="about__links">${items
+    .map((i) => `<li><a href="${escapeHtml(i.href)}">${escapeHtml(i.label)}</a>${i.note ? ` — ${escapeHtml(i.note)}` : ""}</li>`)
+    .join("")}</ul>`;
+
 function buildUseCasePages() {
   return USE_CASES.map((uc) => {
     const matchedPlaces = PLACES.filter(
@@ -24,6 +22,16 @@ function buildUseCasePages() {
     });
     const defaultP = PLACES.find((p) => p.id === uc.defaultPlace) || matchedPlaces[0] || PLACES[0];
 
+    const blendPlaces = matchedPlaces.filter((p) => p.id !== defaultP.id).slice(0, 3);
+    const blendItems = (blendPlaces.length >= 2 ? blendPlaces : matchedPlaces.slice(0, 3)).map((p) => ({
+      art: p.id,
+      href: `/places/${p.id}/`,
+      name: p.name,
+      short: p.short
+    }));
+
+    const soundIds = [...new Set(matchedPlaces.flatMap((p) => p.layers.map(([id]) => id)))].filter((id) => SOUNDS[id]);
+
     const faqs = uc.faqs
       .map(
         (f) => `<details class="faq-item">
@@ -33,82 +41,64 @@ function buildUseCasePages() {
       )
       .join("");
 
-    const otherUses = USE_CASES.filter((o) => o.id !== uc.id)
-      .map(
-        (o) => `<article class="card">
-        <div class="card__body">
-          <span class="eyebrow">Use case</span>
-          <h3><a class="card__link" href="/for/${o.slug}/">${escapeHtml(o.title)}</a></h3>
-          <p>${escapeHtml(o.cardSummary || o.metaDesc)}</p>
-        </div>
-      </article>`
-      )
-      .join("");
+    const toolLink =
+      uc.slug === "focus" || uc.slug === "concentration"
+        ? { href: "/focus-timer/", label: "Open 5 to 30m Focus Timer" }
+        : { href: "/noise-generator/", label: "Open Noise Lab" };
 
     const content = `<main>
-      <section class="hero hero--compact" aria-labelledby="uc-h">
-        <div class="hero__art" style="background-image:url(/assets/places/${defaultP.id}.webp)"></div>
-        <div class="hero__inner">
-          <div>
-            ${renderBreadcrumbs([
-              { label: "Home", href: "/" },
-              { label: uc.title }
-            ])}
-            <h1 id="uc-h">${escapeHtml(uc.h1)}</h1>
-            <p class="hero__lede">${escapeHtml(uc.intro)}</p>
-            <div class="hero__ctas">${renderStoreButtons(`for_${uc.slug}`)}</div>
-          </div>
-          ${renderPlayDial(defaultP.name, `Play ${defaultP.name}`)}
+      ${renderQuietView({
+        placeId: defaultP.id,
+        heading: uc.h1,
+        quiet: uc.cardSummary,
+        action: renderPlay({ label: "Listen here" })
+      })}
+
+      <section class="quiet-blend" aria-labelledby="uc-places-h">
+        <h2 id="uc-places-h" class="qv-h2">${escapeHtml(uc.placesHeading)}</h2>
+        ${renderBlend({ items: blendItems })}
+        <p class="quiet-blend__note">${escapeHtml(uc.highlights.map((h) => h).join(" · "))}</p>
+      </section>
+
+      <section class="quiet-sounds" aria-label="Sounds in these rooms">
+        <div class="quiet-sounds__inner">
+          ${renderNames({
+            label: "Sounds in these rooms",
+            lead: { name: defaultP.name, href: `/places/${defaultP.id}/` },
+            names: soundIds.map((id) => ({ name: SOUNDS[id].name, href: `/sounds/${id}/`, short: SOUNDS[id].short }))
+          })}
         </div>
       </section>
 
-      <section class="section" aria-labelledby="uc-places-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Recommended rooms</span>
-            <h2 id="uc-places-h">${escapeHtml(uc.placesHeading)}</h2>
-            <p>${uc.highlights.map(escapeHtml).join(" · ")}</p>
-          </div>
-          <div class="card-grid card-grid--curated">${matchedPlaces.map((p) => renderPlaceCard(p)).join("")}</div>
-        </div>
-      </section>
+      ${renderAbout({
+        heading: uc.mixerHeading,
+        html: `<p>${escapeHtml(uc.intro)}</p>
+          ${linkList([
+            { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer" },
+            toolLink,
+            { href: "/places/", label: "Browse all Places" },
+            { href: "/sounds/", label: "Browse all Sounds" },
+            { href: "/", label: "Hushfield home" }
+          ])}
+          <h3>${escapeHtml(uc.placesHeading)}</h3>
+          ${linkList(matchedPlaces.map((p) => ({ href: `/places/${p.id}/`, label: p.name, note: p.short })))}`
+      })}
 
-      <section class="section" aria-labelledby="uc-mix-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Interactive preview</span>
-            <h2 id="uc-mix-h">${escapeHtml(uc.mixerHeading)}</h2>
-          </div>
-          ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
-          ${renderLinkRow(
-            [
-              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer", btn: true },
-              ...(uc.slug === "focus" || uc.slug === "concentration"
-                ? [{ href: "/focus-timer/", label: "Open 5 to 30m Focus Timer", btn: true }]
-                : [{ href: "/noise-generator/", label: "Open Noise Lab", btn: true }]),
-              { href: "/places/", label: "Browse all Places" },
-              { href: "/sounds/", label: "Browse all Sounds" }
-            ],
-            "Interactive tools and catalogs"
+      ${renderAbout({
+        heading: "Common questions",
+        html: `${faqs}
+          <h3>Explore other moments</h3>
+          ${linkList(
+            USE_CASES.filter((o) => o.id !== uc.id).map((o) => ({
+              href: `/for/${o.slug}/`,
+              label: o.title,
+              note: o.cardSummary || o.metaDesc
+            }))
           )}
-        </div>
-      </section>
+          <p>Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>`
+      })}
 
-      <section class="section" aria-labelledby="uc-faq-h">
-        <div class="section__inner">
-          <div class="section__head"><h2 id="uc-faq-h">Common questions</h2></div>
-          <div class="faq-list">${faqs}</div>
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="uc-more-h">
-        <div class="section__inner">
-          <div class="section__head"><h2 id="uc-more-h">Explore other moments</h2></div>
-          <div class="card-grid">${otherUses}</div>
-        </div>
-      </section>
-
-      ${renderGetBand({ mode: uc.mode || "sleep", placement: `for_bottom_${uc.slug}` })}
+      ${renderBed({ heading: uc.mode === "focus" ? "Keep your focus room running." : "Take it to bed.", placement: `for_bottom_${uc.slug}` })}
     </main>`;
 
     const jsonLd = graphSchema(
@@ -146,6 +136,7 @@ function buildUseCasePages() {
         hasPlayer: true,
         defaultPlace: defaultP.id,
         bodyAttrs: `data-atmosphere="${escapeHtml(uc.intents[0] || "sleep")}"`,
+        extraStyles: ["/styles/pages/quiet.css"],
         jsonLd,
         content
       })
@@ -156,112 +147,68 @@ function buildUseCasePages() {
 function buildComparisonPages() {
   return COMPARISONS.map((c) => {
     const defaultP = PLACES.find((p) => p.id === c.defaultPlace) || PLACES[0];
-    const tableRows = c.rows
+
+    const rows = c.rows
       .map(
-        ([feat, them, us]) => `<tr>
-          <td><b>${escapeHtml(feat)}</b></td>
-          <td>${escapeHtml(them)}</td>
-          <td>${escapeHtml(us)}</td>
-        </tr>`
+        ([feat, them, us]) => `<div class="cmp__row">
+          <h3>${escapeHtml(feat)}</h3>
+          <p><span class="cmp__who">${escapeHtml(c.competitor)}</span>${escapeHtml(them)}</p>
+          <p class="cmp__us"><span class="cmp__who">Hushfield</span>${escapeHtml(us)}</p>
+        </div>`
       )
       .join("");
 
-    const otherComps = COMPARISONS.filter((o) => o.slug !== c.slug)
-      .map(
-        (o) => `<article class="card">
-        <div class="card__body">
-          <span class="eyebrow">Comparison</span>
-          <h3><a class="card__link" href="/compare/${o.slug}/">Hushfield vs ${escapeHtml(o.competitor)}</a></h3>
-          <p>${escapeHtml(o.cardSummary || o.metaDesc)}</p>
-        </div>
-      </article>`
-      )
-      .join("");
-
-    const featuredPlaces = [
-      "apartment-after-midnight",
-      "empty-office-rain-outside",
-      "corner-table-rain-outside"
-    ]
+    const featuredPlaces = ["apartment-after-midnight", "empty-office-rain-outside", "corner-table-rain-outside"]
       .map((pid) => PLACES.find((p) => p.id === pid))
-      .filter(Boolean)
-      .map((p) => renderPlaceCard(p))
-      .join("");
+      .filter(Boolean);
 
     const content = `<main>
-      <section class="hero hero--compact" aria-labelledby="comp-h">
-        <div class="hero__art" style="background-image:url(/assets/places/${defaultP.id}.webp)"></div>
-        <div class="hero__inner">
-          <div>
-            ${renderBreadcrumbs([
-              { label: "Home", href: "/" },
-              { label: `vs ${c.competitor}` }
-            ])}
-            <h1 id="comp-h">${escapeHtml(c.h1)}</h1>
-            <p class="hero__lede">${escapeHtml(c.summary)}</p>
-            <div class="hero__ctas">${renderStoreButtons(`compare_${c.slug}`)}</div>
-          </div>
-          ${renderPlayDial(defaultP.name, `Try ${defaultP.name}`)}
+      ${renderQuietView({
+        placeId: defaultP.id,
+        heading: c.h1,
+        quiet: c.summary,
+        small: true,
+        action: renderPlay({ label: `Try ${defaultP.name}` })
+      })}
+
+      <section class="cmp" aria-labelledby="table-h">
+        <div class="cmp__inner">
+          <h2 id="table-h" class="qv-h2 cmp__h">Hushfield vs ${escapeHtml(c.competitor)}</h2>
+          ${rows}
         </div>
       </section>
 
-      <section class="section" aria-labelledby="table-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Side by side</span>
-            <h2 id="table-h">Hushfield vs ${escapeHtml(c.competitor)}</h2>
-          </div>
-          <div class="compare-wrap">
-            <table class="compare-table">
-              <thead>
-                <tr><th>Feature</th><th>${escapeHtml(c.competitor)}</th><th>Hushfield</th></tr>
-              </thead>
-              <tbody>${tableRows}</tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+      ${renderAbout({
+        heading: "Preview the 4-layer mixer right here",
+        html: `<p>${escapeHtml(c.summary)}</p>
+          <h3>Featured Places to preview</h3>
+          ${linkList(featuredPlaces.map((p) => ({ href: `/places/${p.id}/`, label: p.name, note: p.short })))}
+          <h3>Explore Hushfield tools and rooms</h3>
+          ${linkList([
+            { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer" },
+            { href: "/noise-generator/", label: "Noise Lab" },
+            { href: "/focus-timer/", label: "Focus Timer" },
+            { href: "/places/", label: "Browse Places" },
+            { href: "/sounds/", label: "Browse Sounds" },
+            { href: "/for/sleep/", label: "For Sleep" },
+            { href: "/for/focus/", label: "For Focus" },
+            { href: "/", label: "Hushfield home" }
+          ])}`
+      })}
 
-      <section class="section" aria-labelledby="comp-try-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Interactive preview</span>
-            <h2 id="comp-try-h">Preview the 4-layer mixer right here</h2>
-          </div>
-          ${renderMixerSheet(defaultP.name, defaultP.layers.length, true, { wide: true })}
-          ${renderLinkRow(
-            [
-              { href: `/mix/?p=${defaultP.id}`, label: "Customize in Sound Mixer", btn: true },
-              { href: "/noise-generator/", label: "Noise Lab" },
-              { href: "/focus-timer/", label: "Focus Timer" },
-              { href: "/places/", label: "Browse Places" },
-              { href: "/sounds/", label: "Browse Sounds" },
-              { href: "/for/sleep/", label: "For Sleep" },
-              { href: "/for/focus/", label: "For Focus" }
-            ],
-            "Explore Hushfield tools and rooms"
-          )}
-        </div>
-      </section>
+      ${renderAbout({
+        heading: "More comparisons",
+        html: `${linkList(
+          COMPARISONS.filter((o) => o.slug !== c.slug).map((o) => ({
+            href: `/compare/${o.slug}/`,
+            label: `Hushfield vs ${o.competitor}`,
+            note: o.cardSummary || o.metaDesc
+          }))
+        )}
+          <p>Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>`
+      })}
 
-      <section class="section" aria-labelledby="comp-places-h">
-        <div class="section__inner">
-          <div class="section__head">
-            <span class="eyebrow">Listen before you install</span>
-            <h2 id="comp-places-h">Featured Places to preview</h2>
-          </div>
-          <div class="card-grid card-grid--curated">${featuredPlaces}</div>
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="comp-more-h">
-        <div class="section__inner">
-          <div class="section__head"><h2 id="comp-more-h">More comparisons</h2></div>
-          <div class="card-grid card-grid--curated">${otherComps}</div>
-        </div>
-      </section>
-
-      ${renderGetBand({ mode: c.mode || "sleep", placement: `compare_bottom_${c.slug}` })}
+      ${renderBed({ heading: c.mode === "focus" ? "Keep your focus room running." : "Take it to bed.", placement: `compare_bottom_${c.slug}` })}
     </main>`;
 
     const jsonLd = graphSchema(
@@ -288,13 +235,13 @@ function buildComparisonPages() {
         hasPlayer: true,
         defaultPlace: defaultP.id,
         bodyAttrs: `data-atmosphere="${escapeHtml(c.slug === "noisli-alternative" ? "focus" : defaultP.intent)}"`,
+        extraStyles: ["/styles/pages/quiet.css"],
         jsonLd,
         content
       })
     };
   });
 }
-
 
 export function buildGuidePages() {
   return [...buildUseCasePages(), ...buildComparisonPages()];

@@ -26,11 +26,28 @@
       const activeSynth = s.mix.find((l) => l.id.startsWith("synth:"));
       if (activeSynth) activeColor = activeSynth.id;
 
-      qa("[data-noise-color]").forEach((b) =>
-        b.classList.toggle("is-active", Boolean(activeSynth && b.dataset.noiseColor === activeSynth.id))
-      );
+      qa("[data-noise-color]").forEach((b) => {
+        const on = Boolean(activeSynth && b.dataset.noiseColor === activeSynth.id);
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
 
-      if (labPlayBtn) labPlayBtn.textContent = s.playing ? "Pause" : "Play";
+      qa("[data-sound-toggle]").forEach((b) => {
+        const on = s.mix.some((l) => l.id === b.dataset.soundToggle);
+        b.setAttribute("aria-pressed", String(on));
+        const level = q(`[data-sound-level="${b.dataset.soundToggle}"]`);
+        if (level) level.hidden = !on;
+      });
+      const fullEl = q("[data-full]");
+      if (fullEl) fullEl.hidden = s.mix.length < H.MAX_LAYERS;
+
+      if (labPlayBtn) {
+        const lbl = labPlayBtn.closest(".playwrap")?.querySelector(".play__label");
+        const playLabel = s.playing ? "Pause" : "Play";
+        if (lbl) lbl.textContent = playLabel;
+        labPlayBtn.setAttribute("aria-label", playLabel);
+        labPlayBtn.setAttribute("aria-pressed", String(s.playing));
+      }
       if (labStatus) {
         const left = s.limit - s.used;
         labStatus.textContent = s.capped
@@ -53,7 +70,10 @@
     qa("[data-noise-color]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeColor = btn.dataset.noiseColor;
-        qa("[data-noise-color]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        qa("[data-noise-color]").forEach((b) => {
+          b.classList.toggle("is-active", b === btn);
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
         const currentSynth = H.state.mix.find((l) => l.id.startsWith("synth:"));
         const synthVol = currentSynth ? currentSynth.vol : 0.6;
         const nonSynth = H.state.mix.filter((l) => !l.id.startsWith("synth:"));
@@ -88,6 +108,21 @@
     } else {
       q("[data-reset]")?.addEventListener("click", () => H.setTone(18000));
     }
+
+    qa("[data-sound-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.soundToggle;
+        if (H.state.mix.some((l) => l.id === id)) {
+          window.HushTrack?.("mixer_customized", { action: "remove", sound_id: id });
+          H.removeLayer(id);
+        } else {
+          const level = q(`[data-level="${id}"]`);
+          const vol = ((+level?.style.getPropertyValue("--v") || 50) / 100) || 0.5;
+          window.HushTrack?.("mixer_customized", { action: "add", sound_id: id });
+          H.addLayer(id, vol);
+        }
+      });
+    });
 
     document.addEventListener("hush:change", syncLabState);
     document.addEventListener("hush:tick", syncLabState);
