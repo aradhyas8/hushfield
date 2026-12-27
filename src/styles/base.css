@@ -137,6 +137,34 @@ body:has([data-noise-lab]) {
   }
 }
 
+/* Between pages: native cross-document view transitions, a dark slow dissolve like a film cut. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition {
+  background-color: var(--color-night);
+}
+::view-transition-old(root) {
+  animation: hf-vt-out var(--dur-answer) var(--ease-drift) both;
+}
+::view-transition-new(root) {
+  animation: hf-vt-in calc(var(--dur-arrive) * 0.8) var(--ease-drift) calc(var(--dur-answer) * 0.7) both;
+}
+::view-transition-group(place-name) {
+  animation-duration: calc(var(--dur-arrive) * 0.9);
+  animation-timing-function: var(--ease-settle);
+}
+@keyframes hf-vt-out {
+  to { opacity: 0; }
+}
+@keyframes hf-vt-in {
+  from { opacity: 0; }
+}
+/* A place name in a list (nav.js names the clicked link) to its title (same name on the page). */
+#place-h, .place-hero__name {
+  view-transition-name: place-name;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -150,5 +178,10 @@ body:has([data-noise-lab]) {
   }
   .reveal {
     transform: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
   }
 }

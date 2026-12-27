@@ -6,8 +6,8 @@ the shared layer first. Never solve it with a one-off value in a page.
 ## Idea
 
 Choose a place, not a sound. A page is one unbroken picture you move down through, not a stack of
-sections. A white drop on a thin line falls through it and leads the eye. Real scenes melt into each other
-with torn, soft edges. Words sit directly on the picture.
+sections. A single drop of clear glass falls through it with a hair-thin trail of light. Real scenes melt
+into each other with torn, soft edges. Words sit directly on the picture.
 
 **Never:** cards, panels, boxes, borders around content, pills, chips, glass, glows, underlined links,
 gradient text, all-caps labels, decorative numbering. **Never** state a total number of places or invent facts.
@@ -22,7 +22,7 @@ gradient text, all-caps labels, decorative numbering. **Never** state a total nu
 | `src/templates/icons.mjs` | All icons, 24x24, stroke 1.6, `currentColor` |
 | `src/templates/scene.mjs` | Render functions for the shared components |
 | `src/templates/layout.mjs` | Document, header, menu, footer, player dock, limit dialog |
-| `src/scripts/scene.js` | Falling drop, rain, dock state |
+| `src/scripts/scene.js` | The falling drop, rain, arrivals, depth; one shared scheduler |
 | `src/scripts/levels.js` | Sound volume control, bound to the audio engine |
 | `src/data/scenes.mjs` | Generated. Painted scene manifest and art helpers. Do not edit by hand |
 | `src/styles/pages/<page>.css` | Only layout that is unique to one page, using tokens |
@@ -77,9 +77,9 @@ Headings are balanced (`text-wrap: balance`). Text measure is 34rem at most.
 
 | Render function | Markup and behaviour |
 |---|---|
-| `renderScene({ id, line, lineM, drop, rain, ripples, children })` | `<section class="scene" style="--h:…">` with picture slices (`<picture>`, phone source at 700px, first slice eager and `fetchpriority=high`, others lazy, `alt=""`), the SVG line, then children. Reads size from `SCENES[id]` |
+| `renderScene({ id, line, lineM, drop, rain, ripples, children })` | `<section class="scene" style="--h:…">` with picture slices (`<picture>`, phone source at 700px, first slice eager and `fetchpriority=high`, others lazy, `alt=""`), the drop's path and a static resting drop, then children. Reads size from `SCENES[id]`. `ripples: true` adds landing rings; `rain: true` adds the sky canvas |
 | `renderSpot({ y, ym, side: 'l'\|'r'\|'c', x, html, className })` | Absolutely placed text. `y` desktop units, `ym` phone units. `x` optional offset in units, otherwise the page edge |
-| `renderPlay({ label, attrs, size })` | Orange circle button with play and pause icon and a visible text label. Uses the engine's existing `data-toggle-play` contract |
+| `renderPlay({ label, attrs, size })` | Orange circle button with play and pause icons that crossfade, and a visible text label that swaps to "Pause" while playing (both stacked in one cell, no width jump). Uses the engine's existing `data-toggle-play` contract |
 | `renderAct({ icon, label, href, attrs })` | Small stroke icon plus label, link or button. No underline. Hover: icon moves 2px, label to full ink. Minimum 44px touch height |
 | `renderActs([...])` | Row of acts, wraps |
 | `renderLevel({ soundId, name, vol, short, thread })` | A sound name whose size follows its volume, gold volume number, and a real `<input type="range">` (0 to 100) inside it. Mouse: drag down to bring it closer (louder). Touch: drag sideways. Arrow keys, screen readers: all through the range input. `levels.js` binds it to `Hush.setVolume` |
@@ -97,11 +97,51 @@ No box behind it.
 
 ## Motion
 
-- The line draws and the drop falls with scroll. It never pulls the scroll position.
-- Rain is drawn only in the sky at the top of the homepage.
-- Pictures blend with opacity only. Nothing else moves by itself.
-- `prefers-reduced-motion`: full line shown, drop at its end, no rain, no fades. Without JavaScript the page is
-  complete and readable, with the full line.
+Motion tokens in `tokens.css` drive every transition: `--dur-press` 90ms, `--dur-answer` 240ms,
+`--dur-arrive` 900ms, `--dur-scene` 1600ms, `--dur-breath` 5200ms; curves `--ease-settle`, `--ease-drift`,
+`--ease-leave`. Legacy `--dur-micro/short/long` names alias the same values.
+
+- **The drop.** A clear glass teardrop (bulb 28 units wide, up to 60 tall with its tail) falls nearly plumb
+  with a 210-unit hair-thin wet trail that stretches to 320 while scrolling fast and softens to round at
+  rest. The trail is a dark wet body, tinted core, bright white thread and a glint. Around it the picture
+  is lifted in a local light pool and sampled from the scene slices for brightness and colour: warm near
+  fire and lamps, cool in rain and water, visible on sky, waterfall, fire, dark forest and underwater.
+  Drawn on one small canvas per scene (`scene.js`); the path is a lookup table built once (no
+  `getPointAtLength` per frame) and speed is smoothed frame-rate independently.
+- **Landing.** At the end of its path the drop fades out and two or three thin rings spread once over
+  about 2.3 s, then it is gone and the page goes on. Pass `ripples: true` to `renderScene` to mark the
+  landing surface (homepage and sounds have it).
+- **Homepage.** The headline's full stop is the drop. At rest (`scrollY <= 8`) the live drop is hidden and
+  the full stop stands in; on scrolling the drop lets go from it, hangs on the eye line (56% of the
+  viewport) and follows the path. The path falls plumb and drifts sideways only between scenes, never
+  across words; on phones it runs down the left edge in the gutter beside the text.
+- **Arrival.** Blocks inside `.spot` below the first view fade up from the dark once (14 units of rise,
+  900 ms, 70 ms apart) when they cross 78% of the viewport. Text already in the first view or scrolled past
+  is never hidden; focus reveals at once. Without JavaScript nothing is hidden. The homepage headline has
+  one short rise in transform only, so the largest paint is not delayed.
+- **Depth.** While scrolling, words move up to 1.8% of the viewport height faster than the picture (at most
+  about 16 px). The painted slices do not move, so seams never open and words stay on their dark pools.
+- **Sound is felt.** While audio plays a warm veil rises slowly over the picture (`.scene__world::after`,
+  5.2 s) and `.play` / `.mini__btn` breathe once every 5.2 s. Play and pause icons and labels crossfade; the
+  label cell holds both the resting label and "Pause", so its width never jumps. Press answers at once.
+- **Levels.** Dragging follows the pointer exactly (down on mouse, sideways on touch); `--v` is fractional,
+  so size and weight move smoothly. Keys and engine changes settle with a short ease. The number lives in
+  a fixed 3ch tabular cell and never shifts the layout.
+- **Rain.** Only in the sky canvas at the top of the homepage: three depths, time-based, slight wind, DPR
+  capped at 2, batched strokes. Stops when off screen, when the tab is hidden, and with reduced motion.
+- **Between pages.** Native cross-document View Transitions: a dark slow dissolve (old 240 ms, new 720 ms
+  from 170 ms). A clicked place name is named `place-name` and `#place-h` / `.place-hero__name` carries the
+  same name, so the name becomes the title. Unsupported browsers just navigate; reduced motion skips it.
+- **Menu and dialogs.** `dialog.menu` and `dialog.cap` enter and leave with `@starting-style` and
+  `allow-discrete`; the scrim dims, menu links and columns arrive in order (45–220 ms steps). Focus lands
+  at once and never waits for motion.
+- **Hover.** Only under `@media (hover: hover) and (pointer: fine)`: quiet colour and a 2px icon move. No
+  link is ever underlined.
+- **Limits.** One shared rAF scheduler in `scene.js`; work is queued only while it moves, and stops off
+  screen or when hidden. Only transform, opacity, SVG and canvas move.
+- **Reduced motion.** Complete and still: no trail, no line, no rain, no parallax, no reveals. The glass
+  drop rests as static SVG at the start of its path (or as the homepage's full stop). Dialogs and page
+  transitions fall back to short fades.
 
 ## Accessibility and speed
 

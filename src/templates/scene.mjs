@@ -12,22 +12,41 @@ function endPoint(d) {
   return nums.length >= 2 ? { x: nums[nums.length - 2], y: nums[nums.length - 1] } : null;
 }
 
-function dropCircle(drop, d) {
-  const p = drop && typeof drop === "object" ? drop : endPoint(d);
-  if (!p) return "";
-  return `<circle class="scene__drop" cx="${p.x}" cy="${p.y}" r="6.5"/>`;
+// Where the drop rests without motion: the first point of the path.
+function startPoint(d) {
+  const m = String(d).match(/^\s*M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/);
+  return m ? { x: m[1], y: m[2] } : endPoint(d);
+}
+
+// Static glass teardrop for no-JS and reduced motion (JS draws the live one on a canvas).
+function restDrop(p, gid, scale = 1) {
+  const shape = "M0 -46 C1.6 -28.5 14 -14.7 14 0 A14 14 0 1 1 -14 0 C-14 -14.7 -1.6 -28.5 0 -46 Z";
+  return `<defs>
+    <linearGradient id="${gid}b" gradientUnits="userSpaceOnUse" x1="0" y1="-46" x2="0" y2="14"><stop offset="0" stop-color="#fffdf6" stop-opacity=".72"/><stop offset=".3" stop-color="#fffdf6" stop-opacity=".2"/><stop offset=".62" stop-color="#040c0e" stop-opacity=".42"/><stop offset=".8" stop-color="#040c0e" stop-opacity=".06"/><stop offset="1" stop-color="#dbe9f2" stop-opacity=".62"/></linearGradient>
+    <radialGradient id="${gid}c" cx=".55" cy=".55" r=".55"><stop offset="0" stop-color="#fffcf0" stop-opacity=".95"/><stop offset=".4" stop-color="#e6f0f6" stop-opacity=".7"/><stop offset="1" stop-color="#e6f0f6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${gid}r" gradientUnits="userSpaceOnUse" x1="0" y1="-46" x2="0" y2="14"><stop offset="0" stop-color="#fffdf6" stop-opacity=".9"/><stop offset=".6" stop-color="#fffdf6" stop-opacity=".45"/><stop offset="1" stop-color="#fffdf6" stop-opacity=".95"/></linearGradient>
+  </defs>
+  <g class="scene__rest" transform="translate(${p.x} ${p.y}) scale(${scale})">
+    <ellipse cx="2" cy="7" rx="10" ry="7" fill="url(#${gid}c)"/>
+    <path d="${shape}" fill="url(#${gid}b)"/>
+    <path d="${shape}" fill="none" stroke="url(#${gid}r)" stroke-width="1.2"/>
+    <ellipse cx="-5.9" cy="-5.9" rx="2.1" ry="5" fill="#fff" transform="rotate(32 -5.9 -5.9)"/>
+    <circle cx="-7" cy="2.8" r="1.1" fill="#fff" fill-opacity=".8"/>
+  </g>`;
 }
 
 function ripplesAt(drop, d) {
   const p = drop && typeof drop === "object" ? drop : endPoint(d);
   if (!p) return "";
-  return `<g class="scene__ripples" aria-hidden="true"><ellipse cx="${p.x}" cy="${(+p.y + 2).toFixed(1)}" rx="34" ry="5"/><ellipse cx="${p.x}" cy="${(+p.y + 3).toFixed(1)}" rx="92" ry="13" opacity=".6"/><ellipse cx="${p.x}" cy="${(+p.y + 5).toFixed(1)}" rx="180" ry="25" opacity=".32"/></g>`;
+  const y = +p.y;
+  return `<g class="scene__ripples" aria-hidden="true"><ellipse cx="${p.x}" cy="${(y + 4).toFixed(1)}" rx="40" ry="6.5"/><ellipse cx="${p.x}" cy="${(y + 6).toFixed(1)}" rx="94" ry="14"/><ellipse cx="${p.x}" cy="${(y + 8).toFixed(1)}" rx="170" ry="23"/></g>`;
 }
 
 function lineSvg(cls, w, h, d, gid, drop, ripples) {
   if (!d) return "";
-  const fade = Math.min(1, 160 / h).toFixed(4);
-  return `<svg class="scene__line ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${fade}" stop-color="#fff" stop-opacity=".82"/></linearGradient></defs><path class="scene__line-path" d="${d}" fill="none" stroke="url(#${gid})" stroke-width="2" vector-effect="non-scaling-stroke"/>${drop === false ? "" : dropCircle(drop, d)}${ripples ? ripplesAt(drop, d) : ""}</svg>`;
+  const phone = cls.includes("--m");
+  const rest = drop === false ? "" : restDrop(startPoint(d), gid, phone ? 1.06 : 1);
+  return `<svg class="scene__line ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="scene__line-path" d="${d}" fill="none"/>${rest}${ripples ? ripplesAt(drop, d) : ""}</svg>`;
 }
 
 // renderScene({ id, line, lineM, drop, rain, ripples, children })
@@ -40,7 +59,7 @@ export function renderScene({ id, line = "", lineM = "", drop = true, rain = fal
     const top = k * slice;
     const sh = Math.min(slice, h - top);
     const first = k === 0;
-    return `<picture class="scene__slice" style="top:calc(var(--u)*${top} - 1px);height:calc(var(--u)*${sh} + 2px)" aria-hidden="true"><source media="(max-width: 700px)" srcset="${sceneSlice(id, k, true)}"><img src="${sceneSlice(id, k)}" alt=""${first ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
+    return `<picture class="scene__slice" style="top:calc(var(--u)*${top});height:calc(var(--u)*${sh} + 1px)" aria-hidden="true"><source media="(max-width: 700px)" srcset="${sceneSlice(id, k, true)}"><img src="${sceneSlice(id, k)}" alt=""${first ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
   }).join("");
   const gid = `ln${uid++}`;
   return `<section class="scene" data-scene="${escapeHtml(id)}" style="--h:${h}">
@@ -63,7 +82,7 @@ export function renderSpot({ y, ym, side = "l", x, html = "", className = "" }) 
 export function renderPlay({ label = "Play", attrs = "", size = "" }) {
   const play = ICONS.play.replace("<svg", '<svg class="i-play"');
   const pause = ICONS.pause.replace("<svg", '<svg class="i-pause"');
-  return `<span class="playwrap"><button class="play${size === "sm" ? " play--sm" : ""}" type="button" data-toggle-play aria-pressed="false" aria-label="${escapeHtml(label)}" ${attrs}>${play}${pause}</button><span class="play__label" aria-hidden="true">${escapeHtml(label)}</span></span>`;
+  return `<span class="playwrap"><button class="play${size === "sm" ? " play--sm" : ""}" type="button" data-toggle-play aria-pressed="false" aria-label="${escapeHtml(label)}" ${attrs}>${play}${pause}</button><span class="play__label" aria-hidden="true"><span class="play__label-on">${escapeHtml(label)}</span><span class="play__label-off">Pause</span></span></span>`;
 }
 
 // renderAct({ icon, label, href, attrs }) — icon: ICONS key or raw svg. Link if href, else button.
