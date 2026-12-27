@@ -6,28 +6,27 @@
   const buttons = [...document.querySelectorAll("[data-sound-play]")];
   if (!buttons.length) return;
 
+  const VOLUME = 0.65;
   const layerFor = (id) => H.getSoundMeta(id).synth || id;
+
+  const isOn = (state) => state.playing || state.loading;
 
   function sync(state) {
     const current = state.place?.id?.startsWith("sound-") ? state.place.id.slice(6) : null;
     buttons.forEach((btn) => {
-      const on = btn.dataset.soundPlay === current && state.playing;
-      btn.setAttribute("aria-pressed", String(on));
-      btn.setAttribute("aria-label", `${on ? "Pause" : "Play"} ${btn.dataset.name}`);
-      btn.closest("[data-snd]")?.classList.toggle("is-playing", on);
+      btn.setAttribute("aria-pressed", String(btn.dataset.soundPlay === current && isOn(state)));
     });
   }
 
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.soundPlay;
-      if (H.state.place?.id === `sound-${id}` && H.state.playing) {
+      if (H.state.place?.id === `sound-${id}` && isOn(H.state)) {
         H.pause();
         return;
       }
-      const layers = [[layerFor(id), 0.65]];
-      H.setVirtualPlace(`sound-${id}`, btn.dataset.name, layers, btn.dataset.art);
-      H.play(null, layers);
+      H.setVirtualPlace(`sound-${id}`, btn.dataset.name, [[layerFor(id), VOLUME]], btn.dataset.art);
+      H.play(null, H.state.mix);
     });
   });
 
