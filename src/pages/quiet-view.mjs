@@ -22,6 +22,7 @@ export const FIRST_VIEW_MARK = '<span class="hero first-view-mark" aria-hidden="
 export function renderQuietView({ placeId, heading, quiet = "", action = "", note = "", small = false }) {
   return `<section class="scene quietview${small ? " quietview--small" : ""}${BRIGHT_ART.has(placeId) ? " quietview--bright" : ""}" aria-labelledby="quiet-h">
   <img class="quietview__art" src="${placeArt(placeId)}" alt="" fetchpriority="high" style="object-position:50% ${ART_Y[placeId]}%">
+  <span class="scene__veil" aria-hidden="true"></span>
   ${FIRST_VIEW_MARK}
   <div class="quietview__inner">
     <h1 id="quiet-h" class="quietview__h">${escapeHtml(heading)}</h1>

@@ -168,13 +168,6 @@ a.roommix__short:hover { color: var(--color-gold); }
   .quiet-places .blend + .blend { margin-top: calc(var(--u) * -40); }
 }
 
-/* Workaround for shared scene.css header at 360px: logo + Get the app + Menu overflow by 10px. */
-@media (max-width: 22.5rem) {
-  .site-head { padding-inline: var(--space-sm); gap: var(--space-xs); }
-  .site-head .head-actions { gap: var(--space-2xs); margin-left: var(--space-xs); }
-  .site-head .head-link { padding-inline: var(--space-2xs); }
-}
-
 @media (max-width: 700px) {
   .quietview { --dim: linear-gradient(rgb(0 0 0 / .66) 0 0); }
   .quietview--bright { --dim: linear-gradient(to bottom, rgb(0 0 0 / .5), rgb(0 0 0 / .34) 50%); }

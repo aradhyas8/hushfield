@@ -225,18 +225,6 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
   font: 400 var(--text-quiet) / 1.5 var(--font-body);
 }
 
-/* ---- Page-scoped fix for the shared header overflowing below 880px (see report) ---- */
-@media (max-width: 880px) {
-  .site-head { gap: var(--space-xs); }
-  .site-head .head-nav, .site-head .head-actions { gap: var(--space-xs); }
-  .site-head .head-actions { margin-left: var(--space-xs); }
-  .site-head .head-link { padding-inline: var(--space-2xs); }
-}
-@media (max-width: 360px) {
-  .site-head { padding-inline: var(--space-sm); }
-  .site-head .head-actions { gap: var(--space-xs); margin-left: var(--space-sm); }
-}
-
 /* ---- Below the picture ---- */
 .mix-bed { padding: var(--space-3xl) var(--page-x) var(--space-2xl); }
 .mix-perks { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }

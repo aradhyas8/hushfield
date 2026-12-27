@@ -171,7 +171,8 @@
   .place-layer > .acts { column-gap: var(--space-md); }
   .place-nearby { margin-top: calc(var(--u) * -100); }
   .place-nearby__h { margin-top: calc(var(--u) * 80); }
-  .places-filters { column-gap: var(--space-md); }
+  /* One row down to 320: a wrapped filter would sit on the first row's names. */
+  .places-filters { column-gap: var(--space-sm); }
 }
 
 @media (prefers-reduced-motion: reduce) {

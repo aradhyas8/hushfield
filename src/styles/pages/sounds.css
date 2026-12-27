@@ -6,9 +6,6 @@
   text-wrap: balance;
 }
 .first-view .sound-title { max-width: calc(var(--u) * 800); }
-/* The centred phone picture is wider than a narrow viewport: clip, never scroll hidden overflow. */
-.scene { overflow: clip; }
-
 .dock-mark { min-height: 0; pointer-events: none; }
 .dock-mark::after { content: none; }
 .dock-mark--off { display: none; }

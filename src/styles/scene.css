@@ -6,7 +6,7 @@
   position: relative;
   height: calc(var(--u) * var(--h));
   background: var(--color-night);
-  overflow: hidden;
+  overflow: clip;
   color: var(--color-ink);
   font: 400 var(--text-body) / 1.5 var(--font-body);
 }
@@ -65,14 +65,14 @@ body[data-home] .scene.is-resting .scene__motion { opacity: 0; transition: opaci
 }
 .spot [data-arrive].is-in, .spot [data-arrive]:focus-within { opacity: 1; transform: none; }
 
-/* Sound is felt: the picture light rises slowly while audio plays. */
-.scene__world::after, .hero__art::after {
-  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+/* Sound is felt: the picture light rises slowly while audio plays. One veil element serves every scene type. */
+.scene__veil {
+  position: absolute; inset: 0; z-index: var(--z-base); pointer-events: none;
   background: rgb(255 246 232 / .055);
   opacity: 0;
   transition: opacity var(--dur-breath) var(--ease-drift);
 }
-body.is-playing .scene__world::after, body.is-playing .hero__art::after { opacity: 1; }
+body.is-playing .scene__veil { opacity: 1; }
 
 /* ---- Spots: text placed in scene units ---- */
 .spot { position: absolute; z-index: var(--z-spot); top: calc(var(--u) * var(--y)); text-shadow: var(--shadow-text); }
@@ -293,7 +293,7 @@ body.is-playing .play:active, body.is-playing .mini__btn:active { animation: non
 .site-head .logo { margin-right: auto; }
 .site-head .head-nav { gap: var(--space-md); }
 .site-head .head-actions { gap: var(--space-md); margin-left: var(--space-lg); }
-.site-head .head-link--cta { background: none; border-color: transparent; color: var(--color-ink); }
+.site-head .head-link--cta { background: none; border: 0; color: var(--color-ink); }
 
 /* ---- Footer ---- */
 .site-foot { max-width: none; background: var(--color-night); color: var(--color-ink-3); padding: var(--space-xl) var(--page-x); text-align: center; }
@@ -447,6 +447,11 @@ dialog.cap::backdrop { background: var(--color-scrim); }
   .mini { right: var(--space-md); }
   /* Phone dock: control only, so the name never crosses the words behind it. */
   .mini__info { display: none; }
+}
+
+/* Tablets below 880: wordmark, "Get the app" and "Menu" on one calm row, as on phones. */
+@media (max-width: 879px) {
+  .site-head .head-nav { display: none; }
 }
 
 /* Narrow phones: keep "Get the app" and "Menu" whole. */

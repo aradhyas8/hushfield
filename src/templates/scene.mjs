@@ -64,6 +64,7 @@ export function renderScene({ id, line = "", lineM = "", drop = true, rain = fal
   const gid = `ln${uid++}`;
   return `<section class="scene" data-scene="${escapeHtml(id)}" style="--h:${h}">
   <div class="scene__world">${slices}</div>
+  <span class="scene__veil" aria-hidden="true"></span>
   ${lineSvg("scene__line--d", 1440, h, line, `${gid}d`, drop, ripples)}
   ${lineSvg("scene__line--m", 720, h, lineM, `${gid}m`, drop, ripples)}
   ${rain ? '<canvas class="scene__rain" data-rain aria-hidden="true"></canvas>' : ""}

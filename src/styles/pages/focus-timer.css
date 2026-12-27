@@ -304,18 +304,6 @@
 }
 
 /* ---- Phone ---- */
-/* Workaround until the shared header fits 320-382px phones and 833-920px landscape. */
-@media (max-width: 382px) {
-  .site-head { padding-inline: var(--space-sm); }
-  .site-head .head-link { padding-inline: var(--space-xs); }
-  .site-head .head-actions { margin-left: 0; gap: var(--space-xs); }
-}
-@media (max-width: 340px) {
-  .site-head .head-link { padding-inline: var(--space-2xs); }
-}
-@media (min-width: 701px) and (max-width: 920px) {
-  .site-head .head-nav { display: none; }
-}
 @media (max-width: 700px) {
   .ft-stage { --px: calc(var(--u) * 1.6); }
   .ft-main .ft-art-img { left: 50%; width: max(160svh, 170%); max-width: none; transform: translateX(-61.7%); }
