@@ -164,17 +164,19 @@ body.is-playing .play .i-pause, .play[aria-pressed="true"] .i-pause { display: b
   flex: 1 1 0;
   min-width: 0;
   aspect-ratio: 4 / 5;
-  overflow: hidden;
   margin: 0;
+}
+.blend__item + .blend__item { margin-left: calc(var(--u) * -120); }
+/* The mask is on the picture, never on the item: names must stay whole. */
+.blend__item img {
+  width: 100%; height: 100%; object-fit: cover;
   mask-image: var(--mask-x, linear-gradient(to right, transparent, #000 14%, #000 86%, transparent)), var(--mask-y, linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent));
   mask-composite: intersect;
   mask-size: 100% 100%;
   mask-repeat: no-repeat;
 }
-.blend__item + .blend__item { margin-left: calc(var(--u) * -120); }
-.blend__item img { width: 100%; height: 100%; object-fit: cover; }
 .blend__name {
-  position: absolute; left: var(--space-md); bottom: var(--space-md); right: var(--space-md);
+  position: absolute; z-index: 1; left: calc(var(--u) * 90); bottom: 12%; right: var(--space-md);
   font: var(--weight-name) var(--text-second) / 1.15 var(--font-display);
   letter-spacing: var(--tracking-second);
   color: var(--color-ink);
@@ -207,8 +209,12 @@ body.is-playing .play .i-pause, .play[aria-pressed="true"] .i-pause { display: b
   text-wrap: balance;
 }
 .about a { color: var(--color-gold); }
-.about details { padding-block: var(--space-sm); }
-.about summary { cursor: pointer; min-height: var(--touch); display: flex; align-items: center; color: var(--color-ink); font-weight: 500; }
+.about summary { cursor: pointer; min-height: var(--touch); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); color: var(--color-ink); font-weight: 500; list-style: none; }
+.about summary::-webkit-details-marker { display: none; }
+.about summary::after { content: "+"; color: var(--color-ink-3); }
+.about details[open] summary::after { content: "\2212"; }
+.faq-list { gap: 0; }
+.faq-item, .faq-item:hover { padding: 0; border: 0; background: none; }
 
 /* ---- Header (transparent over every scene) ---- */
 .site-head {
@@ -242,7 +248,7 @@ body.is-playing .play .i-pause, .play[aria-pressed="true"] .i-pause { display: b
 .site-head .head-link--cta:hover { background: none; border-color: transparent; color: var(--color-gold); }
 
 /* ---- Footer ---- */
-.site-foot { background: var(--color-night); color: var(--color-ink-3); padding: var(--space-xl) var(--page-x); text-align: center; }
+.site-foot { max-width: none; background: var(--color-night); color: var(--color-ink-3); padding: var(--space-xl) var(--page-x); text-align: center; }
 .site-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs) var(--space-lg); margin: var(--space-md) 0; }
 .site-foot a { color: var(--color-ink-3); min-height: var(--touch); display: inline-flex; align-items: center; }
 .site-foot a:hover { color: var(--color-ink); }
@@ -351,7 +357,9 @@ dialog.cap::backdrop { background: var(--color-scrim); }
   .scene__line--m { display: block; }
   .spot { top: calc(var(--u) * var(--ym)); }
   .blend { flex-direction: column; }
-  .blend__item { mask-image: var(--mask-y, linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)); }
+  .blend__item { flex: none; width: 100%; }
+  .blend__item img { mask-image: var(--mask-y, linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)); }
+  .blend__name { left: var(--page-x); }
   .blend__item + .blend__item { margin-left: 0; margin-top: calc(var(--u) * -120); }
   .bed__qr { display: none; }
   .site-head .head-nav { display: none; }
