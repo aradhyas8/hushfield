@@ -9,11 +9,14 @@ import { renderAbout, renderActs, renderBed, renderLevel, renderPlay } from "../
 const DEFAULT_PLACE = PLACES.find((p) => p.id === "corner-table-rain-outside");
 const SYNTH_ART = { "synth:white": "white-noise", "synth:pink": "pink-noise", "synth:brown": "soft-brown-noise" };
 
-// Sound id to [place picture, x focus %, y focus %]. mix.js reads the same table from the page.
+// Daylight pictures are toned down so names stay readable on them.
+const TONE = { "corner-table-rain-outside": 0.88, "the-waters-edge": 0.52, "under-the-surface": 0.6, "below-the-falls": 0.55, "streamside-fire-at-dusk": 0.75 };
+
+// Sound id to [place picture, x focus %, y focus %, brightness]. mix.js reads the same table from the page.
 const ART = Object.fromEntries(
   [...Object.keys(SOUND_ART).map((id) => [id, id]), ...Object.entries(SYNTH_ART)].map(([id, from]) => {
     const [art, x] = SOUND_ART[from];
-    return [id, [art, x, ART_Y[art]]];
+    return [id, [art, x, ART_Y[art], TONE[art] ?? 1]];
   })
 );
 
@@ -21,21 +24,21 @@ const ART = Object.fromEntries(
 function blendMarkup(layers) {
   const pictures = new Map();
   for (const [soundId, vol] of layers) {
-    const [art, x, y] = ART[soundId];
+    const [art, x, y, tone] = ART[soundId];
     const seen = pictures.get(art);
-    if (!seen) pictures.set(art, { x, y, vol, share: 0.25 + vol });
+    if (!seen) pictures.set(art, { x, y, tone, vol, share: 0.25 + vol });
     else {
       seen.share += 0.25 + vol;
       if (vol > seen.vol) Object.assign(seen, { x, vol });
     }
   }
   const quietFirst = [...pictures.values()].sort((a, b) => a.vol - b.vol);
-  const tiles = [...pictures].map(([art, pic]) => `<figure class="blend__item" data-art="${art}" style="--share:${pic.share.toFixed(2)};--rank:${quietFirst.indexOf(pic)}"><picture><source media="(max-width: 700px)" srcset="${placeArt(art, true)}"><img src="${placeArt(art)}" alt="" style="object-position:${pic.x}% ${pic.y}%"></picture></figure>`);
+  const tiles = [...pictures].map(([art, pic]) => `<figure class="blend__item" data-art="${art}" style="--share:${pic.share.toFixed(2)};--rank:${quietFirst.indexOf(pic)};--tone:${pic.tone}"><picture><source media="(max-width: 700px)" srcset="${placeArt(art, true)}"><img src="${placeArt(art)}" alt="" style="object-position:${pic.x}% ${pic.y}%"></picture></figure>`);
   return `<div class="mix-blends" data-blends style="--mask-x:url(${MASKS.x});--mask-y:url(${MASKS.y})" aria-hidden="true"><div class="blend mix-blend">${tiles.join("")}</div></div>`;
 }
 
 const removeButton = (soundId, name) =>
-  `<button class="mix-remove" type="button" data-remove-level="${escapeHtml(soundId)}" aria-label="Remove ${escapeHtml(name)}"><span aria-hidden="true">−</span></button>`;
+  `<button class="mix-remove" type="button" data-remove-level="${escapeHtml(soundId)}" aria-label="Remove ${escapeHtml(name)}"><span aria-hidden="true">×</span></button>`;
 
 function mixLevel({ soundId, name, vol, style = "" }) {
   return renderLevel({ soundId, name, vol, thread: true })
@@ -50,7 +53,7 @@ function startLevels(layers) {
   return layers
     .map(([soundId, vol], i) => {
       const rank = loudFirst.findIndex(([id]) => id === soundId);
-      const style = `;--x:${10 + (i * 86) / layers.length}%;--y:${Math.round(13 + vol * 55)}svh;--xm:${6 + rank * 12}%;--ym:${54 - rank * 12}svh`;
+      const style = `;--x:${7 + (i * 99) / layers.length}%;--y:${Math.round(13 + vol * 55)}svh;--xm:${6 + rank * 12}%;--ym:${54 - rank * 12}svh`;
       return mixLevel({ soundId, name: SOUNDS[soundId].name, vol, style });
     })
     .join("");
@@ -150,7 +153,7 @@ function aboutHtml() {
     <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">Room Preview</span></nav>
     <p>Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on ${store("appStore", "iOS")} and ${store("googlePlay", "Android")} for ad-free, screen-off playback.</p>
     <p>Pull a sound down to bring it closer and louder, or up to set it back. Switch the starting Place before customizing layers: ${presets}.</p>
-    <p>This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield. <a href="#get">Save custom mixes on-device in the app</a></p>
+    <p>Save this custom mix on your device. This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield. <a href="#get">Save custom mixes on-device in the app</a></p>
     <ul class="mix-perks">
       <li><b>A sleep timer that fades.</b> Pick 15 minutes to 2 hours and the sound eases out on its own.</li>
       <li><b>Screen-off &amp; offline.</b> Keep your room playing all night with your phone locked or in airplane mode.</li>

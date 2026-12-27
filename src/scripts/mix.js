@@ -27,9 +27,9 @@
   function pictures(mix) {
     const byArt = new Map();
     for (const { id, vol } of mix) {
-      const [art, x, y] = ART[id];
+      const [art, x, y, tone] = ART[id];
       const seen = byArt.get(art);
-      if (!seen) byArt.set(art, { art, x, y, vol, share: 0.25 + vol });
+      if (!seen) byArt.set(art, { art, x, y, tone, vol, share: 0.25 + vol });
       else {
         seen.share += 0.25 + vol;
         if (vol > seen.vol) Object.assign(seen, { x, vol });
@@ -50,9 +50,10 @@
     });
   }
 
-  function makeTile({ art, rank }) {
+  function makeTile({ art, rank, tone }) {
     const tile = tileTemplate.cloneNode(true);
     tile.style.setProperty("--rank", rank);
+    tile.style.setProperty("--tone", tone);
     q("source", tile).srcset = `/assets/scenes/art-${art}-sm.webp`;
     q("img", tile).src = `/assets/scenes/art-${art}.webp`;
     return tile;
@@ -373,15 +374,17 @@
     return img;
   }
 
-  function tornPicture(img, mask, { x, y }, width) {
+  function tornPicture(img, mask, { x, y, tone }, width) {
     const [canvas, c] = canvasOf(width);
     const scale = Math.max(width / img.width, CARD / img.height);
     const w = img.width * scale;
     const h = img.height * scale;
+    c.filter = `brightness(${tone}) saturate(${2 - tone})`;
     c.drawImage(img, ((width - w) * x) / 100, ((CARD - h) * y) / 100, w, h);
     const [edge, e] = canvasOf(width);
     e.drawImage(mask, 0, 0, mask.width / 2, mask.height, 0, 0, TEAR / 2, CARD);
     e.fillRect(TEAR / 2, 0, width, CARD);
+    c.filter = "none";
     c.globalCompositeOperation = "destination-in";
     c.drawImage(edge, 0, 0);
     return canvas;

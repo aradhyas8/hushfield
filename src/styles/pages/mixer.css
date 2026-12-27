@@ -25,6 +25,7 @@
   margin-left: calc(var(--u) * -120);
 }
 .mix-blend .blend__item img {
+  filter: brightness(var(--tone)) saturate(calc(2 - var(--tone)));
   mask-image: var(--mask-x), linear-gradient(#000, #000);
   mask-size: var(--tear) 100%, calc(100% - var(--tear) / 2) 100%;
   mask-position: left, right;
@@ -39,7 +40,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-night) 70%, transparent), transparent var(--mix-shade)),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-night) 82%, transparent), transparent calc(var(--mix-shade) * 1.2)),
     linear-gradient(to top, var(--color-night) 3%, color-mix(in srgb, var(--color-night) 55%, transparent) 20%, transparent 45%),
     color-mix(in srgb, var(--color-night) 10%, transparent);
 }
@@ -47,7 +48,9 @@
 /* ---- Sounds ---- */
 /* base.css gives everything a 150ms transition under reduced motion; sizes are measured here. */
 .mix-level, .mix-level .level__name, .mix-level .level__text, .mix-level .level__thread { transition-property: none; }
+/* Names can land anywhere on the picture, so they carry the shared shadow twice. */
 .mix-level {
+  text-shadow: var(--shadow-text), var(--shadow-text);
   --knob: calc(var(--u) * (10 + var(--v) * .18));
   position: absolute;
   left: var(--x);
@@ -55,6 +58,8 @@
   width: max-content;
   padding-top: calc(var(--space-md) - var(--space-2xs) / 2);
 }
+/* Small gold volume digits need a third halo to stay at 4.5:1 on wet, bright pictures. */
+.mix-level sup { text-shadow: var(--shadow-text), var(--shadow-text), var(--shadow-text); }
 .mix-level .level__thread {
   bottom: auto;
   top: 0;
@@ -136,9 +141,10 @@
   text-shadow: var(--shadow-text);
 }
 .mix-left b { display: none; }
+.is-capped .mix-left b { display: inline; margin-right: var(--space-xs); font-weight: 500; }
 .mix-left a { color: var(--color-gold); }
 body.is-playing .mix-left, body.is-capped .mix-left { display: block; }
-body.is-playing .mix-play .play__label, body.is-capped .mix-play .play__label { transform: translateY(-50%); }
+body.is-playing .mix-play .play__label, body.is-capped .mix-play .play__label { transform: translateY(-60%); }
 
 /* ---- Sound, Place and Share: names over the dim picture ---- */
 .mix-dialog {
@@ -166,8 +172,10 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
   grid-template-columns: 1fr auto;
   align-items: center;
   margin-inline: calc(var(--page-x) * -1);
-  padding: var(--space-lg) var(--page-x);
-  background: linear-gradient(to bottom, var(--color-night) 55%, transparent);
+  --head-pad: var(--space-lg);
+  padding: var(--head-pad) var(--page-x);
+  /* Solid behind the header so scrolled choices never ghost through its text. */
+  background: var(--color-night);
 }
 .mix-dialog__head .bed__h { margin: 0; }
 .mix-dialog__head p { grid-column: 1 / -1; color: var(--color-ink-2); }
@@ -202,7 +210,7 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
   background: var(--color-accent);
 }
 .mix-choice small { display: block; margin-top: var(--space-2xs); color: var(--color-ink-2); font: 400 var(--text-quiet) / 1.5 var(--font-body); letter-spacing: 0; }
-.mix-dialog .names__grid { margin-top: 0; }
+.mix-dialog .names__grid { align-items: start; margin-top: 0; }
 .mix-share { display: grid; gap: var(--space-xl); max-width: var(--measure); }
 .mix-share p { color: var(--color-ink-2); }
 .mix-code {
@@ -215,6 +223,18 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
   background: none;
   color: var(--color-ink-3);
   font: 400 var(--text-quiet) / 1.5 var(--font-body);
+}
+
+/* ---- Page-scoped fix for the shared header overflowing below 880px (see report) ---- */
+@media (max-width: 880px) {
+  .site-head { gap: var(--space-xs); }
+  .site-head .head-nav, .site-head .head-actions { gap: var(--space-xs); }
+  .site-head .head-actions { margin-left: var(--space-xs); }
+  .site-head .head-link { padding-inline: var(--space-2xs); }
+}
+@media (max-width: 360px) {
+  .site-head { padding-inline: var(--space-sm); }
+  .site-head .head-actions { gap: var(--space-xs); margin-left: var(--space-sm); }
 }
 
 /* ---- Below the picture ---- */
@@ -273,6 +293,8 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
 
 /* ---- Short views (embeds, phones on their side): play and acts in one row ---- */
 @media (max-height: 480px) {
+  .mix-dialog { padding-bottom: var(--space-lg); }
+  .mix-dialog__head { --head-pad: var(--space-sm); }
   .mix-controls { grid-auto-flow: column; align-items: center; gap: var(--space-lg); bottom: var(--space-2xs); }
   .mix-controls .play { width: var(--touch); height: var(--touch); }
   .mix-left { left: calc(var(--touch) + var(--space-md)); }
