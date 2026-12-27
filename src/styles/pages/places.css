@@ -35,13 +35,13 @@
 .places-page .blend__item { mask-image: linear-gradient(to bottom, transparent, var(--color-night) 32%); }
 
 /* ---- Place page ---- */
-/* A wider shared shade keeps place words in its soft core over bright close-ups. */
-.place-page .spot::before { inset: calc(var(--u) * -520) calc(var(--u) * -1100); }
 .spot.place-hero { top: clamp(calc(var(--u) * 140), calc(100vh - var(--space-3xl) * 3 - var(--space-lg)), calc(var(--u) * var(--y))); }
 .place-hero__name { font-size: var(--text-hero); max-width: 6.4em; }
 .place-hero .quiet { margin-top: var(--space-sm); }
 .place-hero .playwrap { margin-top: var(--space-md); }
 
+/* Rows of actions reach further into the picture than a name does. */
+.place-layer::before { inset: calc(var(--u) * -190) calc(var(--u) * -380); }
 .place-layer { max-width: calc(100% - var(--page-x) * 2); }
 .place-layer > .act { margin-top: var(--space-xs); }
 .place-layer > .acts { max-width: var(--measure); margin-top: var(--space-md); }
@@ -122,15 +122,18 @@
 
 @media (min-width: 701px) and (max-width: 900px) {
   .places-head + .places-row { margin-top: 0; }
-  .places-head { top: calc(var(--u) * 70); }
+  .places-head { top: calc(var(--space-md) * 2 + var(--touch)); }
+  /* Three columns are narrow here: taller pictures and no short line keep every name clear. */
+  .places-row .blend__item { aspect-ratio: auto; height: 24rem; }
+  .places-page .blend__name small { display: none; }
   .places-page { --bleed: 0px; }
   .places-page .blend { --shift: 0; }
   .places-page .blend__name {
     left: calc(var(--u) * 64);
-    right: calc(var(--u) * 64);
+    right: calc(var(--u) * 135); /* clear of the next picture, which overlaps by 120 */
     font-size: var(--text-xl);
   }
-  .places-page .blend__item:first-child .blend__name { left: calc(var(--bleed) + var(--page-x)); right: calc(var(--u) * 64); }
+  .places-page .blend__item:first-child .blend__name { left: calc(var(--bleed) + var(--page-x)); right: calc(var(--u) * 135); }
   .places-page .blend__item:last-child .blend__name { left: calc(var(--u) * 64); right: calc(var(--bleed) + var(--space-md)); }
 }
 

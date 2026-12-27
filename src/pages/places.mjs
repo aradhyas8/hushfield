@@ -25,7 +25,10 @@ const HERO_RIGHT = new Set([
 ]);
 
 const STEP = 880;
-const layerSide = (heroSide, k) => (k % 2 === 0 ? heroSide : heroSide === "l" ? "r" : "l");
+const layerSide = (p, heroSide, k) => {
+  if (p.id === "fireside-rain-on-the-glass") return "r"; // the flames fill the left side
+  return k % 2 === 0 ? heroSide : heroSide === "l" ? "r" : "l";
+};
 
 // Estimated x just past a name, so the line passes beside it instead of through it.
 function besideName(side, widthUnits) {
@@ -38,7 +41,7 @@ function desktopLinePoints(p, heroSide, sceneHeight) {
     [740, 140],
     [besideName(heroSide, 610), 690],
     ...p.layers.map(([soundId, vol], k) => [
-      besideName(layerSide(heroSide, k), SOUNDS[soundId].name.length * vol * 72 + 60),
+      besideName(layerSide(p, heroSide, k), SOUNDS[soundId].name.length * vol * 72 + 60),
       1550 + STEP * k
     ]),
     [720, sceneHeight - 185]
@@ -121,7 +124,7 @@ function layerSpot(p, heroSide, k) {
   return renderSpot({
     y: 1490 + STEP * k,
     ym: 1460 + STEP * k,
-    side: layerSide(heroSide, k),
+    side: layerSide(p, heroSide, k),
     className: `place-layer${flipM}`,
     html: `${renderLevel({ soundId, name, vol, short })}${about}${isLast ? placeActs(p) : ""}`
   });
