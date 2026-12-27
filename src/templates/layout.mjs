@@ -179,8 +179,6 @@ export function renderLayout({
   <script src="/scripts/scene.js" defer></script>${content.includes("data-level") ? '\n  <script src="/scripts/levels.js" defer></script>' : ""}
 </head>
 <body${bodyAttrs ? ` ${bodyAttrs}` : ""}>
-  <div class="amb" aria-hidden="true"></div>
-  <div class="amb amb--warm" aria-hidden="true"></div>
   <header class="site-head${overlayHeader ? " site-head--overlay" : ""}">
     <a class="logo" href="/"><img src="/assets/brand/hushfield-symbol.svg" alt="" width="34" height="34">hushfield</a>
     <nav class="head-nav" aria-label="Primary">
