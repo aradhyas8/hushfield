@@ -83,37 +83,12 @@ function relatedPlaces(p) {
   return [...primary, ...secondary].slice(0, 3);
 }
 
-const PERKS_SLEEP = [
-  ["A sleep timer that fades", "Pick 15 minutes to 2 hours and the sound eases out on its own."],
-  ["Screen-off & offline", "Keep your room playing all night with your phone locked or in airplane mode."],
-  ["Mixes you keep", "Save custom 4-layer rooms on-device and return to them any night."],
-  ["Places that live & grow", "Some Places subtly evolve as you listen, with new rooms arriving over time."]
-];
-const PERKS_FOCUS = [
-  ["Full-length sessions, screen off", "Keep your workspace room playing without browser tab limits or screen lock cutoffs."],
-  ["Offline work & travel", "Download Places for flights, trains, and quiet study anywhere."],
-  ["Mixes you keep", "Save custom 4-layer focus rooms on-device and return to them anytime."],
-  ["Places that live & grow", "Some Places subtly evolve as you listen, with new rooms arriving over time."]
-];
-const perksHtml = (perks) =>
-  `<ul>${perks.map(([b, s]) => `<li><b>${escapeHtml(b)}</b><span> ${escapeHtml(s)}</span></li>`).join("")}</ul>`;
-
 function placeAboutHtml(p) {
-  const placeIntents = [...new Set([p.intent, ...p.also])];
-  const intentName = INTENTS.find((i) => i.id === p.intent)?.name || p.intent;
-  const guideLinks = [
-    ...placeIntents.map((intent) => INTENT_USE_CASE[intent]).filter(Boolean),
-    ...(placeIntents.includes("mask") ? [{ href: "/noise-generator/", label: "Noise Lab" }] : [])
-  ]
+  const guideLinks = [...new Set([p.intent, ...p.also])]
+    .map((intent) => INTENT_USE_CASE[intent])
+    .filter(Boolean)
     .map((l) => `<a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a>`)
-    .join(" · ");
-  const layerLine = p.layers
-    .map(([soundId, vol]) => {
-      const s = SOUNDS[soundId];
-      return `<a href="/sounds/${soundId}/">${escapeHtml(s.name)}</a> (${Math.round(vol * 100)}% default level)`;
-    })
-    .join(", ");
-  const isFocus = p.intent === "focus";
+    .join("");
   return `
     ${renderBreadcrumbs([
       { label: "Home", href: "/" },
@@ -121,18 +96,7 @@ function placeAboutHtml(p) {
       { label: p.name }
     ])}
     <p>${escapeHtml(p.desc)}</p>
-    <p>${escapeHtml(intentName)} · ${escapeHtml(p.duration)}</p>
-    <p>Adjust any layer above or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device. Changes stay in this preview. <a href="#get">Save custom mixes on-device in the app →</a></p>
-    <p>Inside this Place, sound layers in this room: ${layerLine}.</p>
-    <p>${guideLinks}</p>
-    <p>Keep ${escapeHtml(p.name)} playing ad-free with your phone screen off, download it for offline travel, or set a 15m to 2h fade-out timer in Hushfield.</p>
-    ${perksHtml(isFocus ? PERKS_FOCUS : PERKS_SLEEP)}
-    ${renderActs([
-      { icon: "apple", label: "Get it for iPhone", href: SITE.links.appStore, attrs: `data-link="appStore" data-placement="place_${p.id}" target="_blank" rel="noopener"` },
-      { icon: "googlePlay", label: "Get it for Android", href: SITE.links.googlePlay, attrs: `data-link="googlePlay" data-placement="place_${p.id}" target="_blank" rel="noopener"` }
-    ])}
-    <p>Free to download · No account · No third-party ads · Optional Pro Access (3-day free trial on iOS Annual)</p>
-    <p>Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>`;
+    <p class="about__links">${guideLinks}</p>`;
 }
 
 function placeActs(p) {
@@ -148,13 +112,17 @@ function placeActs(p) {
 function layerSpot(p, heroSide, k) {
   const [soundId, vol] = p.layers[k];
   const { name, short } = SOUNDS[soundId];
-  const about = renderAct({ icon: "expand", label: "About this sound", href: `/sounds/${soundId}/`, attrs: `aria-label="About this sound: ${escapeHtml(name)}"` });
+  const about = renderAct({ label: "About this sound", href: `/sounds/${soundId}/`, attrs: `aria-label="About this sound: ${escapeHtml(name)}"` });
   const isLast = k === p.layers.length - 1;
+  const flipM =
+    (p.id === "fireside-rain-on-the-glass" || p.id === "top-floor-in-the-rain") && k === 1
+      ? " place-layer--right-sm"
+      : "";
   return renderSpot({
     y: 1490 + STEP * k,
     ym: 1460 + STEP * k,
     side: layerSide(heroSide, k),
-    className: "place-layer",
+    className: `place-layer${flipM}`,
     html: `${renderLevel({ soundId, name, vol, short })}${about}${isLast ? placeActs(p) : ""}`
   });
 }
@@ -260,26 +228,18 @@ function buildPlacesIndex() {
     )
     .join("");
 
-  const exploreActs = [
-    { icon: "drop", label: `Browse ${Object.keys(SOUNDS).length} Sound Layers`, href: "/sounds/" },
-    { icon: "mix", label: "Custom Sound Mixer", href: "/mix/" },
-    { icon: "clock", label: "Focus Timer", href: "/focus-timer/" },
-    { icon: "shield", label: "Noise Lab", href: "/noise-generator/" },
-    { icon: "moon", label: "For Sleep", href: "/for/sleep/" },
-    { icon: "compass", label: "For Focus", href: "/for/focus/" },
-    { icon: "expand", label: "For Studying", href: "/for/concentration/" },
-    { icon: "leaf", label: "For Relaxation", href: "/for/relax/" },
-    { icon: "shield", label: "Noise Masking", href: "/for/noise-masking/" }
-  ];
-
   const aboutHtml = `
     ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Places" }])}
-    <p>Web Preview Catalog</p>
-    <p>Listen across 12 starter Places with 30 minutes of shared daily ad-free playback and no account. Install Hushfield on iOS and Android for screen-off playback, offline downloads, and a growing library.</p>
-    <p>Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.</p>
-    ${perksHtml(PERKS_SLEEP)}
-    <p>Free to download · No account · No third-party ads · Optional Pro Access (3-day free trial on iOS Annual)</p>
-    <p>Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>`;
+    <p>Each Place is a room of layered sound you can reshape as you listen. Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a fade-out sleep timer.</p>
+    <p class="about__links">${[
+      { href: "/sounds/", label: "Sounds" },
+      { href: "/mix/", label: "Sound Mixer" },
+      { href: "/focus-timer/", label: "Focus Timer" },
+      { href: "/noise-generator/", label: "Noise Lab" },
+      { href: "/for/sleep/", label: "For Sleep" }
+    ]
+      .map((l) => `<a href="${l.href}">${l.label}</a>`)
+      .join("")}</p>`;
 
   const content = `<main class="places-page places-index">
     <div class="places-head">
@@ -287,10 +247,6 @@ function buildPlacesIndex() {
       <div class="places-filters" role="group" aria-label="Filter places by intent" data-filter-group="places">${filters}</div>
     </div>
     ${blendRows}
-    <section class="places-explore" aria-labelledby="explore-h">
-      <h2 class="label" id="explore-h">Explore more</h2>
-      ${renderActs(exploreActs)}
-    </section>
     ${renderBed({ heading: "Take it to bed.", placement: "places_index" })}
     ${renderAbout({ heading: "Ambient Soundscapes & Virtual Rooms", html: aboutHtml })}
   </main>`;
