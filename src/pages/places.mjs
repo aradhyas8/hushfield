@@ -35,7 +35,7 @@ function besideName(side, widthUnits) {
 
 function desktopLinePoints(p, heroSide, sceneHeight) {
   return [
-    [740, 90],
+    [740, 140],
     [besideName(heroSide, 610), 690],
     ...p.layers.map(([soundId, vol], k) => [
       besideName(layerSide(heroSide, k), SOUNDS[soundId].name.length * vol * 72 + 60),
@@ -48,7 +48,7 @@ function desktopLinePoints(p, heroSide, sceneHeight) {
 // Phone text is left aligned, so the line keeps to the right and swings in between names.
 function phoneLinePoints(p, sceneHeight) {
   return [
-    [600, 130],
+    [648, 230],
     [648, 600],
     ...p.layers.flatMap((_, k) => [
       [560, 1130 + STEP * k],
