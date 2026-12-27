@@ -14,6 +14,7 @@
 
 /* ---- Pictures: every tile tears only its leading edge, over the one before it ---- */
 .mix-blends, .mix-blend, .mix-levels { position: absolute; inset: 0; }
+.mix-levels { isolation: isolate; }
 .mix-blends { overflow: hidden; }
 .mix-blend { background: var(--color-night); }
 .mix-blend + .mix-blend { animation: mix-fade var(--dur-scene) var(--ease-out); }
@@ -56,6 +57,16 @@
   width: max-content;
   padding-top: calc(var(--space-md) - var(--space-2xs) / 2);
 }
+/* Names carry their own soft shade over bright pictures (no visible edge), under every thread. */
+.mix-level .level__name { position: relative; }
+.mix-level .level__name::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--u) * -100) calc(var(--u) * -230);
+  background: radial-gradient(ellipse closest-side, var(--shade-text) 0 55%, transparent);
+  pointer-events: none;
+}
 .mix-level .level__thread {
   bottom: auto;
   top: 0;
@@ -65,6 +76,7 @@
   background: linear-gradient(to bottom, transparent var(--mix-thread), var(--color-line) calc(var(--mix-thread) + var(--space-xl)));
   cursor: grab;
   touch-action: none;
+  z-index: 1;
 }
 .mix-level .level__thread::after { width: var(--knob); height: var(--knob); }
 .mix-level .level__thread::before {
@@ -77,9 +89,11 @@
   transform: translate(-50%, 50%);
 }
 .mix-level .level__name { margin-left: calc(var(--slide, 0px) - var(--space-2xs)); }
+.mix-level--r .mix-remove { left: auto; right: var(--space-sm); }
 .mix-level .level__text {
   display: block;
   font-size: calc(var(--size, max(17, var(--v) * var(--level-factor))) * 1px);
+  opacity: 1;
   touch-action: none;
 }
 .mix-level:focus-within .level__text { outline: 0; }
@@ -125,22 +139,20 @@
   justify-items: center;
   gap: var(--space-md);
 }
-.mix-play { display: grid; position: relative; }
+.mix-play { display: grid; justify-items: center; gap: var(--space-xs); position: relative; }
 .mix-left {
-  display: none;
-  position: absolute;
-  left: calc(var(--play) + var(--space-md));
-  top: calc(50% + var(--space-sm));
+  visibility: hidden;
+  min-height: calc(var(--text-quiet) * 1.5);
   color: var(--color-ink-2);
   font-size: var(--text-quiet);
   white-space: nowrap;
+  text-align: center;
   text-shadow: var(--shadow-text);
 }
 .mix-left b { display: none; }
 .is-capped .mix-left b { display: inline; margin-right: var(--space-xs); font-weight: 500; }
 .mix-left a { color: var(--color-gold); }
-body.is-playing .mix-left, body.is-capped .mix-left { display: block; }
-body.is-playing .mix-play .play__label, body.is-capped .mix-play .play__label { transform: translateY(-60%); }
+body.is-playing .mix-left, body.is-capped .mix-left { visibility: visible; }
 
 /* ---- Sound, Place and Share: names over the dim picture ---- */
 .mix-dialog {
@@ -195,7 +207,8 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
 .mix-choice:hover { color: var(--color-gold); }
 .mix-choice[aria-disabled="true"] { cursor: default; }
 .mix-choice[aria-disabled="true"][aria-pressed="false"] { color: var(--color-ink-3); }
-.mix-choice[aria-pressed="true"]::before {
+.mix-choice[aria-pressed="true"]::before,
+.mix-choice[aria-current="true"]::before {
   content: "";
   position: absolute;
   left: calc(var(--space-md) * -1);
@@ -223,8 +236,6 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
 
 /* ---- Below the picture ---- */
 .mix-bed { padding: var(--space-3xl) var(--page-x) var(--space-2xl); }
-.mix-perks { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
-.mix-perks b { color: var(--color-ink); font-weight: 500; }
 
 /* ---- Embed: the same room without header and lower content ---- */
 .mix-embed { display: block; padding: 0; }
@@ -266,6 +277,9 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
   .mix-blend .blend__item[style*="--rank:0"] img, .mix-blend .blend__item[style*="--rank: 0"] img { mask-image: none; }
   .mix-level { --knob: var(--space-sm); left: var(--xm, var(--x)); top: var(--ym, var(--y)); }
   .mix-level .level__thread { height: var(--ym, var(--y)); }
+  .mix-level .level__name { margin-left: var(--space-sm); }
+  .mix-level--r .level__name { margin-left: 0; }
+  .mix-level--r .level__thread { left: calc(100% + var(--space-sm)); }
   .mix-controls .acts { flex-wrap: nowrap; gap: var(--space-sm); }
   .mix-dialog { padding-inline: var(--space-lg); }
   .mix-dialog__head { margin-inline: calc(var(--space-lg) * -1); padding-inline: var(--space-lg); }
@@ -280,8 +294,6 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
   .mix-dialog { padding-bottom: var(--space-lg); }
   .mix-dialog__head { --head-pad: var(--space-sm); }
   .mix-controls { grid-auto-flow: column; align-items: center; gap: var(--space-lg); bottom: var(--space-2xs); }
-  .mix-controls .play { width: var(--touch); height: var(--touch); }
-  .mix-left { left: calc(var(--touch) + var(--space-md)); }
 }
 @media (max-height: 480px) and (max-width: 760px) {
   .mix-controls .acts { gap: var(--space-xs); }
@@ -289,11 +301,10 @@ body:has(.mix-dialog[open]) :is(.site-head, .mix-h1, .mix-levels, .mix-controls,
   .mix-controls .act > span:last-child { position: absolute; width: var(--rule-hair); height: var(--rule-hair); overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-height: 480px) and (max-width: 440px) {
-  .mix-controls { gap: var(--space-md); }
-  .mix-controls .play__label { display: none; }
+  .mix-controls { grid-auto-flow: row; gap: var(--space-xs); bottom: 0; }
 }
 @media (max-height: 300px) {
-  .mix-level { padding-top: var(--space-sm); --knob: var(--space-xs); }
+  .mix-level { padding-top: var(--space-2xs); --knob: var(--space-xs); }
 }
 @media (max-height: 200px) {
   .mix-levels { display: none; }

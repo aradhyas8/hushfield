@@ -43,7 +43,7 @@ const removeButton = (soundId, name) =>
 function mixLevel({ soundId, name, vol, style = "" }) {
   return renderLevel({ soundId, name, vol, thread: true })
     .replace('class="level ', 'class="level mix-level ')
-    .replace(/style="(--v:\d+)"/, `style="$1${style}"`)
+    .replace(/style="(--v:\d+);/, `style="$1${style};`)
     .replace(/<\/div>$/, `${removeButton(soundId, name)}</div>`);
 }
 
@@ -92,11 +92,15 @@ function soundDialog(inMix) {
 }
 
 function placeDialog() {
+  const places = PLACES.map(
+    (p) =>
+      `<a class="mix-choice" href="/mix/?p=${escapeHtml(p.id)}" data-place-choice="${escapeHtml(p.id)}"${p.id === DEFAULT_PLACE.id ? ' aria-current="true"' : ""}><span>${escapeHtml(p.name)}${p.short ? `<small>${escapeHtml(p.short)}</small>` : ""}</span></a>`
+  );
   return dialog({
     id: "mix-place-dialog",
     heading: "Places",
     lede: "Start from a place, then make it yours.",
-    body: `<div class="names__grid">${PLACES.map((p) => choice("data-place-choice", p.id, p.name, p.id === DEFAULT_PLACE.id, p.short)).join("")}</div>`
+    body: `<div class="names__grid">${places.join("")}</div>`
   });
 }
 
@@ -146,27 +150,22 @@ function sceneMarkup({ embed = false } = {}) {
 }
 
 function aboutHtml() {
-  const presets = PLACES.map((p) => `<a href="/mix/?p=${escapeHtml(p.id)}">${escapeHtml(p.name)}</a>`).join(" · ");
-  const store = (kind, label) =>
-    `<a href="${SITE.links[kind]}" data-link="${kind}" data-placement="mix_hero" target="_blank" rel="noopener">${label}</a>`;
-  return `
-    <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">Room Preview</span></nav>
-    <p>Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on ${store("appStore", "iOS")} and ${store("googlePlay", "Android")} for ad-free, screen-off playback.</p>
-    <p>Pull a sound down to bring it closer and louder, or up to set it back. Switch the starting Place before customizing layers: ${presets}.</p>
-    <p>Save this custom mix on your device. This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield. <a href="#get">Save custom mixes on-device in the app</a></p>
-    <ul class="mix-perks">
-      <li><b>A sleep timer that fades.</b> Pick 15 minutes to 2 hours and the sound eases out on its own.</li>
-      <li><b>Screen-off &amp; offline.</b> Keep your room playing all night with your phone locked or in airplane mode.</li>
-      <li><b>Mixes you keep.</b> Save custom 4-layer rooms on-device and return to them any night.</li>
-      <li><b>Places that live &amp; grow.</b> Some Places subtly evolve as you listen, with new rooms arriving over time.</li>
-    </ul>
+  return `<p>Choose a starting place, then pull a sound down to bring it closer. This browser preview resets when you leave; saved mixes and ad-free, screen-off listening live in the <a href="#get">Hushfield app</a>.</p>
+    <p class="about__links">${[
+      { href: "/for/sleep/", label: "Sleep" },
+      { href: "/for/focus/", label: "Focus" },
+      { href: "/noise-generator/", label: "Noise Lab" },
+      { href: "/focus-timer/", label: "Focus Timer" },
+      { href: "/places/", label: "Places" },
+      { href: "/sounds/", label: "Sounds" }
+    ]
+      .map((l) => `<a href="${l.href}">${l.label}</a>`)
+      .join("")}</p>
     <div class="faq-list">
       <details><summary>How many sounds can a room hold?</summary><p>Four layers maximum. Remove one to add another. Changes stay in this preview.</p></details>
       <details><summary>How long can I listen in the browser?</summary><p>30 minutes of daily ad-free web listening. Your free browser allowance resets at midnight. Keep listening without daily limits in the Hushfield app for iPhone and Android.</p></details>
       <details><summary>Can I embed this preview?</summary><p>Yes. Paste the code under Share into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p></details>
-    </div>
-    <p>Optional Pro Access (3-day free trial on iOS Annual). Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
-    <nav aria-label="Explore more rooms and tools"><a href="/focus-timer/">Focus Timer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/places/">Browse Places</a> · <a href="/sounds/">Browse Sounds</a> · <a href="/for/sleep/">For Sleep</a> · <a href="/for/focus/">For Focus</a></nav>`;
+    </div>`;
 }
 
 function buildMixPage() {

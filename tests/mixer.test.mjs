@@ -23,7 +23,11 @@ test("mixer page: room scene, level template, dialogs, bed and about copy surviv
   assert.ok(html.includes("Keep this room."), "bed heading");
   assert.match(html, /<h2>Custom Ambient Sound Mixer<\/h2>/, "old h1 text heads the About block");
   assert.equal(html.match(/<h1/g).length, 1, "one h1");
-  for (const placement of ["mix_hero", "mix_bottom"]) assert.ok(html.includes(`data-placement="${placement}"`), `${placement} store links kept`);
+  assert.equal((html.match(/data-placement="mix_bottom"/g) || []).length, 2, "the two store links kept, once, in the bed");
+  assert.ok(!html.includes('data-placement="mix_hero"'), "second store links removed from about");
+  assert.equal((html.match(/class="about"/g) || []).length, 1, "one about ending");
+  assert.ok(html.includes('class="about__links"'), "about link row present");
+  assert.ok(!/<details[^>]*\bopen\b/.test(html), "FAQs stay folded");
   assert.ok(html.includes('data-preview-key="hushfield.noise_lab"'), "daily-limit storage key kept");
   assert.ok(html.includes('data-preview-limit="1800"'), "daily limit kept");
   for (const id of Object.keys(SOUNDS)) {
@@ -32,6 +36,7 @@ test("mixer page: room scene, level template, dialogs, bed and about copy surviv
   for (const p of PLACES) {
     assert.ok(html.includes(`data-place-choice="${p.id}"`), `place choice ${p.id}`);
     assert.ok(html.includes(`href="/mix/?p=${p.id}"`), `preset link ${p.id}`);
+    assert.ok(html.includes(`<a class="mix-choice" href="/mix/?p=${p.id}" data-place-choice="${p.id}"`), `place choice is the preset link ${p.id}`);
   }
   for (const href of ["/focus-timer/", "/noise-generator/", "/places/", "/sounds/", "/for/sleep/", "/for/focus/", "/privacy/", "#get"]) {
     assert.ok(html.includes(`href="${href}"`), `link ${href} kept`);
@@ -48,6 +53,20 @@ test("embed page: same room, noindex, no header/footer/about", () => {
   assert.ok(!html.includes("Custom Ambient Sound Mixer"), "no about block");
   assert.ok(html.includes('href="https://hushfield.xyz/#get"'), "app link kept");
   assert.ok(html.includes("data-embed-status"), "status and daily limit line kept");
+});
+
+test("noise lab: quiet h1, short lede, one folded ending without the app copy block", () => {
+  const html = fs.readFileSync(path.join(DIST, "noise-generator", "index.html"), "utf8");
+  assert.match(html, /<h1 class="noiselab__h">Brown, Pink &amp; White Noise Generator<\/h1>/, "small quiet h1");
+  assert.ok(html.includes("Preview real recordings on top"), "recordings block kept");
+  assert.ok(html.includes('Blend up to three stems, like Rain on the Window or Soft Wind, in this demo.'), "short lede");
+  const lede = html.match(/class="roommix__lede">([^<]*)</)[1];
+  assert.ok(lede.trim().split(/\s+/).length <= 20, "lede is 20 words at most");
+  assert.ok(html.includes('Warmth<span class="sr"> (Low-pass filter)</span>'), "visible Warmth, full label for screen readers");
+  assert.equal((html.match(/<section class="about"/g) || []).length, 1, "one about ending");
+  assert.ok(html.includes('class="about__links"'), "about link row present");
+  assert.ok(!html.includes("In the Hushfield app"), "renderAppCopy removed");
+  assert.ok(html.includes('data-placement="noise_lab_bottom"'), "bed kept");
 });
 
 test("mixer art table covers every sound and synth id the engine can load", () => {

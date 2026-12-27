@@ -10,7 +10,6 @@
 
   const toneSlider = q("[data-tone-slider]");
   const toneVal = q("[data-tone-val]");
-  const playLabel = q("[data-lab-play]").closest(".playwrap").querySelector(".play__label");
   const labStatus = q("[data-lab-status]");
   const fmtLeft = (sec) => {
     const s = Math.max(0, Math.ceil(sec));
@@ -33,7 +32,6 @@
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-pressed", String(on));
     });
-    playLabel.textContent = s.playing ? "Pause" : "Play";
     labStatus.textContent = statusText(s);
   };
 

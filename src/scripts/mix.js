@@ -167,6 +167,7 @@
   // ---- Positions ----
   const SMALLEST = 17; // px, the smallest name
   const GAP = 24; // px between neighbours
+  const SIDE_GAP = 12; // px between a thread and its name on phones (--space-sm)
 
   function setSize(level, size) {
     level.root.style.setProperty("--size", size);
@@ -219,6 +220,40 @@
     }
   }
 
+  // Phones: quiet at the top, loud at the bottom, spread over the whole room and alternating sides.
+  function placeSpread(items, W, top, bottom, dropGap) {
+    const margin = W * 0.06;
+    const room = W - margin * 2 - SIDE_GAP * 2;
+    const span = bottom - top;
+    const rows = [...items].sort((a, b) => a.v - b.v);
+    const n = rows.length;
+    const tallest = span / n;
+    const pad = span < 200 ? 4 : 12;
+    for (const it of rows) {
+      it.size = clamp((tallest - dropGap - pad) / 1.1, SMALLEST, it.size);
+      it.row = dropGap + it.size * 1.1 + pad;
+      it.y = top + (it.v / 100) * (span - it.row);
+    }
+    for (let i = 1; i < n; i++) rows[i].y = Math.max(rows[i].y, rows[i - 1].y + rows[i - 1].row);
+    for (let i = n - 1, floor = bottom; i >= 0; i--) {
+      rows[i].y = Math.min(rows[i].y, floor - rows[i].row);
+      floor = rows[i].y;
+    }
+    if (n > 1) {
+      const used = rows[n - 1].y + rows[n - 1].row - rows[0].y;
+      const share = Math.max(0, span - used) / (n - 1);
+      const shift = top - rows[0].y;
+      rows.forEach((it, i) => { it.y += shift + i * share; });
+    }
+    rows.forEach((it, i) => {
+      const right = i % 2 === 1;
+      it.level.root.classList.toggle("mix-level--r", right);
+      const width = fit(it.level, it.size, room);
+      it.x = right ? W - margin - SIDE_GAP - width : margin;
+      it.left = it.x;
+    });
+  }
+
   // One below the other, the loudest lowest and furthest left, so no thread crosses a name.
   function placeStairs(items, W, top, bottom, dropGap) {
     const tallest = (bottom - top) / items.length;
@@ -257,7 +292,7 @@
     if (!W) return;
     const sceneTop = scene.getBoundingClientRect().top;
     const edge = (sel, side) => q(sel, scene).getBoundingClientRect()[side] - sceneTop;
-    const top = edge("[data-mix-top]", "bottom") + 16;
+    const top = edge("[data-mix-top], .mix-bar", "bottom") + 8;
     const bottom = edge("[data-mix-controls]", "top");
     const style = getComputedStyle(levels.values().next().value.root);
     const dropGap = parseFloat(style.paddingTop);
@@ -274,8 +309,12 @@
 
     const share = (it) => W * 0.86 * (0.5 / items.length + (0.5 * it.level.minWidth) / items.reduce((sum, o) => sum + o.level.minWidth, 0));
     const roomy = !phone.matches && items.every((it) => it.level.minWidth + GAP <= share(it));
-    if (roomy) placeColumns(items, W, dropGap);
-    else placeStairs(items, W, top, bottom, dropGap);
+    if (phone.matches) placeSpread(items, W, top, bottom, dropGap);
+    else {
+      for (const it of items) it.level.root.classList.remove("mix-level--r");
+      if (roomy) placeColumns(items, W, dropGap);
+      else placeStairs(items, W, top, bottom, dropGap);
+    }
 
     for (const { level, x, y, left } of items) {
       level.root.style.setProperty("--x", `${x}px`);
@@ -309,7 +348,9 @@
     else addSound(id);
   }));
 
-  placeChoices.forEach((b) => b.addEventListener("click", () => {
+  placeChoices.forEach((b) => b.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
     const place = H.catalog.places.find((p) => p.id === b.dataset.placeChoice);
     touched = true;
     b.closest("dialog").close();
@@ -328,13 +369,16 @@
 
   function syncChoices(state) {
     const full = state.mix.length >= H.MAX_LAYERS;
-    if (touched) q(".play__label", scene).textContent = isUntouchedPlace(state) ? state.place.name : "Your room";
+    if (touched) q(".play__label-on", scene).textContent = isUntouchedPlace(state) ? state.place.name : "Your room";
     for (const b of soundChoices) {
       const on = inMix(b.dataset.soundChoice);
       b.setAttribute("aria-pressed", on);
       b.setAttribute("aria-disabled", on ? state.mix.length === 1 : full);
     }
-    for (const b of placeChoices) b.setAttribute("aria-pressed", b.dataset.placeChoice === state.place.id);
+    for (const b of placeChoices) {
+      if (b.dataset.placeChoice === state.place.id) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+    }
     q("[data-full]").hidden = !full;
   }
 

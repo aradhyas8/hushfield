@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(var(--u) * 110) var(--page-x) 0;
+  padding: calc(var(--space-2xl) * 2) var(--page-x) 0;
   text-align: center;
   text-shadow: var(--shadow-text);
 }
@@ -44,10 +44,13 @@
 .noise:nth-child(2) .noise__desc { margin-right: auto; }
 
 .noiselab__h {
-  font: var(--weight-display) var(--text-title) / var(--leading-display) var(--font-display);
-  letter-spacing: var(--tracking-display);
-  font-optical-sizing: auto;
-  margin-top: calc(var(--u) * 28);
+  position: absolute;
+  top: calc(var(--space-2xl) + var(--space-2xs));
+  left: var(--head-x);
+  font: 400 var(--text-quiet) / 1.5 var(--font-body);
+  letter-spacing: 0;
+  color: var(--color-ink-2);
+  text-align: left;
 }
 .noiselab__play { position: relative; margin-top: calc(var(--u) * 42); }
 .noiselab__status { margin-top: var(--space-sm); color: var(--color-ink-2); }
@@ -59,7 +62,6 @@
   width: min(100%, 30rem);
   margin-top: calc(var(--u) * 60);
   text-align: left;
-  font-weight: 500;
 }
 .tone span { color: var(--color-gold); }
 .tone input {
