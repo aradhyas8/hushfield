@@ -2,234 +2,228 @@ import { PLACES, SOUNDS } from "../data/catalog.mjs";
 import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
+import { ART_Y, placeArt } from "../data/scenes.mjs";
+import { ICONS } from "../templates/icons.mjs";
 import {
-  renderBreadcrumbs,
-  renderGetBand,
-  renderLinkRow,
-  renderMixerSheet,
-  renderPlayDial,
-  renderQrHandoff,
-  renderStoreButtons
-} from "../templates/components.mjs";
+  renderAbout,
+  renderAct,
+  renderActs,
+  renderBed,
+  renderLevel,
+  renderPlay
+} from "../templates/scene.mjs";
 
-function buildFocusTimerPage() {
-  const DEFAULT_PLACE = "empty-office-rain-outside";
-  const FEATURED_ROOMS = [
-    { id: "empty-office-rain-outside", label: "Empty Office" },
-    { id: "corner-table-rain-outside", label: "Corner Café" },
-    { id: "below-the-falls", label: "Below the Falls" },
-    { id: "top-floor-in-the-rain", label: "Top Floor Rain" },
-    { id: "fireside-rain-on-the-glass", label: "Fireside Rain" },
-    { id: "room-above-a-wet-street", label: "Wet Street" }
-  ];
-  const defaultPlaceObj = PLACES.find((p) => p.id === DEFAULT_PLACE) || PLACES[0];
+const DEFAULT_PLACE = "empty-office-rain-outside";
+// The addable layers the sound panel has always offered (player-ui's list).
+const ADDABLE = [
+  "fireplace-crackle",
+  "rainy-window",
+  "soft-wind",
+  "subtle-crickets",
+  "forest-stream",
+  "city-rain-night",
+  "coffee-shop-murmur",
+  "soft-brown-noise",
+  "close-ocean-waves",
+  "distant-thunder"
+];
 
-  const placeOpts = PLACES.map(
-    (p) =>
-      `<option value="place:${p.id}"${p.id === DEFAULT_PLACE ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.intent)})</option>`
-  ).join("");
-  const soundOpts = Object.entries(SOUNDS)
-    .map(([id, s]) => `<option value="sound:${id}">${escapeHtml(s.name)}</option>`)
-    .join("");
-
-  const quickRooms = FEATURED_ROOMS.map((room) => {
-    const p = PLACES.find((item) => item.id === room.id);
-    if (!p) return "";
-    const active = room.id === DEFAULT_PLACE;
-    return `<button class="ft-room-pill${active ? " is-active" : ""}" type="button" data-quick-place="${p.id}" aria-pressed="${active ? "true" : "false"}" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.short)}" title="${escapeHtml(p.name)}">
-      <img src="/assets/places/${p.id}-sm.webp" alt="" width="32" height="32">
-      <span>${escapeHtml(room.label)}</span>
-    </button>`;
-  }).join("");
-
-  const watchStops = Array.from({ length: 26 }, (_, i) => i + 5)
+// The falling drop: line, minute scale, ripples and its range slider.
+// --drop-p (0 at the top = 30 min, 1 at the floor = 0) is set by JS.
+function dropColHtml({ value = 25, sliderAttrs = "" } = {}) {
+  const ticks = Array.from({ length: 26 }, (_, i) => i + 5)
     .map((m) => {
       const major = m % 5 === 0;
-      return `<div class="ft-watch__stop${major ? " ft-watch__stop--major" : ""}" role="option" id="dur-opt-${m}" data-value="${m}" aria-label="${m} minutes" aria-selected="${m === 25 ? "true" : "false"}">
-        <span class="ft-watch__tick" aria-hidden="true"></span>
-        <span class="ft-watch__num">${m}</span>
-      </div>`;
+      const at = ((1 - m / 30) * 100).toFixed(2);
+      const num = m === 5 || m === 30 ? `<span class="ft-tick__num">${m}</span>` : "";
+      return `<span class="ft-tick${major ? " ft-tick--major" : ""}" style="--tp:${at}%" aria-hidden="true">${num}</span>`;
+    })
+    .join("");
+  const ripples = [1, 2, 3, 4]
+    .map((i) => `<span class="ft-ripple-big__r" style="--i:${i}"></span>`)
+    .join("");
+  return `<div class="ft-dropcol" data-ft-dropcol>
+    <span class="ft-line ft-line--solid" aria-hidden="true"></span>
+    <span class="ft-line ft-line--dotted" aria-hidden="true"></span>
+    <span class="ft-ticks" aria-hidden="true">${ticks}</span>
+    <span class="ft-ripple-one" aria-hidden="true"></span>
+    <span class="ft-ripple-big" aria-hidden="true">${ripples}</span>
+    <span class="ft-drop" data-ft-drop aria-hidden="true"></span>
+    <input class="ft-slider" type="range" min="5" max="30" step="1" value="${value}" data-ft-duration aria-label="Focus session duration" aria-valuetext="${value} minutes" ${sliderAttrs}>
+  </div>`;
+}
+
+function artHtml(placeId) {
+  const y = ART_Y[placeId] ?? 50;
+  const src = placeArt(placeId);
+  return `<img class="ft-art-img is-on" data-ft-art-a src="${src}" alt="" fetchpriority="high" style="object-position:50% ${y}%">
+    <img class="ft-art-img" data-ft-art-b src="${src}" alt="" loading="lazy" style="object-position:50% ${y}%">`;
+}
+
+// renderPlay with the timer's own contract (data-toggle-play would also fire
+// the engine toggle and race the session logic).
+function timerPlay(label, attrs) {
+  return renderPlay({ label, attrs })
+    .replace(" data-toggle-play", "")
+    .replace('class="play__label"', 'class="play__label" data-timer-start-label');
+}
+
+function buildFocusTimerPage() {
+  const defaultPlaceObj = PLACES.find((p) => p.id === DEFAULT_PLACE) || PLACES[0];
+
+  const placeChoices = PLACES.map((p) => {
+    const active = p.id === DEFAULT_PLACE;
+    return `<button class="ft-choice${active ? " is-active" : ""}" type="button" data-ft-place-choice="place:${p.id}" aria-pressed="${active}" aria-label="${escapeHtml(p.name)}: ${escapeHtml(p.short)}"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(p.short)}</small></button>`;
+  }).join("");
+
+  const soundChoices = Object.entries(SOUNDS)
+    .map(([id, s]) => `<button class="ft-choice" type="button" data-ft-place-choice="sound:${id}" aria-pressed="false" aria-label="${escapeHtml(s.name)}: ${escapeHtml(s.short)}"><span>${escapeHtml(s.name)}</span><small>${escapeHtml(s.short)}</small></button>`)
+    .join("");
+
+  const initialLevels = defaultPlaceObj.layers
+    .map(([id, vol]) => {
+      const name = SOUNDS[id]?.name || id;
+      const remove = `<button class="act ft-remove" type="button" data-ft-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(name)}"><span>Remove</span></button>`;
+      return `<div class="ft-levelrow">${renderLevel({ soundId: id, name, vol })}${remove}</div>`;
     })
     .join("");
 
-  const content = `<main class="ft-main" data-focus-timer data-focus-state="idle">
-    <section class="hero ft-stage" id="ft-stage" aria-labelledby="ft-h">
-      <div class="hero__art" style="background-image:url(/assets/places/${DEFAULT_PLACE}.webp)"></div>
-      <div class="ft-studio">
-        <div class="ft-instrument">
-          <div class="ft-instrument__bar">
-            <h1 id="ft-h" class="ft-title">Ambient Focus Timer</h1>
-            <button class="ft-focus-toggle" type="button" data-focus-mode-toggle aria-pressed="false">
-              <svg class="ft-ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
-              </svg>
-              <svg class="ft-ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>
-              </svg>
-              <span data-focus-mode-label>Focus view</span>
-            </button>
-          </div>
+  const addChoices = ADDABLE.filter((id) => SOUNDS[id])
+    .map((id) => `<button class="act" type="button" data-ft-add-sound="${escapeHtml(id)}" aria-label="Add ${escapeHtml(SOUNDS[id].name)}"><span class="act__icon">+</span><span>${escapeHtml(SOUNDS[id].name)}</span></button>`)
+    .join("");
 
+  const fullViewAct = renderAct({ icon: "expand", label: "Full view", attrs: "data-focus-mode-toggle aria-pressed=\"false\"" })
+    .replace("<span>Full view</span>", "<span data-focus-mode-label>Full view</span>");
+
+  const content = `<main class="ft-main" data-focus-timer data-focus-state="idle">
+    <section class="ft-stage" id="ft-stage" aria-labelledby="ft-h">
+      <div class="ft-art" aria-hidden="true">${artHtml(DEFAULT_PLACE)}</div>
+      <div class="ft-shade" aria-hidden="true"></div>
+
+      <div class="ft-maincol">
+        <h1 id="ft-h" class="ft-h1">Ambient Focus Timer</h1>
+        <div class="ft-timewrap">
+          <div class="timer-display ft-countdown" data-timer-display aria-live="off">25:00</div>
+          <div class="ft-done-big" aria-hidden="true">Done.</div>
+        </div>
+        <p class="ft-statewrap">
+          <span class="ft-state" data-timer-mode>Ready · 25 min</span>
+          <span class="ft-sub" data-timer-sub>Audio fades gently at 0:00</span>
+        </p>
+        <div class="ft-controls">
+          ${timerPlay("Start", "data-timer-start")}
           <div class="ft-mode-switch" role="group" aria-label="Timer mode" data-mode-switch>
             <button class="ft-mode-btn is-active" type="button" data-timer-mode-btn="single" aria-pressed="true">Single</button>
             <button class="ft-mode-btn" type="button" data-timer-mode-btn="pomodoro" aria-pressed="false">Pomodoro 25/5</button>
           </div>
-
-          <div class="ft-clock" data-clock-wrap>
-            <span class="ft-clock__halo" aria-hidden="true"></span>
-            <svg class="ft-clock__ring" viewBox="0 0 240 240" aria-hidden="true">
-              <circle class="ft-clock__ticks" cx="120" cy="120" r="112" pathLength="60"/>
-              <circle class="ft-clock__track" cx="120" cy="120" r="102" pathLength="1"/>
-              <circle class="ft-clock__prog prog" cx="120" cy="120" r="102" pathLength="1"/>
-            </svg>
-            <div class="ft-clock__face">
-              <span class="ft-state">
-                <span class="ft-state__dot" aria-hidden="true"></span>
-                <span data-timer-mode>Ready · 25 min</span>
-              </span>
-              <div class="timer-display ft-countdown" data-timer-display aria-live="off">25:00</div>
-              <p class="ft-clock__sub" data-timer-sub>Audio fades gently at 0:00</p>
-            </div>
+        </div>
+        <p class="ft-session-meta" data-session-meta hidden>
+          <span data-session-block>25 min block</span>
+          <span aria-hidden="true">·</span>
+          <span data-session-room>${escapeHtml(defaultPlaceObj.name)}</span>
+        </p>
+        <div class="ft-more-acts">
+          <button class="act ft-skip" type="button" data-timer-skip-break hidden><span>Skip break</span></button>
+          <button class="act ft-end" type="button" data-timer-end hidden><span class="act__icon">${ICONS.reset}</span><span>Reset</span></button>
+        </div>
+        <div class="ft-done" data-focus-demo-done hidden>
+          <div class="ft-done__acts">
+            <button class="act" type="button" data-ft-restart><span class="act__icon">${ICONS.reset}</span><span>Go again</span></button>
+            <button class="act" type="button" data-ft-stay><span class="act__icon">${ICONS.drop}</span><span>Stay</span></button>
           </div>
-
-          <div class="ft-duration" data-wheel-group role="group" aria-label="Focus session duration">
-            <div class="ft-watch" data-watch-wrap>
-              <div class="ft-watch__needle" aria-hidden="true"></div>
-              <div class="ft-watch__track" data-wheel-listbox role="listbox" aria-label="Duration in minutes" aria-orientation="horizontal" tabindex="0" aria-activedescendant="dur-opt-25">
-                ${watchStops}
-              </div>
-            </div>
-          </div>
-
-          <div class="ft-session-meta" data-session-meta hidden>
-            <span data-session-block>25 min block</span>
-            <span aria-hidden="true">·</span>
-            <span data-session-room>${escapeHtml(defaultPlaceObj.name)}</span>
-          </div>
-
-          <div class="ft-controls">
-            <button class="btn btn--accent ft-btn-primary" type="button" data-timer-start>
-              <svg class="ft-btn-ico ft-btn-ico--play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
-              <svg class="ft-btn-ico ft-btn-ico--pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
-              <span data-timer-start-label>Start 25m session</span>
-            </button>
-            <button class="btn ft-btn-reset" type="button" data-timer-skip-break hidden>
-              <span>Skip break</span>
-            </button>
-            <button class="btn ft-btn-reset" type="button" data-timer-end hidden>
-              <svg class="ft-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-              <span>Reset</span>
-            </button>
-          </div>
-
-          <a class="ft-room-jump" href="#ft-sound-panel">
-            <img data-ft-room-thumb src="/assets/places/${DEFAULT_PLACE}-sm.webp" alt="" width="28" height="28">
-            <span class="ft-room-jump__text"><strong data-ft-room>${escapeHtml(defaultPlaceObj.name)}</strong></span>
-            <span class="ft-room-jump__action">Room &amp; Mix <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="m6 9 6 6 6-6"/></svg></span>
-          </a>
-
-          <div class="ft-done" data-focus-demo-done hidden>
-            <p class="ft-done__lead" data-ft-done-lead>Session complete. Take a breath before your next block.</p>
-            <div class="ft-done__actions">
-              <button class="btn ft-done__btn" type="button" data-ft-restart>Start another block</button>
-              <a class="ft-done__link" data-ft-next-room href="/places/fireside-rain-on-the-glass/">Wind down in Fireside, Rain on the Glass →</a>
-              <a class="ft-done__link" href="#get">Take this room screen-off on your phone →</a>
-            </div>
-          </div>
-
-          <p class="ft-keys" aria-hidden="true">
-            <span><kbd>Space</kbd> Start / Pause</span>
-            <span><kbd>R</kbd> Reset</span>
-            <span><kbd>F</kbd> Focus view</span>
+          <p class="ft-done__lead" data-ft-done-lead>Session complete. Take a breath before your next block.</p>
+          <p class="ft-done__links">
+            <a class="ft-done__link" data-ft-next-room href="/places/fireside-rain-on-the-glass/">Wind down in Fireside, Rain on the Glass →</a>
+            <a class="ft-done__link" href="#get">Take this room screen-off on your phone →</a>
           </p>
         </div>
-
-        <aside class="ui sheet ui--wide ft-studio-panel" id="ft-sound-panel" aria-labelledby="ft-room-h">
-          <div class="ft-panel-head">
-            <div>
-              <h2 id="ft-room-h" class="ft-panel-title">Sound Environment</h2>
-              <p class="ft-panel-sub" data-ft-room-desc>${escapeHtml(defaultPlaceObj.short)}</p>
-            </div>
-          </div>
-
-          <div class="ft-rooms" role="group" aria-label="Quick focus rooms">
-            ${quickRooms}
-          </div>
-
-          <label class="ft-select-field">
-            <span class="ft-field-label">All Places &amp; Sounds</span>
-            <span class="select-wrap ft-select-wrap">
-              <select class="select" data-focus-place>
-                <optgroup label="Places">${placeOpts}</optgroup>
-                <optgroup label="Individual Sounds">${soundOpts}</optgroup>
-              </select>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
-          </label>
-
-          <div class="ft-mixer">
-            <div class="mixer__head">
-              <div>
-                <p class="ft-mixer__title"><b data-mix-place>${escapeHtml(defaultPlaceObj.name)}</b></p>
-                <p class="ui__sub" data-count>2 of 4 layers</p>
-              </div>
-              <div class="mixer__actions">
-                <button class="text-btn" type="button" data-copy-mix>Copy link</button>
-                <button class="text-btn" type="button" data-reset>Reset</button>
-              </div>
-            </div>
-            <ul class="layers" data-layers></ul>
-            <details class="ft-add-drawer" data-add-drawer>
-              <summary class="ft-add-summary">
-                <span>Add a sound layer</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </summary>
-              <div class="ft-add-body">
-                <div class="add" data-add></div>
-                <p class="full" data-full hidden>Four layers maximum. Remove one to add another.</p>
-              </div>
-            </details>
-          </div>
-
-          <details class="ft-add-drawer ft-embed-drawer" data-ft-embed-drawer>
-            <summary class="ft-add-summary">
-              <span>Embed this timer</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </summary>
-            <div class="ft-add-body">
-              <p class="ft-embed-note">Add this focus room and countdown to Notion, Obsidian, or your site.</p>
-              <textarea class="ft-embed-code" data-ft-embed-code readonly rows="3" aria-label="Focus timer embed code"></textarea>
-              <div class="ft-embed-actions">
-                <button class="btn ft-embed-copy" type="button" data-copy-ft-embed>Copy embed code</button>
-              </div>
-            </div>
-          </details>
-        </aside>
       </div>
-    </section>
 
-    <section class="ft-get" id="get" aria-labelledby="get-h">
-      <div class="ft-get__card">
-        <div class="ft-get__copy">
-          <h2 id="get-h">Keep your focus room running screen-off.</h2>
-          <p>Browser sessions run 5 to 30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
-          ${renderLinkRow(
-            [
-              { href: "/noise-generator/", label: "Noise Lab" },
-              { href: "/mix/", label: "Sound Mixer" },
-              { href: "/places/", label: "All Places" },
-              { href: "/for/concentration/", label: "For Studying" }
-            ],
-            "Explore more focus rooms and tools"
-          )}
-          <p class="ft-get__meta">Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
-        </div>
-        <div class="ft-get__actions">
-          ${renderStoreButtons("focus_timer_bottom")}
-          ${renderQrHandoff("focus_timer_bottom")}
+      ${dropColHtml({ value: 25 })}
+
+      <div class="ft-bottom">
+        <button class="act ft-place-btn" type="button" data-ft-place-open aria-haspopup="dialog" aria-label="Choose a place, currently ${escapeHtml(defaultPlaceObj.name)}"><span class="act__icon">${placeIcon()}</span><span class="ft-place-name" data-ft-room>${escapeHtml(defaultPlaceObj.name)}</span></button>
+        <div class="acts ft-bottom-acts">
+          ${renderAct({ icon: "mix", label: "Sounds", attrs: "data-ft-sounds-open aria-haspopup=\"dialog\"" })}
+          ${fullViewAct}
         </div>
       </div>
     </section>
+
+    <dialog class="ft-dialog" data-ft-place-dialog aria-labelledby="ft-place-h">
+      <img class="ft-dialog__art" data-ft-dialog-art src="${placeArt(DEFAULT_PLACE)}" alt="" style="object-position:50% ${ART_Y[DEFAULT_PLACE] ?? 50}%">
+      <div class="ft-dialog__scrim" aria-hidden="true"></div>
+      <div class="ft-dialog__inner">
+        <div class="ft-dialog__bar">
+          <h2 id="ft-place-h" class="ft-dialog__h">Choose a place</h2>
+          <form method="dialog"><button class="ft-dialog__close" type="submit">Close</button></form>
+        </div>
+        <p class="label">Places</p>
+        <div class="ft-choice-grid" role="group" aria-label="Places">${placeChoices}</div>
+        <p class="label">Sounds</p>
+        <div class="ft-choice-grid" role="group" aria-label="Individual sounds">${soundChoices}</div>
+      </div>
+    </dialog>
+
+    <dialog class="ft-dialog" data-ft-sounds-dialog aria-labelledby="ft-sounds-h">
+      <img class="ft-dialog__art" data-ft-dialog-art src="${placeArt(DEFAULT_PLACE)}" alt="" style="object-position:50% ${ART_Y[DEFAULT_PLACE] ?? 50}%">
+      <div class="ft-dialog__scrim" aria-hidden="true"></div>
+      <div class="ft-dialog__inner">
+        <div class="ft-dialog__bar">
+          <h2 id="ft-sounds-h" class="ft-dialog__h">Sounds</h2>
+          <form method="dialog"><button class="ft-dialog__close" type="submit">Close</button></form>
+        </div>
+        <p class="ft-dialog__place"><span data-mix-place>${escapeHtml(defaultPlaceObj.name)}</span> <span class="ft-dialog__desc" data-ft-room-desc>${escapeHtml(defaultPlaceObj.short)}</span></p>
+        <p class="ft-dialog__count" data-count>${defaultPlaceObj.layers.length} of 4 layers</p>
+        <div class="ft-levels" data-ft-levels>${initialLevels}</div>
+        <p class="label">Add a sound</p>
+        <div class="ft-add-list" data-ft-add>${addChoices}</div>
+        <p class="ft-dialog__full" data-full hidden>Four layers maximum. Remove one to add another.</p>
+        <div class="acts ft-dialog__actions">
+          <button class="act" type="button" data-copy-mix><span>Copy link</span></button>
+          <button class="act" type="button" data-reset><span>Reset</span></button>
+        </div>
+      </div>
+    </dialog>
+
+    ${renderBed({ heading: "Keep your focus room running screen-off.", placement: "focus_timer_bottom" })}
+
+    ${renderAbout({
+      heading: "Ambient Focus Timer, without an account",
+      html: `<p>Browser sessions run 5 to 30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
+      <p>Pull the drop up for longer, down for shorter. When the countdown reaches 0:00 the audio fades gently, and the drop lands. In Pomodoro mode each 25 minute focus block is followed by a 5 minute break, for four cycles.</p>
+      ${renderActs([
+        { label: "Noise Lab", href: "/noise-generator/" },
+        { label: "Sound Mixer", href: "/mix/" },
+        { label: "All Places", href: "/places/" },
+        { label: "For Studying", href: "/for/concentration/" }
+      ])}
+      <p>Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
+      <p>Keyboard: <kbd>Space</kbd> Start / Pause, <kbd>R</kbd> Reset, <kbd>F</kbd> Full view.</p>
+      <details data-ft-embed-drawer>
+        <summary>Embed this timer</summary>
+        <p>Add this focus room and countdown to Notion, Obsidian, or your site.</p>
+        <textarea class="ft-embed-code" data-ft-embed-code readonly rows="3" aria-label="Focus timer embed code"></textarea>
+        <p><button class="act" type="button" data-copy-ft-embed><span>Copy embed code</span></button></p>
+      </details>
+      <details>
+        <summary>How long can a browser session be?</summary>
+        <p>Browser sessions run 5 to 30 minutes. Pull the drop up for longer, down for shorter, one minute at a time.</p>
+      </details>
+      <details>
+        <summary>What happens at 0:00?</summary>
+        <p>Audio fades gently at 0:00. The drop lands, and you can go again or stay in the room.</p>
+      </details>
+      <details>
+        <summary>How does Pomodoro mode work?</summary>
+        <p>Pomodoro 25/5 runs a 25 minute focus block, then a 5 minute break, for four cycles. The current cycle and phase stay on screen while the session runs.</p>
+      </details>
+      <details>
+        <summary>Can I keep the room running screen-off?</summary>
+        <p>Take this room screen-off on your phone: every Place plays offline with saved custom mixes in Hushfield for iOS and Android.</p>
+      </details>`
+    })}
+    <script type="application/json" data-ft-art-y>${JSON.stringify(ART_Y)}</script>
   </main>`;
 
   const title = "Ambient Focus Timer (5 to 30 min) · Rain & Noise";
@@ -266,7 +260,7 @@ function buildFocusTimerPage() {
       hasPlayer: true,
       defaultPlace: DEFAULT_PLACE,
       bodyAttrs: 'data-focus-session-only="true"',
-      extraStyles: ["/styles/focus-timer.css"],
+      extraStyles: ["/styles/pages/focus-timer.css"],
       extraScripts: ["/scripts/focus-timer.js"],
       jsonLd,
       content
@@ -274,158 +268,62 @@ function buildFocusTimerPage() {
   };
 }
 
-function buildMixPage() {
-  const presetOpts = PLACES.map(
-    (p) => `<option value="${p.id}"${p.id === "corner-table-rain-outside" ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.intent)})</option>`
-  ).join("");
-
-  const content = `<main>
-    <section class="hero hero--compact hero--tool" aria-labelledby="mix-page-h">
-      <div class="hero__art" style="background-image:url(/assets/places/corner-table-rain-outside.webp)"></div>
-      <div class="hero__inner">
-        <div>
-          ${renderBreadcrumbs([{ label: "Home", href: "/" }, { label: "Room Preview" }])}
-          <p class="eyebrow">Sound Mixer</p>
-          <h1 id="mix-page-h">Custom Ambient Sound Mixer</h1>
-          <p class="hero__lede">Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on iOS and Android for ad-free, screen-off playback.</p>
-          <div class="hero__ctas">${renderStoreButtons("mix_hero")}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem">
-            <button class="btn" type="button" data-copy-mix>Copy preview link</button>
-            <button class="btn" type="button" data-export-card>Download room card</button>
-          </div>
-        </div>
-        ${renderPlayDial("Corner Table, Rain Outside", "Preview custom room")}
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="mix-ctrl-h">
-      <div class="section__inner tool-panel">
-        <h2 id="mix-ctrl-h" class="sr">Customize layers</h2>
-        <div class="tool-split">
-          ${renderMixerSheet("Corner Table, Rain Outside", 3, false).replace('class="ui sheet"', 'class="ui sheet ui--wide"')}
-          <div style="display:grid;gap:var(--space-md)">
-            <div class="ui sheet ui--wide">
-              <p class="ui__title">Starter room preset</p>
-              <p class="ui__sub" style="margin-bottom:.75rem">Switch the starting Place before customizing layers.</p>
-              <span class="select-wrap">
-                <select class="select" data-mix-preset aria-label="Starter room preset">
-                  ${presetOpts}
-                </select>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </span>
-            </div>
-            <div class="ui sheet ui--wide">
-              <p class="ui__title">Embed this preview</p>
-              <p class="ui__sub">Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
-              <textarea data-embed-code aria-label="Embed code" readonly rows="3" style="width:100%;margin-top:.75rem;padding:.75rem;border-radius:10px;background:var(--color-paper);color:var(--color-ink-2);border:1px solid var(--color-rule);font-family:monospace;font-size:.82rem"></textarea>
-              <div style="margin-top:.75rem">
-                <button class="btn" type="button" data-copy-embed>Copy embed code</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        ${renderLinkRow(
-          [
-            { href: "/focus-timer/", label: "Focus Timer" },
-            { href: "/noise-generator/", label: "Noise Lab" },
-            { href: "/places/", label: "Browse Places" },
-            { href: "/sounds/", label: "Browse Sounds" },
-            { href: "/for/sleep/", label: "For Sleep" },
-            { href: "/for/focus/", label: "For Focus" }
-          ],
-          "Explore more rooms and tools"
-        )}
-      </div>
-    </section>
-
-    ${renderGetBand({ mode: "mix", placement: "mix_bottom" })}
-  </main>`;
-
-  const title = "Custom Ambient Sound Mixer (4 Layers)";
-  const description =
-    "Mix up to 4 ambient sound layers (rain, fire, wind, and brown noise) with 30 minutes of daily ad-free web listening. Save custom mixes on-device in Hushfield.";
-  const jsonLd = graphSchema(
-    {
-      "@type": "WebApplication",
-      name: "Custom Ambient Sound Mixer",
-      url: `${SITE.domain}/mix/`,
-      description,
-      applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Any",
-      browserRequirements: "Requires JavaScript and Web Audio API",
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD"
-      }
-    },
-    breadcrumbSchema([
-      { name: "Home", path: "/" },
-      { name: "Sound Mixer", path: "/mix/" }
-    ])
-  );
-
-  return {
-    path: "/mix/",
-    html: renderLayout({
-      title,
-      description,
-      path: "/mix/",
-      overlayHeader: true,
-      hasPlayer: true,
-      bodyAttrs: 'data-preview-key="hushfield.noise_lab" data-preview-limit="1800"',
-      extraScripts: ["/scripts/focus-timer.js"],
-      jsonLd,
-      content
-    })
-  };
+function placeIcon() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3.6 4.3 5.8 7.4 5.8 10.6a5.8 5.8 0 0 1-11.6 0c0-3.2 2.2-6.3 5.8-10.6z"/></svg>`;
 }
 
 function buildEmbedFocusTimerPage() {
-  const DEFAULT_PLACE = "empty-office-rain-outside";
   const defaultPlaceObj = PLACES.find((p) => p.id === DEFAULT_PLACE) || PLACES[0];
+  const startPlay = timerPlay("Start", "data-embed-ft-start").replace(
+    'data-timer-start-label',
+    "data-embed-ft-start-label"
+  );
+  const muteAct = renderAct({ icon: "mix", label: "Audio on", attrs: "data-embed-ft-mute aria-pressed=\"false\" aria-label=\"Mute ambient audio\"" })
+    .replace("<span>Audio on</span>", "<span data-embed-ft-mute-label>Audio on</span>");
   const html = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Hushfield Focus Timer Embed</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/hushfield-serif.woff2" crossorigin>
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/base.css">
   <link rel="stylesheet" href="/styles/components.css">
+  <link rel="stylesheet" href="/styles/scene.css">
+  <link rel="stylesheet" href="/styles/pages/focus-timer.css">
   <script src="/assets/places/catalog.js" defer></script>
-  <script src="/scripts/hush-engine.js" data-assets="/assets/" defer></script>
+  <script src="/scripts/hush-engine.js" data-assets="/assets/" data-default-place="${DEFAULT_PLACE}" defer></script>
   <script src="/scripts/player-ui.js" data-assets="/assets/" defer></script>
   <script src="/scripts/focus-timer.js" defer></script>
   <script src="/scripts/analytics.js" defer></script>
 </head>
-<body class="embed-body" data-focus-session-only="true" data-default-place="${DEFAULT_PLACE}">
-  <div class="embed-card embed-ft" data-embed-focus-timer data-focus-state="idle">
-    <div class="embed-card__head">
-      <div class="embed-card__title">
-        <img data-embed-art src="/assets/places/${DEFAULT_PLACE}-sm.webp" alt="" width="40" height="40">
-        <div style="min-width:0">
-          <b data-mix-place style="display:block;line-height:1.2">${escapeHtml(defaultPlaceObj.name)}</b>
-          <span class="eyebrow embed-ft__status" data-embed-ft-status>Ready · 25m</span>
-        </div>
+<body class="embed-body ft-embed-body" data-focus-session-only="true" data-default-place="${DEFAULT_PLACE}">
+  <div class="ft-stage ft-stage--embed" data-embed-focus-timer data-focus-state="idle" aria-label="Hushfield focus timer">
+    <div class="ft-art" aria-hidden="true">${artHtml(DEFAULT_PLACE)}</div>
+    <div class="ft-shade" aria-hidden="true"></div>
+    <div class="ft-maincol">
+      <div class="ft-timewrap">
+        <div class="timer-display ft-countdown" data-embed-ft-display aria-live="off">25:00</div>
+        <div class="ft-done-big" aria-hidden="true">Done.</div>
       </div>
-      <a class="btn embed-ft__brand" href="${SITE.domain}/focus-timer/" target="_blank" rel="noopener">Hushfield ↗</a>
+      <p class="ft-statewrap"><span class="ft-state" data-embed-ft-status>Ready · 25m</span></p>
+      <div class="ft-controls">
+        ${startPlay}
+        <button class="act ft-embed-reset" type="button" data-embed-ft-reset hidden><span>Reset</span></button>
+      </div>
     </div>
-    <div class="embed-ft__body">
-      <div class="embed-ft__time" data-embed-ft-display aria-live="off">25:00</div>
-      <div class="embed-ft__actions">
-        <button class="btn btn--accent embed-ft__start" type="button" data-embed-ft-start>Start</button>
-        <button class="btn embed-ft__mute" type="button" data-embed-ft-mute aria-pressed="false" aria-label="Mute ambient audio">Audio on</button>
-        <button class="btn embed-ft__reset" type="button" data-embed-ft-reset hidden>Reset</button>
+    ${dropColHtml({ value: 25 })}
+    <div class="ft-bottom">
+      <span class="act ft-place-name-static"><span class="act__icon">${placeIcon()}</span><span data-mix-place>${escapeHtml(defaultPlaceObj.name)}</span></span>
+      <div class="acts ft-bottom-acts">
+        ${muteAct}
+        <a class="act" href="${SITE.domain}/focus-timer/" target="_blank" rel="noopener"><span>Hushfield</span></a>
       </div>
     </div>
   </div>
+  <script type="application/json" data-ft-art-y>${JSON.stringify(ART_Y)}</script>
 </body>
 </html>`;
 
@@ -435,7 +333,6 @@ function buildEmbedFocusTimerPage() {
     html
   };
 }
-
 
 export function buildFocusTimerPages() {
   return [buildFocusTimerPage(), buildEmbedFocusTimerPage()];

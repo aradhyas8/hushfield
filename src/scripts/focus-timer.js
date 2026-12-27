@@ -5,18 +5,149 @@
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => [...root.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clampMin = (v) => Math.max(5, Math.min(30, Math.round(Number(v) || 25)));
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const fmt = (sec) => {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = String(Math.floor(s / 60)).padStart(2, "0");
+    const r = String(s % 60).padStart(2, "0");
+    return `${m}:${r}`;
+  };
+
+  let ART_Y = {};
+  try {
+    ART_Y = JSON.parse(q("[data-ft-art-y]")?.textContent || "{}");
+  } catch {}
+
+  // Crossfading place art (two stacked pictures, object-position from ART_Y).
+  function setupArt(root) {
+    const a = root && q("[data-ft-art-a]", root);
+    const b = root && q("[data-ft-art-b]", root);
+    if (!a || !b) return () => {};
+    let current = "";
+    let front = a;
+    let back = b;
+    return (artId) => {
+      if (!artId || artId === current || artId === "custom") return;
+      current = artId;
+      const y = ART_Y[artId] ?? 50;
+      const src = `/assets/scenes/art-${artId}.webp`;
+      const show = () => {
+        back.src = src;
+        back.style.objectPosition = `50% ${y}%`;
+        back.classList.add("is-on");
+        front.classList.remove("is-on");
+        const t = front;
+        front = back;
+        back = t;
+      };
+      const pre = new Image();
+      pre.onload = show;
+      pre.onerror = show;
+      pre.src = src;
+    };
+  }
+
+  // The drop column: a real range input (5–30, step 1) rotated along the line.
+  // The drop is its thumb; --drop-p moves it (30 min at the top, 0 at the floor).
+  function bindDropSlider({ zone, slider, enabled, onChange }) {
+    if (!zone || !slider) return { setDrop: () => {}, sync: () => {} };
+    const applyTrack = () => zone.style.setProperty("--track", `${zone.clientHeight}px`);
+    applyTrack();
+    if (window.ResizeObserver) new ResizeObserver(applyTrack).observe(zone);
+    addEventListener("resize", applyTrack);
+
+    const setDrop = (minutes) => {
+      const m = Math.max(0, Math.min(30, Number(minutes) || 0));
+      zone.style.setProperty("--drop-p", String(1 - m / 30));
+    };
+    const sync = (m) => {
+      slider.value = String(m);
+      slider.setAttribute("aria-valuetext", `${m} minutes`);
+    };
+    const commit = (m) => {
+      const next = clampMin(m);
+      sync(next);
+      onChange(next);
+    };
+
+    slider.addEventListener("input", () => {
+      slider.setAttribute("aria-valuetext", `${slider.value} minutes`);
+      onChange(Number(slider.value));
+    });
+    slider.addEventListener("keydown", (e) => {
+      if (!enabled()) return;
+      const cur = Number(slider.value);
+      let next = null;
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") next = cur + 1;
+      else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next = cur - 1;
+      else if (e.key === "PageUp") next = cur + 5;
+      else if (e.key === "PageDown") next = cur - 5;
+      else if (e.key === "Home") next = 5;
+      else if (e.key === "End") next = 30;
+      if (next === null) return;
+      e.preventDefault();
+      commit(next);
+    });
+
+    let dragId = null;
+    const fromPointer = (e) => {
+      const rect = zone.getBoundingClientRect();
+      if (!rect.height) return;
+      const ratio = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      commit(30 - ratio * 30);
+    };
+    zone.addEventListener("pointerdown", (e) => {
+      if (!enabled() || (e.pointerType === "mouse" && e.button !== 0)) return;
+      dragId = e.pointerId;
+      try {
+        zone.setPointerCapture(e.pointerId);
+      } catch {}
+      fromPointer(e);
+      e.preventDefault();
+    });
+    zone.addEventListener("pointermove", (e) => {
+      if (dragId === e.pointerId) fromPointer(e);
+    });
+    const endDrag = (e) => {
+      if (dragId === e.pointerId) dragId = null;
+    };
+    zone.addEventListener("pointerup", endDrag);
+    zone.addEventListener("pointercancel", endDrag);
+
+    let wheelAcc = 0;
+    let wheelLast = 0;
+    zone.addEventListener(
+      "wheel",
+      (e) => {
+        if (!enabled()) return;
+        e.preventDefault();
+        const now = Date.now();
+        if (now - wheelLast > 200) wheelAcc = 0;
+        wheelLast = now;
+        wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        const step = Math.trunc(wheelAcc / 40);
+        if (step) {
+          wheelAcc -= step * 40;
+          commit(Number(slider.value) - step);
+        }
+      },
+      { passive: false }
+    );
+
+    return { setDrop, sync };
+  }
 
   // 2. Focus Timer (/focus-timer/) — 5–30m Watch-Style Studio + Full Lifecycle + Sound Mixing
   const timerRoot = q("[data-focus-timer]");
   if (timerRoot) {
-    const wheel = q("[data-wheel-listbox]");
-    const watchWrap = q("[data-watch-wrap]");
-    const clockWrap = q("[data-clock-wrap]");
-    const options = wheel ? qa("[role='option']", wheel) : [];
-    const getStopW = () => (options[0]?.offsetWidth || 64);
-    let selectedMin = H.state.focusDurationMin || 25;
-    let selectedIdx = Math.max(0, options.findIndex((o) => Number(o.dataset.value) === selectedMin));
-
+    const dropCol = q("[data-ft-dropcol]", timerRoot);
+    const durationInput = q("[data-ft-duration]", timerRoot);
     const displayEl = q("[data-timer-display]");
     const modeEl = q("[data-timer-mode]");
     const subEl = q("[data-timer-sub]");
@@ -26,15 +157,13 @@
     const doneBox = q("[data-focus-demo-done]");
     const doneLeadEl = q("[data-ft-done-lead]");
     const doneRestartBtn = q("[data-ft-restart]");
+    const doneStayBtn = q("[data-ft-stay]");
     const doneNextRoomEl = q("[data-ft-next-room]");
-    const wheelGroup = q("[data-wheel-group]");
     const sessionMeta = q("[data-session-meta]");
     const sessionBlockEl = q("[data-session-block]");
     const sessionRoomEl = q("[data-session-room]");
-    const placeSelect = q("[data-focus-place]");
-    const quickPlaceBtns = qa("[data-quick-place]");
-    const ftRoomEl = q("[data-ft-room]");
-    const ftRoomThumb = q("[data-ft-room-thumb]");
+    const ftRoomEls = qa("[data-ft-room]");
+    const ftPlaceBtn = q("[data-ft-place-open]");
     const ftRoomDesc = q("[data-ft-room-desc]");
     const focusToggleBtn = q("[data-focus-mode-toggle]");
     const focusModeLabel = q("[data-focus-mode-label]");
@@ -42,52 +171,31 @@
     const skipBreakBtn = q("[data-timer-skip-break]");
     const ftEmbedOut = q("[data-ft-embed-code]");
     const copyFtEmbedBtn = q("[data-copy-ft-embed]");
-    const progCircle = q(".ft-clock__prog");
-    const clockHalo = q(".ft-clock__halo");
+    const placeDialog = q("[data-ft-place-dialog]");
+    const soundsDialog = q("[data-ft-sounds-dialog]");
+    const levelsEl = q("[data-ft-levels]");
+    const syncStageArt = setupArt(timerRoot);
 
     const miniLink = q(".mini__info");
     if (miniLink) miniLink.setAttribute("href", "#ft-stage");
 
     const originalDocTitle = document.title;
     const endTimeFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
-    const fmt = (sec) => {
-      const s = Math.max(0, Math.ceil(sec));
-      const m = String(Math.floor(s / 60)).padStart(2, "0");
-      const r = String(s % 60).padStart(2, "0");
-      return `${m}:${r}`;
-    };
     const fmtEndAt = (msFromNow) => endTimeFmt.format(new Date(Date.now() + Math.max(0, msFromNow)));
-
-    const updateWheelVisuals = () => {
-      if (!wheel || !options.length) return;
-      const stopW = getStopW();
-      const exact = wheel.scrollLeft / stopW;
-      options.forEach((opt, idx) => {
-        if (reduce) {
-          opt.style.setProperty("--opt-opacity", idx === selectedIdx ? "1" : "0.45");
-          opt.style.setProperty("--opt-scale", "1");
-          return;
-        }
-        const dist = Math.abs(idx - exact);
-        const opacity = Math.max(0.28, 1 - dist * 0.22);
-        const scale = Math.max(0.82, 1 - dist * 0.055);
-        opt.style.setProperty("--opt-opacity", opacity.toFixed(3));
-        opt.style.setProperty("--opt-scale", scale.toFixed(3));
-      });
-    };
 
     let sessionCompleted = false;
     let pomodoroSetDone = false;
     let timerMode = H.state.focusMode === "pomodoro" ? "pomodoro" : "single";
     let timerPhase = H.state.focusPhase === "break" ? "break" : "focus";
     let timerCycle = H.state.focusCycle || 1;
-    let lastThumbId = "";
+    let selectedMin = clampMin(H.state.focusDurationMin || 25);
+    let lastDisplay = "";
 
     const syncFtEmbedCode = () => {
       if (!ftEmbedOut) return;
       const url = new URL(H.exportMixUrl("https://hushfield.xyz/embed/focus-timer/"));
       url.searchParams.set("d", String(timerMode === "pomodoro" ? 25 : selectedMin));
-      ftEmbedOut.value = `<iframe src="${url.toString()}" width="100%" height="220" style="border:0;border-radius:16px" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield Focus Timer"></iframe>`;
+      ftEmbedOut.value = `<iframe src="${url.toString()}" width="100%" height="400" style="border:0;border-radius:16px" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield Focus Timer"></iframe>`;
     };
     const getSoundDescription = (place) => {
       if (!place) return "";
@@ -98,6 +206,101 @@
       }
       const catPlace = H.catalog.places.find((p) => p.id === place.id);
       return catPlace?.short || "Custom ambient room";
+    };
+
+    // Calm running view: controls fade away until the pointer moves or focus lands.
+    let calmTimer = null;
+    let calmPending = false;
+    const scheduleCalm = (force = false) => {
+      if (calmPending && !force) return;
+      calmPending = true;
+      clearTimeout(calmTimer);
+      calmTimer = setTimeout(() => {
+        calmPending = false;
+        const s = H.state;
+        const running = s.focusActive && !s.focusPaused && s.focusEndAt > Date.now();
+        if (running && !timerRoot.contains(document.activeElement)) {
+          document.body.classList.add("ft-calm");
+        }
+      }, 2500);
+    };
+    const wakeCalm = (schedule = true) => {
+      document.body.classList.remove("ft-calm");
+      if (schedule) scheduleCalm(true);
+    };
+    document.addEventListener("pointermove", () => wakeCalm(), { passive: true });
+    document.addEventListener("pointerdown", () => wakeCalm(), { passive: true });
+    document.addEventListener("touchstart", () => wakeCalm(), { passive: true });
+    document.addEventListener("keydown", () => wakeCalm());
+    document.addEventListener("focusin", () => wakeCalm(false));
+    document.addEventListener("focusout", () => scheduleCalm(true));
+
+    const setSelectedMin = (m) => {
+      selectedMin = clampMin(m);
+      dropSlider.sync(selectedMin);
+      if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
+      syncFtEmbedCode();
+      renderTimer();
+    };
+
+    const dropSlider = bindDropSlider({
+      zone: dropCol,
+      slider: durationInput,
+      enabled: () => !H.state.focusActive && timerMode !== "pomodoro",
+      onChange: (m) => {
+        selectedMin = clampMin(m);
+        if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
+        if (durationInput) durationInput.setAttribute("aria-valuetext", `${selectedMin} minutes`);
+        syncFtEmbedCode();
+        renderTimer();
+      }
+    });
+    dropSlider.sync(selectedMin);
+
+    const levelRowHtml = (l) => {
+      const pct = Math.max(0, Math.min(100, Math.round(l.vol * 100)));
+      const name = H.getSoundMeta(l.id).name || l.id;
+      return `<div class="ft-levelrow"><div class="level" data-level="${esc(l.id)}" style="--v:${pct}"><label class="level__name"><span class="level__text">${esc(name)}<sup data-level-num>${pct}</sup></span><input class="level__range" type="range" min="0" max="100" step="1" value="${pct}" data-level-input="${esc(l.id)}" aria-label="Volume for ${esc(name)}"></label></div><button class="act ft-remove" type="button" data-ft-remove="${esc(l.id)}" aria-label="Remove ${esc(name)}" ${H.state.mix.length <= 1 ? "disabled" : ""}><span>Remove</span></button></div>`;
+    };
+
+    let soundsSig = "";
+    const renderSounds = (s) => {
+      const mixPlaceEl = q("[data-mix-place]", soundsDialog || document);
+      if (mixPlaceEl) mixPlaceEl.textContent = s.place.name;
+      if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
+      const countEl = q("[data-count]", soundsDialog || document);
+      if (countEl) countEl.textContent = `${s.mix.length} of ${H.MAX_LAYERS} layers`;
+      const fullEl = q("[data-full]", soundsDialog || document);
+      const full = s.mix.length >= H.MAX_LAYERS;
+      if (fullEl) fullEl.hidden = !full;
+      qa("[data-ft-add-sound]", soundsDialog || document).forEach((b) => {
+        const inMix = s.mix.some((l) => l.id === b.dataset.ftAddSound);
+        b.hidden = inMix;
+        b.disabled = full;
+      });
+      const sig = `${s.place.id}|${s.mix.map((l) => l.id).join(",")}`;
+      if (sig === soundsSig || !levelsEl) return;
+      soundsSig = sig;
+      levelsEl.innerHTML = s.mix.map(levelRowHtml).join("");
+    };
+
+    const updateChoiceStates = (s) => {
+      const targetVal = s.place.id?.startsWith("sound-") ? `sound:${s.place.id.slice(6)}` : `place:${s.place.id}`;
+      qa("[data-ft-place-choice]").forEach((btn) => {
+        const isCur = btn.dataset.ftPlaceChoice === targetVal;
+        btn.classList.toggle("is-active", isCur);
+        btn.setAttribute("aria-pressed", String(isCur));
+      });
+      qa("[data-ft-dialog-art]").forEach((img) => {
+        const artId = s.place.artId || s.place.id;
+        if (artId && artId !== "custom") {
+          img.src = `/assets/scenes/art-${artId}.webp`;
+          img.style.objectPosition = `50% ${ART_Y[artId] ?? 50}%`;
+        }
+      });
+      if (ftPlaceBtn) {
+        ftPlaceBtn.setAttribute("aria-label", `Choose a place, currently ${s.place.name}`);
+      }
     };
 
     const renderTimer = () => {
@@ -121,6 +324,14 @@
       document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
       document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
 
+      if (lifecycle === "running") {
+        if (!document.body.classList.contains("ft-calm")) scheduleCalm();
+      } else {
+        clearTimeout(calmTimer);
+        calmPending = false;
+        document.body.classList.remove("ft-calm");
+      }
+
       modeBtns.forEach((btn) => {
         const isCur = btn.dataset.timerModeBtn === timerMode;
         btn.classList.toggle("is-active", isCur);
@@ -138,20 +349,19 @@
             ? 0
             : idleMin * 60;
 
-      const progRatio =
-        running || paused
-          ? Math.min(1, Math.max(0, 1 - remainingSec / (blockMin * 60)))
-          : sessionCompleted
-            ? 1
-            : 0;
-
-      if (progCircle) progCircle.style.strokeDashoffset = String(1 - progRatio);
-      if (displayEl) displayEl.textContent = fmt(remainingSec);
-      if (wheelGroup) wheelGroup.hidden = active || isPomodoro;
+      const displayTxt = fmt(remainingSec);
+      if (displayEl && displayTxt !== lastDisplay) {
+        lastDisplay = displayTxt;
+        displayEl.textContent = displayTxt;
+      }
+      if (dropCol) dropCol.classList.toggle("is-inert", active || isPomodoro);
+      if (durationInput) durationInput.disabled = active || isPomodoro;
+      dropSlider.setDrop(sessionCompleted && !active ? 0 : active ? remainingSec / 60 : idleMin);
       if (sessionMeta) sessionMeta.hidden = !active;
       if (endBtn) endBtn.hidden = !active;
       if (skipBreakBtn) skipBreakBtn.hidden = !(active && isBreak);
       if (doneBox) doneBox.hidden = active || !sessionCompleted;
+      if (startBtn) startBtn.setAttribute("aria-pressed", String(running));
 
       if (sessionBlockEl) {
         sessionBlockEl.textContent = isPomodoro
@@ -159,29 +369,12 @@
           : `${blockMin} min block`;
       }
       if (sessionRoomEl) sessionRoomEl.textContent = s.place.name;
-      if (ftRoomEl) ftRoomEl.textContent = s.place.name;
+      ftRoomEls.forEach((el) => (el.textContent = s.place.name));
       if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
 
-      const artId = s.place.artId || s.place.id;
-      if (ftRoomThumb && artId && artId !== "custom" && artId !== lastThumbId) {
-        lastThumbId = artId;
-        ftRoomThumb.src = `/assets/places/${artId}-sm.webp`;
-      }
-
-      quickPlaceBtns.forEach((btn) => {
-        const isCurrent = btn.dataset.quickPlace === s.place.id;
-        btn.classList.toggle("is-active", isCurrent);
-        btn.setAttribute("aria-pressed", String(isCurrent));
-      });
-
-      if (placeSelect) {
-        const targetVal = s.place.id?.startsWith("sound-")
-          ? `sound:${s.place.id.slice(6)}`
-          : `place:${s.place.id}`;
-        if ([...placeSelect.options].some((o) => o.value === targetVal) && placeSelect.value !== targetVal) {
-          placeSelect.value = targetVal;
-        }
-      }
+      syncStageArt(s.place.artId || s.place.id);
+      updateChoiceStates(s);
+      renderSounds(s);
 
       if (lifecycle === "running") {
         if (modeEl) {
@@ -212,7 +405,7 @@
       } else if (lifecycle === "completed") {
         if (modeEl) modeEl.textContent = isPomodoro && pomodoroSetDone ? "4 cycles complete" : "Session complete";
         if (subEl) subEl.textContent = isPomodoro && pomodoroSetDone ? "Pomodoro set finished" : `${blockMin} min focused`;
-        if (startLabelEl) startLabelEl.textContent = isPomodoro && pomodoroSetDone ? "Start new set" : `Start ${selectedMin}m again`;
+        if (startLabelEl) startLabelEl.textContent = isPomodoro && pomodoroSetDone ? "Start new set" : "Start again";
         if (startBtn) startBtn.setAttribute("aria-label", isPomodoro && pomodoroSetDone ? "Start new Pomodoro set" : `Start ${selectedMin} minute session again`);
         if (doneLeadEl) {
           doneLeadEl.textContent = isPomodoro && pomodoroSetDone
@@ -237,50 +430,16 @@
       } else if (isPomodoro) {
         if (modeEl) modeEl.textContent = "Focus · 25 min";
         if (subEl) subEl.textContent = timerCycle > 1 ? `Cycle ${timerCycle} of 4 · Ready` : "Cycle 1 of 4 · 5m break next";
-        if (startLabelEl) startLabelEl.textContent = timerCycle > 1 ? "Resume focus" : "Start Focus (25m)";
+        if (startLabelEl) startLabelEl.textContent = timerCycle > 1 ? "Resume focus" : "Start focus";
         if (startBtn) startBtn.setAttribute("aria-label", `Start Pomodoro focus cycle ${timerCycle} of 4`);
         document.title = originalDocTitle;
       } else {
         if (modeEl) modeEl.textContent = `Ready · ${selectedMin} min`;
         if (subEl) subEl.textContent = `Ends ~${fmtEndAt(selectedMin * 60000)} · fades at 0:00`;
-        if (startLabelEl) startLabelEl.textContent = `Start ${selectedMin}m session`;
+        if (startLabelEl) startLabelEl.textContent = "Start";
         if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute focus session`);
         document.title = originalDocTitle;
       }
-    };
-
-    let programmaticScrollUntil = 0;
-    let userMovedWheel = false;
-    const setSelectedIndex = (idx) => {
-      if (!options.length) return;
-      const clamped = Math.max(0, Math.min(options.length - 1, idx));
-      if (clamped === selectedIdx && options[clamped].getAttribute("aria-selected") === "true") return;
-      selectedIdx = clamped;
-      selectedMin = Number(options[selectedIdx].dataset.value) || 25;
-      if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
-      options.forEach((o, i) => o.setAttribute("aria-selected", String(i === selectedIdx)));
-      wheel.setAttribute("aria-activedescendant", options[selectedIdx].id);
-      syncFtEmbedCode();
-      renderTimer();
-    };
-
-    const commitIndex = (idx, scroll = false, instant = false) => {
-      if (!options.length) return;
-      const clamped = Math.max(0, Math.min(options.length - 1, idx));
-      setSelectedIndex(clamped);
-      if (scroll) {
-        const useAuto = reduce || instant;
-        programmaticScrollUntil = performance.now() + (useAuto ? 260 : 420);
-        if (useAuto) {
-          wheel.scrollLeft = clamped * getStopW();
-        } else {
-          wheel.scrollTo({
-            left: clamped * getStopW(),
-            behavior: "smooth"
-          });
-        }
-      }
-      updateWheelVisuals();
     };
 
     modeBtns.forEach((btn) => {
@@ -295,228 +454,13 @@
         pomodoroSetDone = false;
         H.setFocusMode(timerMode);
         if (timerMode === "pomodoro") {
-          const idx25 = options.findIndex((o) => Number(o.dataset.value) === 25);
-          if (idx25 >= 0) commitIndex(idx25, true, true);
+          setSelectedMin(25);
         } else {
           syncFtEmbedCode();
           renderTimer();
         }
       });
     });
-
-    if (wheel && options.length) {
-      let wheelRaf = null;
-      let settleTimer = null;
-      let momentumRaf = null;
-      let drag = null;
-      let moved = false;
-
-      const cancelMomentum = () => {
-        if (momentumRaf) {
-          cancelAnimationFrame(momentumRaf);
-          momentumRaf = null;
-        }
-        wheel.classList.remove("is-momentum");
-      };
-
-      const snapToNearest = () => {
-        const stopW = getStopW();
-        const targetIdx = Math.max(0, Math.min(options.length - 1, Math.round(wheel.scrollLeft / stopW)));
-        if (reduce) {
-          commitIndex(targetIdx, true, true);
-          return;
-        }
-        const targetLeft = targetIdx * stopW;
-        cancelMomentum();
-        wheel.classList.add("is-momentum");
-        let lastT = performance.now();
-        const step = (now) => {
-          const dt = Math.min(0.05, (now - lastT) / 1000);
-          lastT = now;
-          const diff = targetLeft - wheel.scrollLeft;
-          if (Math.abs(diff) < 0.6) {
-            wheel.scrollLeft = targetLeft;
-            wheel.classList.remove("is-momentum");
-            momentumRaf = null;
-            commitIndex(targetIdx, false);
-            return;
-          }
-          wheel.scrollLeft += diff * Math.min(1, dt * 14);
-          setSelectedIndex(Math.round(wheel.scrollLeft / stopW));
-          updateWheelVisuals();
-          momentumRaf = requestAnimationFrame(step);
-        };
-        momentumRaf = requestAnimationFrame(step);
-      };
-
-      const startMomentum = (initialVx) => {
-        cancelMomentum();
-        if (reduce || Math.abs(initialVx) <= 60) {
-          snapToNearest();
-          return;
-        }
-        wheel.classList.add("is-momentum");
-        let v = Math.max(-2200, Math.min(2200, initialVx));
-        let lastT = performance.now();
-        const maxScroll = (options.length - 1) * getStopW();
-        const step = (now) => {
-          const dt = Math.min(0.05, (now - lastT) / 1000);
-          lastT = now;
-          v *= Math.exp(-dt / 0.28);
-          const next = wheel.scrollLeft + v * dt;
-          if (next <= 0 || next >= maxScroll) {
-            wheel.scrollLeft = Math.max(0, Math.min(maxScroll, next));
-            momentumRaf = null;
-            snapToNearest();
-            return;
-          }
-          wheel.scrollLeft = next;
-          setSelectedIndex(Math.round(next / getStopW()));
-          updateWheelVisuals();
-          if (Math.abs(v) < 32) {
-            momentumRaf = null;
-            snapToNearest();
-            return;
-          }
-          momentumRaf = requestAnimationFrame(step);
-        };
-        momentumRaf = requestAnimationFrame(step);
-      };
-
-      commitIndex(selectedIdx, true, true);
-
-      const syncInitialPosition = () => {
-        if (!userMovedWheel && !H.state.focusActive && wheel) {
-          programmaticScrollUntil = performance.now() + 260;
-          wheel.scrollLeft = selectedIdx * getStopW();
-          updateWheelVisuals();
-        }
-      };
-      document.fonts?.ready?.then(syncInitialPosition);
-      addEventListener("load", syncInitialPosition);
-
-      wheel.addEventListener("scroll", () => {
-        if (!wheelRaf) {
-          wheelRaf = requestAnimationFrame(() => {
-            wheelRaf = null;
-            if (!momentumRaf) {
-              setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
-            }
-            updateWheelVisuals();
-          });
-        }
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(() => {
-          if (drag || momentumRaf || performance.now() < programmaticScrollUntil) return;
-          const settled = Math.max(0, Math.min(options.length - 1, Math.round(wheel.scrollLeft / getStopW())));
-          commitIndex(settled, true, reduce);
-        }, 120);
-      });
-
-      wheel.addEventListener("touchstart", () => {
-        userMovedWheel = true;
-        programmaticScrollUntil = 0;
-        cancelMomentum();
-      }, { passive: true });
-
-      wheel.addEventListener("pointerdown", (e) => {
-        userMovedWheel = true;
-        programmaticScrollUntil = 0;
-        cancelMomentum();
-        if (e.pointerType === "touch" || e.button !== 0) return;
-        drag = {
-          id: e.pointerId,
-          x0: e.clientX,
-          left0: wheel.scrollLeft,
-          lastX: e.clientX,
-          lastT: performance.now(),
-          vx: 0
-        };
-        moved = false;
-      });
-      wheel.addEventListener("pointermove", (e) => {
-        if (!drag || e.pointerId !== drag.id) return;
-        const now = performance.now();
-        const dt = Math.max(0.001, (now - drag.lastT) / 1000);
-        const instVx = -((e.clientX - drag.lastX) / dt);
-        drag.vx = instVx * 0.65 + drag.vx * 0.35;
-        drag.lastX = e.clientX;
-        drag.lastT = now;
-
-        const dx = e.clientX - drag.x0;
-        if (!moved && Math.abs(dx) > 4) {
-          moved = true;
-          wheel.classList.add("is-dragging");
-          try { wheel.setPointerCapture(e.pointerId); } catch {}
-        }
-        if (moved) {
-          wheel.scrollLeft = drag.left0 - dx;
-          setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
-          updateWheelVisuals();
-        }
-      });
-      const endDrag = () => {
-        if (!drag) return;
-        const releaseVx = performance.now() - drag.lastT < 90 ? drag.vx : 0;
-        drag = null;
-        wheel.classList.remove("is-dragging");
-        if (moved) startMomentum(releaseVx);
-      };
-      wheel.addEventListener("pointerup", endDrag);
-      wheel.addEventListener("pointercancel", endDrag);
-
-      const handleWheelStep = (e) => {
-        if (H.state.focusActive) return;
-        const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if (!raw) return;
-        e.preventDefault();
-        cancelMomentum();
-        if (e.deltaMode === 1) {
-          commitIndex(selectedIdx + Math.sign(raw), true);
-        } else {
-          wheel.scrollLeft += raw * 0.9;
-          setSelectedIndex(Math.round(wheel.scrollLeft / getStopW()));
-          updateWheelVisuals();
-        }
-      };
-      (watchWrap || wheel).addEventListener("wheel", handleWheelStep, { passive: false });
-      clockWrap?.addEventListener("wheel", handleWheelStep, { passive: false });
-
-      wheel.addEventListener("click", (e) => {
-        if (moved) { moved = false; return; }
-        const opt = e.target.closest("[role='option']");
-        if (opt) commitIndex(options.indexOf(opt), true);
-      });
-
-      wheel.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-          e.preventDefault();
-          commitIndex(selectedIdx + 1, true, true);
-        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-          e.preventDefault();
-          commitIndex(selectedIdx - 1, true, true);
-        } else if (e.key === "PageDown") {
-          e.preventDefault();
-          commitIndex(selectedIdx + 5, true, true);
-        } else if (e.key === "PageUp") {
-          e.preventDefault();
-          commitIndex(selectedIdx - 5, true, true);
-        } else if (e.key === "Home") {
-          e.preventDefault();
-          commitIndex(0, true, true);
-        } else if (e.key === "End") {
-          e.preventDefault();
-          commitIndex(options.length - 1, true, true);
-        }
-      });
-
-      addEventListener("resize", () => {
-        if (!H.state.focusActive) {
-          wheel.scrollLeft = selectedIdx * getStopW();
-          updateWheelVisuals();
-        }
-      });
-    }
 
     const playChime = () => {
       if (typeof H.playChime === "function") {
@@ -563,19 +507,98 @@
       }
     };
 
-    if (placeSelect) {
-      placeSelect.addEventListener("change", () => {
-        const livePlay = H.state.focusActive && !H.state.focusPaused;
-        applySoundChoice(placeSelect.value, livePlay, true);
-      });
-    }
-
-    quickPlaceBtns.forEach((btn) => {
+    qa("[data-ft-place-open]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const livePlay = H.state.focusActive && !H.state.focusPaused;
-        applySoundChoice(`place:${btn.dataset.quickPlace}`, livePlay, true);
+        updateChoiceStates(H.state);
+        placeDialog?.showModal();
       });
     });
+    placeDialog?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ft-place-choice]");
+      if (!btn) return;
+      const livePlay = H.state.focusActive && !H.state.focusPaused;
+      applySoundChoice(btn.dataset.ftPlaceChoice, livePlay, true);
+      placeDialog.close();
+      renderTimer();
+    });
+
+    qa("[data-ft-sounds-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        renderSounds(H.state);
+        soundsDialog?.showModal();
+      });
+    });
+
+    if (soundsDialog) {
+      const writeLevel = (id, percent) => {
+        const inMix = H.state?.mix?.some((l) => l.id === id);
+        if (inMix) H.setVolume(id, percent / 100);
+        else if (H.addLayer) H.addLayer(id, percent / 100);
+      };
+      soundsDialog.addEventListener("input", (e) => {
+        const input = e.target.closest("[data-level-input]");
+        if (!input) return;
+        const row = input.closest("[data-level]");
+        const v = Math.max(0, Math.min(100, Math.round(+input.value)));
+        row?.style.setProperty("--v", v);
+        const num = row?.querySelector("[data-level-num]");
+        if (num) num.textContent = v;
+        writeLevel(input.dataset.levelInput, v);
+      });
+      let lvlDrag = null;
+      soundsDialog.addEventListener("pointerdown", (e) => {
+        const text = e.target.closest(".level__text");
+        if (!text || e.target.closest("a")) return;
+        const row = text.closest("[data-level]");
+        lvlDrag = {
+          id: e.pointerId,
+          row,
+          text,
+          x0: e.clientX,
+          y0: e.clientY,
+          vol: +(row?.style.getPropertyValue("--v") || 0),
+          touch: e.pointerType !== "mouse"
+        };
+        try {
+          text.setPointerCapture(e.pointerId);
+        } catch {}
+      });
+      soundsDialog.addEventListener("pointermove", (e) => {
+        if (!lvlDrag || e.pointerId !== lvlDrag.id || !lvlDrag.row) return;
+        const d = lvlDrag.touch ? e.clientX - lvlDrag.x0 : e.clientY - lvlDrag.y0;
+        const v = Math.max(0, Math.min(100, Math.round(lvlDrag.vol + d * 0.35)));
+        lvlDrag.row.style.setProperty("--v", v);
+        const num = lvlDrag.row.querySelector("[data-level-num]");
+        if (num) num.textContent = v;
+        const input = lvlDrag.row.querySelector("[data-level-input]");
+        if (input) input.value = v;
+        writeLevel(input?.dataset.levelInput, v);
+      });
+      const endLvlDrag = () => {
+        lvlDrag = null;
+      };
+      soundsDialog.addEventListener("pointerup", endLvlDrag);
+      soundsDialog.addEventListener("pointercancel", endLvlDrag);
+      soundsDialog.addEventListener("change", (e) => {
+        const input = e.target.closest("[data-level-input]");
+        if (input) window.HushTrack?.("mixer_customized", { action: "volume", sound_id: input.dataset.levelInput });
+      });
+      soundsDialog.addEventListener("click", (e) => {
+        const rem = e.target.closest("[data-ft-remove]");
+        if (rem) {
+          window.HushTrack?.("mixer_customized", { action: "remove", sound_id: rem.dataset.ftRemove });
+          H.removeLayer(rem.dataset.ftRemove);
+          renderSounds(H.state);
+          return;
+        }
+        const add = e.target.closest("[data-ft-add-sound]");
+        if (add) {
+          window.HushTrack?.("mixer_customized", { action: "add", sound_id: add.dataset.ftAddSound });
+          H.addLayer(add.dataset.ftAddSound);
+          renderSounds(H.state);
+        }
+      });
+    }
 
     if (startBtn) {
       startBtn.addEventListener("click", () => {
@@ -622,6 +645,16 @@
       });
     }
 
+    if (doneStayBtn) {
+      doneStayBtn.addEventListener("click", () => {
+        sessionCompleted = false;
+        pomodoroSetDone = false;
+        timerPhase = "focus";
+        timerCycle = 1;
+        renderTimer();
+      });
+    }
+
     if (endBtn) {
       endBtn.addEventListener("click", () => {
         sessionCompleted = false;
@@ -629,10 +662,6 @@
         timerPhase = "focus";
         timerCycle = 1;
         H.endFocusSession();
-        requestAnimationFrame(() => {
-          if (wheel) wheel.scrollLeft = selectedIdx * getStopW();
-          updateWheelVisuals();
-        });
         renderTimer();
       });
     }
@@ -641,7 +670,7 @@
       const was = document.body.classList.contains("is-focus-mode");
       document.body.classList.toggle("is-focus-mode", on);
       if (focusToggleBtn) focusToggleBtn.setAttribute("aria-pressed", String(on));
-      if (focusModeLabel) focusModeLabel.textContent = on ? "Exit focus" : "Focus view";
+      if (focusModeLabel) focusModeLabel.textContent = on ? "Exit full view" : "Full view";
       if (was !== Boolean(on)) {
         window.HushTrack?.("focus_view_toggled", { active: Boolean(on) });
       }
@@ -659,7 +688,7 @@
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
 
       if (e.code === "Space") {
-        if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY" || e.target?.closest("[role='listbox']")) return;
+        if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY") return;
         e.preventDefault();
         startBtn?.click();
       } else if (e.code === "KeyR" && H.state.focusActive) {
@@ -669,44 +698,15 @@
         e.preventDefault();
         setFocusMode(!document.body.classList.contains("is-focus-mode"));
       } else if (e.key === "Escape" && document.body.classList.contains("is-focus-mode")) {
+        if (document.querySelector("dialog[open]")) return;
         const navMenu = q("details.nav-menu");
         if (!navMenu?.open) setFocusMode(false);
       }
     });
 
-    let clockHaloRaf = null;
-    const syncClockHalo = () => {
-      if (clockHalo && H.state.playing && !document.hidden && !reduce) {
-        if (!clockHaloRaf) {
-          const step = () => {
-            if (!H.state.playing || document.hidden || reduce) {
-              clockHaloRaf = null;
-              return;
-            }
-            const l = H.level();
-            clockHalo.style.transform = `scale(${1 + l * 0.14})`;
-            clockHalo.style.opacity = String(0.28 + l * 0.55);
-            clockHaloRaf = requestAnimationFrame(step);
-          };
-          clockHaloRaf = requestAnimationFrame(step);
-        }
-      } else {
-        if (clockHaloRaf) {
-          cancelAnimationFrame(clockHaloRaf);
-          clockHaloRaf = null;
-        }
-        if (clockHalo) {
-          clockHalo.style.transform = "scale(1)";
-          clockHalo.style.opacity = "";
-        }
-      }
-    };
-    document.addEventListener("visibilitychange", syncClockHalo);
-
     document.addEventListener("hush:tick", renderTimer);
     document.addEventListener("hush:change", () => {
       renderTimer();
-      syncClockHalo();
       syncFtEmbedCode();
     });
     document.addEventListener("hush:focus-end", (e) => {
@@ -733,7 +733,6 @@
         sessionCompleted = true;
       }
       renderTimer();
-      syncClockHalo();
     });
     document.addEventListener("hush:focus-required", () => {
       if (!startBtn) return;
@@ -762,9 +761,11 @@
       });
     }
 
+    // Seed the sounds signature from the server-rendered levels so the first
+    // hush:change does not rebuild (and rebind) them.
+    soundsSig = `${H.state.place.id}|${H.state.mix.map((l) => l.id).join(",")}`;
     syncFtEmbedCode();
     renderTimer();
-    syncClockHalo();
   }
 
   // 2b. Embeddable Focus Timer (/embed/focus-timer/)
@@ -772,19 +773,35 @@
   if (embedFtRoot) {
     const params = new URLSearchParams(location.search);
     const rawDur = Number(params.get("d"));
-    const embedMin = Number.isFinite(rawDur) && rawDur > 0 ? Math.max(5, Math.min(30, Math.round(rawDur))) : 25;
+    const embedMinInit = Number.isFinite(rawDur) && rawDur > 0 ? Math.max(5, Math.min(30, Math.round(rawDur))) : 25;
 
     const dispEl = q("[data-embed-ft-display]", embedFtRoot);
     const statusEl = q("[data-embed-ft-status]", embedFtRoot);
     const startBtn = q("[data-embed-ft-start]", embedFtRoot);
+    const startLabelEl = q("[data-embed-ft-start-label]", embedFtRoot);
     const resetBtn = q("[data-embed-ft-reset]", embedFtRoot);
     const muteBtn = q("[data-embed-ft-mute]", embedFtRoot);
+    const muteLabelEl = q("[data-embed-ft-mute-label]", embedFtRoot);
+    const embedDropCol = q("[data-ft-dropcol]", embedFtRoot);
+    const embedSlider = q("[data-ft-duration]", embedFtRoot);
+    const embedPlaceEl = q("[data-mix-place]", embedFtRoot);
+    const syncEmbedArt = setupArt(embedFtRoot);
 
     let embedCompleted = false;
-    const fmtEmbed = (sec) => {
-      const s = Math.max(0, Math.ceil(sec));
-      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    };
+    let embedMin = embedMinInit;
+    let lastEmbedDisplay = "";
+
+    const embedSliderCtl = bindDropSlider({
+      zone: embedDropCol,
+      slider: embedSlider,
+      enabled: () => !H.state.focusActive,
+      onChange: (m) => {
+        embedMin = clampMin(m);
+        embedCompleted = false;
+        renderEmbedFt();
+      }
+    });
+    embedSliderCtl.sync(embedMin);
 
     const playEmbedChime = () => {
       if (typeof H.playChime === "function") {
@@ -824,15 +841,27 @@
             ? 0
             : embedMin * 60;
 
-      if (dispEl) dispEl.textContent = fmtEmbed(remSec);
+      const displayTxt = fmt(remSec);
+      if (dispEl && displayTxt !== lastEmbedDisplay) {
+        lastEmbedDisplay = displayTxt;
+        dispEl.textContent = displayTxt;
+      }
+      embedSliderCtl.setDrop(embedCompleted && !active ? 0 : active ? remSec / 60 : embedMin);
+      if (embedSlider) embedSlider.disabled = active;
+      if (embedDropCol) embedDropCol.classList.toggle("is-inert", active);
       if (resetBtn) resetBtn.hidden = !active;
       if (muteBtn) {
         muteBtn.setAttribute("aria-pressed", String(Boolean(s.muted)));
-        muteBtn.textContent = s.muted ? "Muted" : "Audio on";
+        if (muteLabelEl) muteLabelEl.textContent = s.muted ? "Muted" : "Audio on";
       }
       if (startBtn) {
-        startBtn.textContent = running ? "Pause" : paused ? "Resume" : embedCompleted ? "Start again" : "Start";
+        startBtn.setAttribute("aria-pressed", String(running));
+        const label = running ? "Pause" : paused ? "Resume" : embedCompleted ? "Start again" : "Start";
+        if (startLabelEl) startLabelEl.textContent = label;
+        else startBtn.textContent = label;
       }
+      if (embedPlaceEl) embedPlaceEl.textContent = s.place.name;
+      syncEmbedArt(s.place.artId || s.place.id);
       if (statusEl) {
         statusEl.textContent = running
           ? s.loading
@@ -881,5 +910,4 @@
 
     renderEmbedFt();
   }
-
 })();
