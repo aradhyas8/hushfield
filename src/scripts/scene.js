@@ -33,13 +33,22 @@
         path.style.strokeDasharray = `${cur} ${len}`;
         const p = path.getPointAtLength(cur);
         if (drop) { drop.setAttribute("cx", p.x); drop.setAttribute("cy", p.y); }
+        if (ripples) ripples.style.opacity = cur >= len - 1 ? "1" : "0";
         if (Math.abs(target - cur) > 0.01) raf = requestAnimationFrame(frame);
+      };
+      // the path only ever goes down, so a height maps to one length
+      const lengthAt = (y) => {
+        let lo = 0, hi = len;
+        for (let i = 0; i < 20; i++) {
+          const mid = (lo + hi) / 2;
+          if (path.getPointAtLength(mid).y < y) lo = mid; else hi = mid;
+        }
+        return hi;
       };
       const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
       const measure = () => {
         const r = scene.getBoundingClientRect();
-        const lead = innerHeight * 0.56;
-        target = Math.max(0, Math.min(len, ((lead - r.top) / r.height) * len));
+        target = lengthAt(((innerHeight * 0.56 - r.top) / r.height) * path.ownerSVGElement.viewBox.baseVal.height);
         if (visible) kick();
       };
       addEventListener("scroll", measure, { passive: true });

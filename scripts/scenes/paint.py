@@ -128,9 +128,26 @@ def home(p):
         p.put(g(c(name, 0, y0 / 1800, 1, h, fx), *look), y, top, bottom)
     p.put(g(c("under-the-surface", 0, 30 / 1800, 1, 1260), .55, .85, (.75, 1, 1.05), 1.1), 7640, 26, 700, 16)
     for q in ([(300, 420, 420, 260, .3), (300, 1960, 420, 210, .6), (300, 3190, 420, 190, .6), (300, 3760, 420, 150, .5), (300, 4190, 400, 130, .4), (300, 4480, 420, 200, .55), (300, 5160, 400, 200, .5), (300, 6290, 400, 190, .5), (300, 7440, 400, 150, .4), (300, 8010, 400, 180, .35)] if p.phone else
-              [(1010, 1960, 520, 210, .62), (1010, 3190, 560, 190, .6), (330, 4470, 520, 230, .55), (340, 3760, 420, 130, .5), (250, 5140, 430, 260, .5), (1090, 6290, 430, 220, .45), (980, 7440, 430, 150, .4), (300, 8010, 430, 210, .35), (1320, 3560, 200, 90, .8)]):
+              [(1010, 1960, 520, 210, .62), (1010, 3190, 560, 190, .6), (330, 4470, 520, 230, .55), (340, 3760, 420, 130, .5), (250, 5140, 430, 260, .5), (1090, 6290, 430, 220, .45), (980, 7440, 430, 150, .4), (300, 8010, 430, 210, .35), (1325, 3500, 170, 130, .97)]):
         p.pool(*q)
     p.end(8050, 800)
+
+
+def grain(p, height):
+    """colour noise drawn as what it is: fine and pale to coarse and brown, left to right (white, pink, soft brown, deep brown)"""
+    h = px(height); x = torch.linspace(0, 1, p.W, device=D)[None]
+    raw = torch.randn(1, 1, h, p.W, generator=p.gen, device=D)
+    im = torch.zeros(h, p.W, 3, device=D)
+    for i, (size, col) in enumerate(zip((2, 3, 6, 13), [(.62, .66, .66), (.62, .42, .40), (.42, .24, .13), (.20, .105, .05)])):
+        b = F.interpolate(raw[..., : h // size + 2, : p.W // size + 2], size=(h, p.W), mode="bicubic")[0, 0]
+        im += (1 - (x * 3 - i).abs()).clamp(0, 1)[..., None] * torch.tensor(col, device=D) * (.16 + .05 * b / b.std()).clamp(min=0)[..., None]
+    return im
+
+
+def noise_lab(p):
+    p.put(grain(p, 1300), 0, 0, 0)
+    p.pool(p.width / 2, 20, p.width * .9, 150, .6); p.pool(p.width / 2, 760, p.width * .8, 330, .5)
+    p.end(900, 380)
 
 
 def sounds(p):
@@ -145,21 +162,14 @@ def sounds(p):
     ]:
         p.put(g(c(name, *box[:4], box[4]), *look), y, top, bottom)
     p.put(g(c("under-the-surface", 0, .02, 1, 1100), .5, .85, (.75, 1, 1.05), 1.1), 4270, 26, 420, 16)
-    # colour noise drawn as what it is: grain, finer and paler to coarser and browner
-    h = px(900); x = torch.linspace(0, 1, p.W, device=D)[None]
-    raw = torch.randn(1, 1, h, p.W, generator=p.gen, device=D)
-    im = torch.zeros(h, p.W, 3, device=D)
-    for i, (size, col) in enumerate(zip((2, 3, 6, 13), [(.62, .66, .66), (.62, .42, .40), (.42, .24, .13), (.20, .105, .05)])):
-        b = F.interpolate(raw[..., : h // size + 2, : p.W // size + 2], size=(h, p.W), mode="bicubic")[0, 0]
-        im += (1 - (x * 3 - i).abs()).clamp(0, 1)[..., None] * torch.tensor(col, device=D) * (.16 + .05 * b / b.std()).clamp(min=0)[..., None]
-    p.put(im, 4830, 340, 360)
+    p.put(grain(p, 900), 4830, 340, 360)
     for q in ([(300, y, 400, r, d) for y, r, d in [(420, 330, .55), (1300, 220, .5), (2080, 150, .5), (2720, 220, .55), (3380, 210, .6), (3990, 230, .5), (4640, 110, .2), (5170, 200, .5)]] if p.phone else
               [(420, 480, 760, 300, .55), (1040, 1290, 560, 220, .5), (1100, 2080, 420, 150, .5), (430, 2700, 640, 220, .55), (1040, 3360, 560, 220, .62), (430, 3930, 620, 210, .5), (720, 5130, 760, 180, .5)]):
         p.pool(*q)
     p.end(5330, 300)
 
 
-SCENES = {"home": (9280, home), "sounds": (5700, sounds)}
+SCENES = {"home": (9280, home), "sounds": (5700, sounds), "noise": (1300, noise_lab)}
 SCENES |= {name: (HERO + STEP * len(v[2]) + 120, lambda p, name=name: place(p, name)) for name, v in PLACES.items()}
 
 

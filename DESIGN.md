@@ -82,7 +82,7 @@ Headings are balanced (`text-wrap: balance`). Text measure is 34rem at most.
 | `renderPlay({ label, attrs, size })` | Orange circle button with play and pause icon and a visible text label. Uses the engine's existing `data-toggle-play` contract |
 | `renderAct({ icon, label, href, attrs })` | Small stroke icon plus label, link or button. No underline. Hover: icon moves 2px, label to full ink. Minimum 44px touch height |
 | `renderActs([...])` | Row of acts, wraps |
-| `renderLevel({ soundId, name, vol, short, thread })` | A sound name whose size follows its volume, gold volume number, and a real `<input type="range">` (0 to 100) inside it. Drag up/down or left/right, arrow keys, screen readers: all through the range input. `levels.js` binds it to `Hush.setVolume` |
+| `renderLevel({ soundId, name, vol, short, thread })` | A sound name whose size follows its volume, gold volume number, and a real `<input type="range">` (0 to 100) inside it. Mouse: drag down to bring it closer (louder). Touch: drag sideways. Arrow keys, screen readers: all through the range input. `levels.js` binds it to `Hush.setVolume` |
 | `renderBlend({ items, className })` | Two to four place pictures side by side that melt into each other through the torn masks; stacked on phones. Items: `{ art, x, href, name, short }` |
 | `renderNames({ label, lead, names })` | Gold category label, lead name, grid of second-level names |
 | `renderBed({ heading, placement })` | Closing: heading, iPhone and Android acts (`data-link`, `data-placement` kept), QR hand-off on desktop as a quiet line, small print. Carries `id="get"` |

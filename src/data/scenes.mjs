@@ -3,6 +3,7 @@
 export const SCENES = {
   "home": { h: 9280, slice: 1160, n: 8 },
   "sounds": { h: 5700, slice: 1160, n: 5 },
+  "noise": { h: 1300, slice: 1160, n: 2 },
   "corner-table-rain-outside": { h: 3820, slice: 1160, n: 4 },
   "storm-on-the-roof": { h: 3820, slice: 1160, n: 4 },
   "apartment-after-midnight": { h: 2940, slice: 1160, n: 3 },
@@ -22,3 +23,5 @@ export const sceneSlice = (id, k, phone = false) => `/assets/scenes/${id}-${k}${
 export const placeArt = (id, small = false) => `/assets/scenes/art-${id}${small ? "-sm" : ""}.webp`;
 // Soft torn edge masks (alpha). x: left and right edges, y: top and bottom edges.
 export const MASKS = { x: "/assets/scenes/torn-x.webp", y: "/assets/scenes/torn-y.webp" };
+// Vertical focus of each place picture (object-position y, %) when it fills a wide screen.
+export const ART_Y = { "corner-table-rain-outside": 10, "storm-on-the-roof": 16, "apartment-after-midnight": 28, "room-above-a-wet-street": 44, "top-floor-in-the-rain": 24, "fireside-rain-on-the-glass": 52, "empty-office-rain-outside": 75, "below-the-falls": 36, "streamside-fire-at-dusk": 82, "the-waters-edge": 80, "dunes-after-dark": 28, "under-the-surface": 0 };

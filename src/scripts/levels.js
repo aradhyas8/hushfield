@@ -1,5 +1,5 @@
 /* Volume levels: name size follows volume (--v), gold number, native range input.
-   Drag the name (vertical with mouse, horizontal on touch via touch-action: pan-y),
+   Drag the name (mouse: down is closer and louder, horizontal on touch via touch-action: pan-y),
    arrow keys, or a screen reader — all write through window.Hush.setVolume. */
 (() => {
   const H = window.Hush;
@@ -52,7 +52,7 @@
       });
       text.addEventListener("pointermove", (e) => {
         if (!dragging) return;
-        const d = touch ? e.clientX - startX : startY - e.clientY;
+        const d = touch ? e.clientX - startX : e.clientY - startY;
         const v = clamp(startVol + d * 0.35);
         sync(v);
         if (input) input.value = v;
