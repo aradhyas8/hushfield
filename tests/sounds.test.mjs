@@ -55,14 +55,17 @@ test("sounds pages: index lists every sound once in mockup groups, all detail pa
   const order = ["Rain and storms", "Nature and night", "Fire and warmth", "Indoor spaces", "Mechanical and room", "Water and coast", "Ambient and tonal", "Color noise"];
   const labels = [...html.matchAll(/<p class="label">([^<]+)<\/p>/g)].map((m) => m[1]);
   assert.deepEqual(labels, order, "category groups in mockup order");
-  const plays = [...html.matchAll(/<button class="snd__btn"[^>]*data-sound-play="([^"]+)"[^>]*aria-pressed="false"[^>]*>.*?<\/span>([^<]+)<\/button>/g)];
+  const plays = [...html.matchAll(/<button class="snd__btn"[^>]*data-sound-play="([^"]+)"[^>]*aria-pressed="false"[^>]*>.*?<span class="snd__name">([^<]+)<\/span><\/button>/g)];
   assert.equal(plays.length, 33, "all sound names are buttons in the HTML");
   for (const [, id, name] of plays) assert.equal(name, SOUNDS[id].name, `visible name for ${id}`);
   assert.equal(new Set(plays.map((m) => m[1])).size, 33);
+  assert.equal((html.match(/class="snd__glyph"/g) || []).length, 33, "every name has a reserved play/pause slot before it");
   const abouts = [...html.matchAll(/<a class="snd__about" href="\/sounds\/([^/]+)\/" aria-label="About ([^"]+)"/g)];
   assert.equal(abouts.length, 33, "every sound has an About link in the HTML");
   for (const [, id, label] of abouts) assert.equal(label, SOUNDS[id].name);
+  assert.ok(!html.includes("snd__about-icon"), "About links use text, not the old chain-link icon");
   assert.ok(html.includes('<h1 class="sound-title">Every sound, on its own.</h1>'), "index h1");
+  assert.ok(html.includes('<p class="sounds-hint">Tap a name to hear it.</p>'), "index hint under the title");
   assert.ok(html.indexOf("Put four together.") > html.lastIndexOf('class="snd-rest"'), "mixer close sits after the noise group");
   assert.ok(/<a class="act" href="\/mix\/"[^>]*>.*?Open Sound Mixer<\/span><\/a>/.test(html), "mixer act");
   for (const [id, s] of Object.entries(SOUNDS)) {
