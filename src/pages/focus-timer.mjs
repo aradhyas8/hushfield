@@ -7,7 +7,6 @@ import { ICONS } from "../templates/icons.mjs";
 import {
   renderAbout,
   renderAct,
-  renderActs,
   renderBed,
   renderLevel,
   renderPlay
@@ -190,16 +189,15 @@ function buildFocusTimerPage() {
 
     ${renderAbout({
       heading: "Ambient Focus Timer, without an account",
-      html: `<p>Browser sessions run 5 to 30 minutes with no ads or account. Take every Place offline with saved custom mixes on iOS and Android.</p>
-      <p>Pull the drop up for longer, down for shorter. When the countdown reaches 0:00 the audio fades gently, and the drop lands. In Pomodoro mode each 25 minute focus block is followed by a 5 minute break, for four cycles.</p>
-      ${renderActs([
-        { label: "Noise Lab", href: "/noise-generator/" },
-        { label: "Sound Mixer", href: "/mix/" },
-        { label: "All Places", href: "/places/" },
-        { label: "For Studying", href: "/for/concentration/" }
-      ])}
-      <p>Free to download · No account · No third-party ads · Optional Pro Access · <a href="/privacy/">Privacy</a></p>
-      <p>Keyboard: <kbd>Space</kbd> Start / Pause, <kbd>R</kbd> Reset, <kbd>F</kbd> Full view.</p>
+      html: `<p>Browser sessions run 5 to 30 minutes with no ads or account. Pull the drop up for longer, down for shorter; at 0:00 the audio fades and the drop lands.</p>
+      <p class="about__links">
+        <a href="/noise-generator/">Noise Lab</a>
+        <a href="/mix/">Sound Mixer</a>
+        <a href="/places/">All Places</a>
+        <a href="/for/concentration/">For Studying</a>
+        <a href="/privacy/">Privacy</a>
+      </p>
+      <p class="ft-keys">Keyboard: <kbd>Space</kbd> Start / Pause, <kbd>R</kbd> Reset, <kbd>F</kbd> Full view.</p>
       <details data-ft-embed-drawer>
         <summary>Embed this timer</summary>
         <p>Add this focus room and countdown to Notion, Obsidian, or your site.</p>
