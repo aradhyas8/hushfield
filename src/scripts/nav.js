@@ -1,44 +1,33 @@
-/* Global Navigation & Active Link State */
+/* Header state, full-screen menu dialog, and Get-the-app scroll. No-JS fallback:
+   the Menu link points at #site-foot, which lists every link. */
 (() => {
   const path = location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`;
-  document.querySelectorAll(".head-nav a, .nav-panel a").forEach((a) => {
+  document.querySelectorAll(".site-head a[href^='/'], .menu a[href^='/']").forEach((a) => {
     const href = a.getAttribute("href");
     if (href && href !== "/" && (path === href || (href !== "/places/" && href !== "/sounds/" && path.startsWith(href)))) {
       a.setAttribute("aria-current", "page");
-    } else if (href === "/places/" && path === "/places/") {
-      a.setAttribute("aria-current", "page");
-    } else if (href === "/sounds/" && path === "/sounds/") {
-      a.setAttribute("aria-current", "page");
     }
   });
 
-  const navMenu = document.querySelector("details.nav-menu");
-  if (!navMenu) return;
-
-  document.addEventListener("click", (e) => {
-    if (navMenu.open && !navMenu.contains(e.target)) {
-      navMenu.open = false;
-    }
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && navMenu.open) {
-      navMenu.open = false;
-      navMenu.querySelector("summary")?.focus();
-    }
-  });
-
-  navMenu.querySelectorAll("a").forEach((a) => {
-    a.addEventListener("click", () => {
-      navMenu.open = false;
+  const menu = document.querySelector("[data-menu]");
+  if (menu) {
+    document.querySelectorAll("[data-menu-open]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (menu.showModal) menu.showModal();
+        else menu.setAttribute("open", "");
+      });
     });
-  });
+    menu.addEventListener("click", (e) => {
+      if (e.target === menu) menu.close();
+    });
+  }
 
-  // On mobile/tablet, "Get the app" (#get) scrolls directly to the App Store & Google Play buttons
+  // On mobile/tablet, "Get the app" (#get) scrolls directly to the store buttons
   const scrollToStores = (instant = false) => {
     if (window.innerWidth >= 832) return false;
     const getSec = document.getElementById("get");
-    const stores = getSec?.querySelector(".stores");
+    const stores = getSec?.querySelector(".stores, .acts");
     if (!stores) return false;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     stores.scrollIntoView({ behavior: instant || reduce ? "auto" : "smooth", block: "center" });

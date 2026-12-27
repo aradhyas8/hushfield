@@ -10,6 +10,7 @@ import { buildGuidePages } from "../src/pages/guides.mjs";
 import { buildNoiseLabPages } from "../src/pages/noise-lab.mjs";
 import { buildFocusTimerPages } from "../src/pages/focus-timer.mjs";
 import { buildMixPages } from "../src/pages/mix.mjs";
+import { buildKitPage } from "../src/pages/kit.mjs";
 
 const DIST = path.resolve(process.env.HF_DIST || "dist");
 
@@ -73,6 +74,10 @@ export async function buildSite({ loadModules = [] } = {}) {
     writeRoute(page.path.replace(/\/$/, ".html"), page.html);
   }
   register("/404.html", build404Page(), false);
+  if (process.env.HF_KIT === "1") {
+    const kit = buildKitPage();
+    register(kit.path, kit.html, false);
+  }
 
   for (const mod of loadModules) {
     const pages = await mod();

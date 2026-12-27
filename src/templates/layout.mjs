@@ -1,6 +1,75 @@
 import { SITE } from "../data/site.mjs";
 import { PLACES } from "../data/catalog.mjs";
+import { placeArt } from "../data/scenes.mjs";
 import { renderStoreButtons } from "./components.mjs";
+import { ICONS } from "./icons.mjs";
+
+const MENU_BIG = [
+  { label: "Places", href: "/places/" },
+  { label: "Sounds", href: "/sounds/" },
+  { label: "Sound Mixer", href: "/mix/" },
+  { label: "Focus Timer", href: "/focus-timer/" },
+  { label: "Noise Lab", href: "/noise-generator/" }
+];
+const MENU_COLS = [
+  {
+    label: "Listen for",
+    links: [
+      { label: "Sleep", href: "/for/sleep/" },
+      { label: "Focus", href: "/for/focus/" },
+      { label: "Studying", href: "/for/concentration/" },
+      { label: "Relaxing", href: "/for/relax/" },
+      { label: "Masking noise", href: "/for/noise-masking/" }
+    ]
+  },
+  {
+    label: "Compare",
+    links: [
+      { label: "Calm", href: "/compare/calm-alternative/" },
+      { label: "Noisli", href: "/compare/noisli-alternative/" },
+      { label: "Portal", href: "/compare/portal-alternative/" }
+    ]
+  },
+  {
+    label: "Hushfield",
+    links: [
+      { label: "Support", href: "/support/" },
+      { label: "Privacy", href: "/privacy/" },
+      { label: "Terms", href: "/terms/" }
+    ]
+  }
+];
+const FOOTER_LINKS = [
+  ...MENU_BIG.map((l) => ({ label: l.label === "Sound Mixer" ? "Sound Mixer" : l.label, href: l.href })),
+  { label: "For Sleep", href: "/for/sleep/" },
+  { label: "For Focus", href: "/for/focus/" },
+  { label: "Privacy", href: "/privacy/" },
+  { label: "Terms", href: "/terms/" },
+  { label: "Support", href: "/support/" }
+];
+
+function renderMenuDialog() {
+  const big = MENU_BIG.map((l) => `<a href="${l.href}">${escapeHtml(l.label)}</a>`).join("");
+  const cols = MENU_COLS.map(
+    (c) => `<div class="menu__col"><span>${escapeHtml(c.label)}</span>${c.links.map((l) => `<a href="${l.href}">${escapeHtml(l.label)}</a>`).join("")}</div>`
+  ).join("");
+  return `<dialog class="menu" data-menu aria-label="Menu" style="background-image:url(${placeArt("dunes-after-dark")})">
+  <div class="menu__inner">
+    <div class="menu__bar">
+      <a class="menu__word" href="/">hushfield</a>
+      <form method="dialog"><button class="menu__close" type="submit">Close</button></form>
+    </div>
+    <div class="menu__body">
+      <nav class="menu__big" aria-label="Explore Hushfield">${big}</nav>
+      <div class="menu__cols">${cols}</div>
+    </div>
+    <div class="menu__stores acts">
+      <a class="act" href="${SITE.links.appStore}" data-link="appStore" data-placement="menu" target="_blank" rel="noopener"><span class="act__icon">${ICONS.apple}</span><span>iPhone</span></a>
+      <a class="act" href="${SITE.links.googlePlay}" data-link="googlePlay" data-placement="menu" target="_blank" rel="noopener"><span class="act__icon">${ICONS.googlePlay}</span><span>Android</span></a>
+    </div>
+  </div>
+</dialog>`;
+}
 
 export function escapeHtml(str = "") {
   return String(str)
@@ -96,19 +165,18 @@ export function renderLayout({
   <meta name="twitter:title" content="${escapeHtml(fullTitle)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImage)}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/hushfield-serif.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/newsreader.woff2" crossorigin>
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/base.css">
   <link rel="stylesheet" href="/styles/components.css">
+  <link rel="stylesheet" href="/styles/scene.css">
   ${moreStyles}
   ${ldScript}
   <script src="/scripts/nav.js" defer></script>
   ${playerScripts}
   ${moreScripts}
   <script src="/scripts/analytics.js" defer></script>${hasPlayer || content.includes("data-qr-handoff") ? '\n  <script src="/scripts/qr.js" defer></script>' : ""}
+  <script src="/scripts/scene.js" defer></script>${content.includes("data-level") ? '\n  <script src="/scripts/levels.js" defer></script>' : ""}
 </head>
 <body${bodyAttrs ? ` ${bodyAttrs}` : ""}>
   <div class="amb" aria-hidden="true"></div>
@@ -122,50 +190,19 @@ export function renderLayout({
       <a class="head-link" href="/focus-timer/">Focus Timer</a>
     </nav>
     <div class="head-actions">
-      <details class="nav-menu">
-        <summary class="head-link">Explore <svg class="nav-menu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-        <nav class="nav-panel" aria-label="Explore Hushfield">
-          <div class="nav-group">
-            <span>Rooms &amp; Sounds</span>
-            <a href="/places/">Ambient Places</a>
-            <a href="/sounds/">Ambient Sounds</a>
-            <a href="/for/sleep/">For Sleep</a>
-            <a href="/for/focus/">For Focus</a>
-            <a href="/for/concentration/">For Studying</a>
-            <a href="/for/relax/">For Relaxation</a>
-            <a href="/for/noise-masking/">Noise Masking</a>
-          </div>
-          <div class="nav-group">
-            <span>Tools</span>
-            <a href="/noise-generator/">Noise Lab</a>
-            <a href="/focus-timer/">Focus Timer</a>
-            <a href="/mix/">Sound Mixer</a>
-            <span>Compare</span>
-            <a href="/compare/calm-alternative/">vs Calm</a>
-            <a href="/compare/noisli-alternative/">vs Noisli</a>
-            <a href="/compare/portal-alternative/">vs Portal</a>
-          </div>
-        </nav>
-      </details>
       <a class="head-link head-link--cta" href="#get">Get the app</a>
+      <a class="head-link" href="#site-foot" data-menu-open>Menu</a>
     </div>
   </header>
   ${content}
-  <footer class="site-foot">
+  <footer class="site-foot" id="site-foot">
     <a class="logo" href="/"><img src="/assets/brand/hushfield-symbol.svg" alt="" width="28" height="28">hushfield</a>
     <nav aria-label="Footer">
-      <a href="/places/">Places</a>
-      <a href="/sounds/">Sounds</a>
-      <a href="/noise-generator/">Noise Lab</a>
-      <a href="/focus-timer/">Focus Timer</a>
-      <a href="/for/sleep/">For Sleep</a>
-      <a href="/for/focus/">For Focus</a>
-      <a href="/privacy/">Privacy</a>
-      <a href="/terms/">Terms</a>
-      <a href="/support/">Support</a>
+${FOOTER_LINKS.map((l) => `      <a href="${l.href}">${escapeHtml(l.label)}</a>`).join("\n")}
     </nav>
-    <span>© 2026 Hushfield</span>
-  </footer>${playerShell}
+    <span>&copy; 2026 Hushfield</span>
+  </footer>
+  ${renderMenuDialog()}${playerShell}
 </body>
 </html>`;
 }

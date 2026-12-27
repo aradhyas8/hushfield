@@ -1,69 +1,62 @@
-/* Hushfield Global Design Tokens — Refined Typography & OKLCH Night Room System */
+/* Hushfield tokens — "Follow the rain" (DESIGN.md). Every colour, size, space
+   and duration lives here. Old names below keep legacy pages rendering. */
 @font-face {
-  font-family: "Hushfield Serif";
-  src: url("/assets/fonts/hushfield-serif.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Newsreader";
+  src: url("/assets/fonts/newsreader.woff2") format("woff2");
+  font-weight: 300 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/assets/fonts/geist.woff2") format("woff2");
+  font-weight: 400 600;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
-  --color-paper: oklch(16% 0.014 222);
-  --color-paper-2: oklch(20% 0.016 220);
-  --color-paper-3: oklch(24% 0.018 218);
-  --color-rule: oklch(32% 0.016 218);
-  --color-ink: oklch(95% 0.018 82);
-  --color-ink-2: oklch(84% 0.02 78);
-  --color-ink-3: oklch(70% 0.018 72);
-  --color-link: oklch(84% 0.085 68);
-  --color-accent: oklch(54% 0.16 45);
-  --color-accent-hi: oklch(66% 0.16 50);
-  --color-teal: oklch(52% 0.07 170);
-  --color-teal-lo: oklch(30% 0.045 175);
-  --color-thumb: oklch(90% 0.05 80);
-  --color-logo-tile: oklch(22% 0.03 168);
-  --color-scrim: oklch(12% 0.012 222 / 0.82);
-  --color-focus: oklch(76% 0.13 60);
+  --u: max(1px, 100vw / 1440);
+  --color-night: #050c0c;
+  --color-ink: #f6eedd;
+  --color-ink-2: #d6dbd3;
+  --color-ink-3: #aab5af;
+  --color-gold: #efd9ae;
+  --color-accent: #cf6c30;
+  --color-on-accent: #170c05;
+  --color-line: rgb(238 244 241 / .82);
+  --color-focus: #efd9ae;
+  --color-scrim: rgb(5 12 12 / .82);
+  --shadow-text: 0 0 8px rgb(0 0 0 / .7), 0 0 22px rgb(0 0 0 / .65);
 
-  --font-display: "Hushfield Serif", Georgia, serif;
-  --font-body: "Geist", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "Geist", system-ui, sans-serif;
+  --weight-display: 300;
+  --weight-name: 400;
 
-  --text-2xs: 0.6875rem;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-md: 1.0625rem;
-  --text-card: 1.1875rem;
-  --text-card-sm: 1.0625rem;
-  --text-lg: clamp(1.25rem, 1.08rem + 0.55vw, 1.5rem);
-  --text-xl: clamp(1.6rem, 1.3rem + 1.1vw, 2.25rem);
-  --text-display: clamp(2.4rem, 1.6rem + 2.4vw, 3.6rem);
-
+  --text-hero: clamp(2.9rem, 1.6rem + 5.2vw, 6.5rem);
+  --text-lead: clamp(2.5rem, 1.8rem + 3vw, 5rem);
+  --text-title: clamp(2.1rem, 1.8rem + 1vw, 2.75rem);
+  --text-second: clamp(1.3125rem, 1.2rem + .5vw, 1.6875rem);
+  --text-body: 1.0625rem;
+  --text-act: 1.0625rem;
+  --text-quiet: 1rem;
+  --text-label: 1.0625rem;
   --leading-display: 1.06;
-  --leading-heading: 1.12;
-  --leading-body: 1.65;
   --tracking-display: -0.025em;
-  --tracking-heading: -0.02em;
-  --tracking-eyebrow: 0.14em;
+  --tracking-second: -0.01em;
+  --level-factor: 1;
+  --text-word: 1.75rem;
+  --names-min: 17rem;
+
+  --page-x: clamp(1.375rem, 6.6vw, 6rem);
+  --head-x: clamp(1.375rem, 3.9vw, 3.5rem);
+  --play: 4.75rem;
+  --play-sm: 3.75rem;
+  --touch: 44px;
+  --focus-w: 2px;
+  --rule-hair: 1px;
   --measure: 34rem;
-  --measure-lede: 34rem;
-
-  --space-2xs: 0.25rem;
-  --space-xs: 0.5rem;
-  --space-sm: 0.75rem;
-  --space-md: 1.25rem;
-  --space-lg: 2rem;
-  --space-xl: 3.25rem;
-  --space-2xl: 5rem;
-  --space-3xl: 8.5rem;
-  --gutter: clamp(1rem, 4vw, 3.5rem);
-  --section-space: clamp(3.5rem, 6vw, 5.5rem);
-
-  --radius-sm: 10px;
-  --radius-card: 14px;
-  --radius-md: 18px;
-  --radius-lg: 28px;
-  --radius-pill: 999px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
@@ -73,48 +66,87 @@
   --dur-long: 340ms;
   --dur-scene: 1600ms;
 
+  --z-base: 1;
+  --z-scene-line: 2;
+  --z-spot: 3;
+  --z-head: 30;
+  --z-skip: 40;
+  --z-dock: 50;
+  --z-menu: 60;
+
+  /* Legacy names (values moved to the new palette where they map). */
+  --color-paper: var(--color-night);
+  --color-paper-2: #0d1717;
+  --color-paper-3: #14201f;
+  --color-rule: rgb(246 238 221 / .14);
+  --color-link: var(--color-gold);
+  --color-accent-hi: #dc7f42;
+  --color-teal: #4a7d6f;
+  --color-teal-lo: #1d3a34;
+  --color-thumb: var(--color-ink);
+  --color-logo-tile: #0a1d17;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.0625rem;
+  --text-card: 1.1875rem;
+  --text-card-sm: 1.0625rem;
+  --text-lg: clamp(1.25rem, 1.08rem + 0.55vw, 1.5rem);
+  --text-xl: clamp(1.6rem, 1.3rem + 1.1vw, 2.25rem);
+  --text-display: var(--text-hero);
+  --leading-heading: 1.12;
+  --leading-body: 1.65;
+  --tracking-heading: -0.02em;
+  --tracking-eyebrow: 0.14em;
+  --measure-lede: var(--measure);
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1.25rem;
+  --space-lg: 2rem;
+  --space-xl: 3.25rem;
+  --space-2xl: 5rem;
+  --space-3xl: 8.5rem;
+  --gutter: var(--head-x);
+  --section-space: clamp(3.5rem, 6vw, 5.5rem);
+  --radius-sm: 10px;
+  --radius-card: 14px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
   --col: 44rem;
   --max-width: 76rem;
   --amb-opacity: 0.32;
-
-  /* Atmospheric Nocturnal Glows & Surface Depth */
   --atm-sleep-a: oklch(25% 0.055 245 / 0.48);
   --atm-sleep-b: oklch(25% 0.048 196 / 0.34);
   --atm-sleep-c: oklch(23% 0.036 225 / 0.28);
-
   --atm-focus-a: oklch(26% 0.042 204 / 0.46);
   --atm-focus-b: oklch(24% 0.032 178 / 0.32);
   --atm-focus-c: oklch(25% 0.038 212 / 0.26);
-
   --atm-relax-a: oklch(29% 0.072 52 / 0.44);
   --atm-relax-b: oklch(25% 0.048 182 / 0.32);
   --atm-relax-c: oklch(27% 0.056 56 / 0.26);
-
   --atm-mask-a: oklch(24% 0.038 228 / 0.5);
   --atm-mask-b: oklch(26% 0.044 190 / 0.34);
   --atm-mask-c: oklch(22% 0.032 220 / 0.28);
-
   --amb-tint-primary: oklch(27% 0.048 194 / 0.46);
   --amb-tint-secondary: oklch(29% 0.064 52 / 0.34);
   --amb-tint-lower: oklch(25% 0.042 182 / 0.28);
-
-  --amb-glow-cool: radial-gradient(
-    ellipse 68% 54% at 14% 12%,
-    oklch(27% 0.048 194 / 0.46) 0%,
-    oklch(20% 0.028 212 / 0.18) 50%,
-    transparent 78%
-  );
-  --amb-glow-warm: radial-gradient(
-    ellipse 62% 50% at 86% 24%,
-    oklch(29% 0.064 52 / 0.34) 0%,
-    oklch(21% 0.032 48 / 0.14) 48%,
-    transparent 76%
-  );
-
+  --amb-glow-cool: radial-gradient(ellipse 68% 54% at 14% 12%, oklch(27% 0.048 194 / 0.46) 0%, oklch(20% 0.028 212 / 0.18) 50%, transparent 78%);
+  --amb-glow-warm: radial-gradient(ellipse 62% 50% at 86% 24%, oklch(29% 0.064 52 / 0.34) 0%, oklch(21% 0.032 48 / 0.14) 48%, transparent 76%);
   --surface-elevated: color-mix(in oklch, var(--color-paper-2) 90%, oklch(26% 0.022 210));
   --surface-elevated-hi: color-mix(in oklch, var(--color-paper-3) 86%, oklch(30% 0.026 206));
   --surface-sheen: inset 0 1px 0 oklch(95% 0.016 82 / 0.075);
   --surface-sheen-hi: inset 0 1px 0 oklch(95% 0.018 82 / 0.13);
   --surface-glow-radial: radial-gradient(120% 80% at 50% 0%, oklch(34% 0.034 192 / 0.14) 0%, transparent 66%);
   --surface-shadow: 0 24px 60px oklch(6% 0.012 222 / 0.48);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --u: max(.625px, 100vw / 720);
+    --play: 4.125rem;
+    --level-factor: .56;
+  }
 }
