@@ -103,7 +103,7 @@ export function buildHomePage() {
   const elsewhere = PLACES.filter((p) => !FALL.some((f) => f.id === p.id));
 
   const shots = SITE.screenshots
-    .slice(0, 2)
+    .filter((s) => /corner-table-player|\/home\./.test(s.src))
     .map(
       (s) => `<figure class="home-shot">
         <img src="${s.src}" alt="${escapeHtml(s.alt)}" width="390" height="844" loading="lazy">
