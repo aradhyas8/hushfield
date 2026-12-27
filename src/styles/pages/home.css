@@ -1,0 +1,128 @@
+/* Homepage only: hero stack, place positions, elsewhere, app screenshots. */
+
+/* ---- Falling line ---- */
+/* Dashes must be in scene units like the drop, or line and drop drift apart when --u is not 1px. */
+[data-scene="home"] .scene__line-path { vector-effect: none; }
+[data-scene="home"] .scene__line { transition: opacity var(--dur-long) var(--ease-out); }
+[data-scene="home"].is-resting .scene__line { opacity: 0; }
+
+/* The painted end is a touch lighter than the page: melt it into the night. */
+[data-scene="home"] .scene__world { mask-image: linear-gradient(to top, transparent, #000 calc(var(--u) * 240)); }
+
+/* ---- Hero (undoes the old .hero frame, whose class player-ui.js needs) ---- */
+.spot.home-hero {
+  display: block;
+  min-height: 0;
+  overflow: visible;
+  top: clamp(calc(var(--u) * 180), 25vh, calc(var(--u) * var(--y)));
+}
+.home-hero::after { content: none; }
+.home-h1 {
+  font: var(--weight-display) var(--text-hero) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+}
+.home-hero__line { margin-top: var(--space-md); }
+.home-hero__play { margin-top: var(--space-lg); }
+.home-hero .acts { margin-top: var(--space-md); column-gap: var(--space-lg); }
+.home-stores .acts { margin-top: var(--space-xs); }
+.home-stores .act,
+.home-hero [data-intent=""] { color: var(--color-ink-2); }
+.home-hero .act:hover { color: var(--color-ink); }
+.home-picked { margin-top: var(--space-xs); color: var(--color-ink-2); }
+.home-picked b { color: var(--color-ink); font-weight: 500; }
+.home-picked a { color: var(--color-gold); display: inline-flex; align-items: center; min-height: var(--touch); }
+
+/* ---- Places and sounds ---- */
+/* Left blocks end before the line. Right blocks are tied to the picture, not to the window edge. */
+.spot.home-left { left: var(--page-x); right: 50%; }
+.spot.home-mid { left: calc(50% + var(--u) * (var(--x) - 720)); right: var(--space-lg); }
+.home-place__name {
+  font: var(--weight-display) calc(var(--u) * var(--s)) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+.home-place__name a { display: inline-block; padding-block: var(--space-2xs); }
+.home-place__name a:hover { color: var(--color-gold); }
+.home-place .quiet { margin-top: var(--space-xs); color: var(--color-ink); }
+/* Small words over bright water and glass: the shared shadow twice. */
+.home-place :is(.quiet, .act),
+.home-stores .act,
+.home-hint,
+.home-elsewhere .label,
+.home-level sup { text-shadow: var(--shadow-text), var(--shadow-text); }
+.home-place .acts { margin-top: var(--space-xs); column-gap: var(--space-lg); }
+.home-place [aria-pressed="true"] .act__icon svg { fill: currentColor; }
+#tune-h { scroll-margin-top: 50vh; }
+.home-level .level__text { white-space: normal; }
+.home-hint { margin-top: var(--space-xs); font: 500 var(--text-act) / 1.5 var(--font-body); }
+
+/* ---- Below the water ---- */
+.home-elsewhere__names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-xl);
+  max-width: var(--max-width);
+  margin: var(--space-xs) auto 0;
+  padding-inline: var(--page-x);
+}
+.home-elsewhere__names a { display: inline-flex; align-items: center; min-height: var(--touch); }
+
+.home-app {
+  position: relative;
+  z-index: var(--z-spot);
+  margin-top: calc(var(--u) * -300);
+  padding-inline: var(--page-x);
+  color: var(--color-ink-2);
+  font: 400 var(--text-body) / 1.5 var(--font-body);
+  text-align: center;
+}
+.home-app > p { max-width: var(--measure); margin-inline: auto; }
+.home-shots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-lg);
+  max-width: var(--col);
+  margin: var(--space-lg) auto 0;
+}
+.home-shot { margin: 0; }
+.home-shot img {
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.home-shot figcaption { margin-top: var(--space-xs); color: var(--color-ink-3); font-size: var(--text-sm); }
+
+.home-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
+.home-links a { display: inline-flex; align-items: center; min-height: var(--touch); }
+
+/* ---- Narrower than the picture ---- */
+@media (max-width: 1439px) {
+  .spot.home-level--ac { top: calc(var(--u) * var(--ym)); left: auto; right: var(--page-x); }
+}
+@media (max-width: 1100px) {
+  .home-level { --level-factor: .62; }
+}
+
+@media (max-width: 700px) {
+  [data-scene="home"] .scene__line--m { left: 0; transform: none; }
+  .spot.home-hero { top: calc(var(--u) * var(--ym)); padding-inline: var(--space-md); }
+  .home-hero__play { margin-top: var(--space-md); }
+  .home-hero .acts { gap: 0 var(--space-md); }
+  .spot.home-left,
+  .spot.home-mid { left: var(--page-x); right: var(--page-x); }
+  .spot.home-level--ac { left: 40vw; right: auto; }
+  .home-level { --level-factor: .56; }
+  .home-place__name { font-size: calc(var(--u) * (var(--s) + 9)); }
+  .home-place__name a { padding-block: var(--space-xs); }
+  .home-place .quiet { max-width: 16rem; text-wrap: balance; }
+  .home-place .acts { column-gap: var(--space-md); }
+  .home-elsewhere__names { flex-direction: column; align-items: center; }
+  .home-bed { padding-inline: var(--space-md); }
+  .home-bed .bed__fine { font-size: var(--text-sm); }
+  .home-bed .acts { column-gap: var(--space-md); }
+  .home-app { margin-top: calc(var(--u) * -200); }
+  .home-shots { grid-template-columns: repeat(2, 1fr); padding-inline: var(--page-x); }
+}
