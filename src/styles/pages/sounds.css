@@ -108,7 +108,7 @@
   justify-content: center;
   min-width: var(--about);
   min-height: var(--touch);
-  margin-left: var(--space-2xs);
+  margin-left: var(--space-xs);
   color: var(--color-ink-3);
   font: 400 var(--text-quiet) / 1.3 var(--font-body);
   white-space: nowrap;
@@ -123,7 +123,7 @@
 .snd__about:has(+ [aria-pressed="true"]) { opacity: 1; }
 
 .snd-group { width: fit-content; max-width: calc(100vw - 2 * var(--page-x)); }
-.spot--r .snd-group { margin-left: auto; }
+.spot--r :is(.snd-group, .snd--lead) { margin-left: auto; }
 .spot--c .snd-group { margin-inline: auto; }
 
 .snd-rest {
