@@ -1,6 +1,7 @@
 """Paints the continuous scenes for the site on the GPU.
 
-usage: python paint.py <art folder> [scene id ...]      (art folder holds <place-id>.jpg, 4:5, 3840x4800)
+usage: python paint.py <art folder> [scene id ...]      (art folder holds <place-id>.jpg, 4:5, and may
+hold <place-id>-close-<k>.jpg, 6:5, one per sound layer; without it the close-up is cropped from the main picture)
 Writes assets/scenes/<id>-<k>.webp, <id>-<k>-m.webp, art-<place>.webp, torn-*.webp and src/data/scenes.mjs.
 Units: desktop scenes are 1440 units wide, phone scenes 720. Heights are the same in both.
 """
@@ -11,7 +12,7 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT, MANIFEST = ROOT / "assets/scenes", ROOT / "src/data/scenes.mjs"
 D, Q, SLICE = "cuda" if torch.cuda.is_available() else "cpu", 2, 1160
-INK = torch.tensor([.00055, .0032, .0032], device=D)      # linear value of --color-night
+INK = (torch.tensor([5, 12, 12], device=D) / 255) ** 2.2      # --color-night, in the 2.2 gamma that save() undoes
 LUM = torch.tensor([.2126, .7152, .0722], device=D)
 smooth = lambda x: (lambda t: t * t * (3 - 2 * t))(x.clamp(0, 1))
 px = lambda units: int(round(units * Q))
@@ -109,7 +110,9 @@ def place(p, name):
     x = lambda s: (300 if p.phone else 330) if s == "l" else (420 if p.phone else 1110)
     p.put(p.grade(p.crop(name, 0, y0, 1, HERO, fx), exp), 0, 0, 160)
     for k, (x0, y, w, e, f) in enumerate(layers):
-        p.put(p.grade(p.crop(name, x0, y, w, 1200, f), e), STEP * (k + 1) - 140, 260, 160 if k < len(layers) - 1 else 0)
+        close = f"{name}-close-{k}"
+        box = (close, 0, 0, 1) if (p.art / f"{close}.jpg").exists() else (name, x0, y, w)
+        p.put(p.grade(p.crop(*box, 1200, f), e), STEP * (k + 1) - 140, 260, 160 if k < len(layers) - 1 else 0)
     p.pool(x(side) if not p.phone else 300, 560 if p.phone else 690, 520, 260, .68)
     p.pool(p.width / 2, 40, p.width * .8, 80, .5)
     for k in range(len(layers)):
@@ -159,7 +162,7 @@ def sounds(p):
     c, g = p.crop, p.grade
     for name, box, look, y, top, bottom in [
         ("storm-on-the-roof", (.20, .11, .62, 1000, .5), (.95, .7, (.9, 1, 1.1)), 0, 0, 160),
-        ("dunes-after-dark", (0, .07, 1, 1200, .5), (1.05,), 770, 300, 160),
+        ("dunes-after-dark", (0, .07, 1, 1200, .25), (1.05,), 770, 300, 160),
         ("fireside-rain-on-the-glass", (0, .30, .55, 920, .32), (1.0,), 1640, 300, 160),
         ("empty-office-rain-outside", (0, .24, 1, 980, .4), (.95,), 2290, 260, 160),
         ("room-above-a-wet-street", (0, .30, 1, 940, .55), (1.25,), 2960, 260, 160),
