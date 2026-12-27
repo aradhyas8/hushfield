@@ -1,7 +1,7 @@
 import { SOUNDS } from "../data/catalog.mjs";
 import { ART_Y, placeArt } from "../data/scenes.mjs";
 import { escapeHtml } from "../templates/layout.mjs";
-import { renderAbout, renderAct, renderActs, renderLevel } from "../templates/scene.mjs";
+import { renderAct, renderActs, renderLevel } from "../templates/scene.mjs";
 
 const MAX_LAYERS = 4;
 const ADDED_VOLUME = 0.4;
@@ -44,35 +44,6 @@ export function renderLinks(items) {
   return `<ul class="about__links">${items
     .map(({ href, label, note }) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${note ? `<small>${escapeHtml(note)}</small>` : ""}</li>`)
     .join("")}</ul>`;
-}
-
-const FOCUS_APP = {
-  lede: "Browser previews pause at the time limit. Keep your ambient room running all workday, ad-free, screen off, offline, and saved on-device in Hushfield.",
-  perks: [
-    ["Full-length sessions, screen off", "Keep your workspace room playing without browser tab limits or screen lock cutoffs."],
-    ["Offline work & travel", "Download Places for flights, trains, and quiet study anywhere."],
-    ["Mixes you keep", "Save custom 4-layer focus rooms on-device and return to them anytime."],
-    ["Places that live & grow", "Some Places subtly evolve as you listen, with new rooms arriving over time."]
-  ]
-};
-const SLEEP_APP = {
-  lede: "Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.",
-  perks: [
-    ["A sleep timer that fades", "Pick 15 minutes to 2 hours and the sound eases out on its own."],
-    ["Screen-off & offline", "Keep your room playing all night with your phone locked or in airplane mode."],
-    ["Mixes you keep", "Save custom 4-layer rooms on-device and return to them any night."],
-    ["Places that live & grow", "Some Places subtly evolve as you listen, with new rooms arriving over time."]
-  ]
-};
-
-export function renderAppCopy({ mode = "sleep", lede } = {}) {
-  const copy = mode === "focus" ? FOCUS_APP : SLEEP_APP;
-  return renderAbout({
-    heading: "In the Hushfield app",
-    html: `<p>${escapeHtml(lede || copy.lede)}</p>
-      <ul class="about__perks">${copy.perks.map(([title, text]) => `<li><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></li>`).join("")}</ul>
-      <p>Optional Pro Access (3-day free trial on iOS Annual). Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>`
-  });
 }
 
 export const soundLayer = (id) => ({ id, name: SOUNDS[id].name, short: SOUNDS[id].short, href: `/sounds/${id}/` });

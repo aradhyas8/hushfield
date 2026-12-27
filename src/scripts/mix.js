@@ -292,7 +292,7 @@
     if (!W) return;
     const sceneTop = scene.getBoundingClientRect().top;
     const edge = (sel, side) => q(sel, scene).getBoundingClientRect()[side] - sceneTop;
-    const top = edge("[data-mix-top], .mix-bar", "bottom") + (q("[data-mix-top]", scene) ? 20 : 8); // clears the page label; the embed has no room to spare
+    const top = edge("[data-mix-top]", "bottom") + (q(".mix-bar", scene) ? 8 : 20); // clears the page label; the embed has no room to spare
     const bottom = edge("[data-mix-controls]", "top");
     const style = getComputedStyle(levels.values().next().value.root);
     const dropGap = parseFloat(style.paddingTop);
