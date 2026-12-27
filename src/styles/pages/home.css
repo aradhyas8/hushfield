@@ -1,0 +1,89 @@
+/* Homepage only: hero stack, place blocks, levels, elsewhere, screenshots.
+   Colours/sizes from tokens; place name sizes are scene units (mockup --s). */
+
+.home-h1 {
+  font: var(--weight-display) var(--text-hero) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+.home-hero__lede { margin-top: var(--space-sm); }
+.home-hero__play { margin-top: var(--space-md); }
+.home-hero .acts { margin-top: var(--space-md); }
+.home-hero .acts .act:last-child { color: var(--color-ink-2); }
+.home-hero .acts .act:last-child:hover { color: var(--color-ink); }
+.home-picked { color: var(--color-ink-2); margin-top: var(--space-xs); min-height: var(--touch); }
+.home-picked:empty { display: none; }
+.home-picked a { color: var(--color-gold); }
+.home-stores { margin-top: var(--space-sm); }
+.home-stores .act { color: var(--color-ink-2); }
+
+.home-place__name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+.home-place--1 .home-place__name { font-size: calc(var(--u) * 72); }
+.home-place--2 .home-place__name { font-size: calc(var(--u) * 66); }
+.home-place--3 .home-place__name { font-size: calc(var(--u) * 58); }
+.home-place--4 .home-place__name { font-size: calc(var(--u) * 54); }
+.home-place--5 .home-place__name { font-size: calc(var(--u) * 48); }
+.home-place--6 .home-place__name { font-size: calc(var(--u) * 42); }
+.home-place--7 .home-place__name { font-size: calc(var(--u) * 38); }
+.home-place__name a:hover { color: var(--color-gold); }
+.home-place .quiet { margin-top: var(--space-xs); }
+.home-place .act { margin-top: var(--space-xs); }
+
+.home-hint {
+  color: var(--color-ink);
+  font-weight: 500;
+  font-size: var(--text-act);
+}
+
+.home-elsewhere__names { margin-top: var(--space-sm); }
+.home-elsewhere__names a { margin: 0 var(--space-md); display: inline-block; }
+
+.home-shots__line { margin-inline: auto; max-width: var(--measure); }
+.home-shots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  padding-inline: var(--page-x);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 62%, transparent 98%);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 62%, transparent 98%);
+}
+.home-shot { flex: 0 1 calc(var(--u) * 150); margin: 0; text-align: center; }
+.home-shot img { width: 100%; height: auto; }
+.home-shot figcaption {
+  color: var(--color-ink-3);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+  margin-top: var(--space-2xs);
+}
+
+/* Tablet: mid-scene blocks anchored right would overflow at their desktop x. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .spot.spot--l.home-mid[style*="--x:"],
+  .spot.spot--l.home-level--ac[style*="--x:"] {
+    left: auto;
+    right: var(--page-x);
+    text-align: right;
+  }
+  .spot.spot--l.home-mid[style*="--x:"] p,
+  .spot.spot--l.home-level--ac[style*="--x:"] p { margin-left: auto; }
+  .home-mid .acts { justify-content: flex-end; }
+}
+
+/* Phone: every place/level sits at the left edge (mockup), hero stays centred. */
+@media (max-width: 700px) {
+  .spot.home-spot { left: var(--page-x); right: var(--page-x); text-align: left; }
+  .spot.home-spot .acts { justify-content: flex-start; }
+  .spot.home-hero { left: 0; right: 0; text-align: center; }
+  .spot.home-hero .acts { justify-content: center; }
+  .spot.home-level--ac { left: 40vw; right: auto; }
+  .home-elsewhere__names a { margin-inline: var(--space-xs); }
+}
