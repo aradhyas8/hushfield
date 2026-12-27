@@ -1,36 +1,84 @@
 /* Places pages: layout unique to /places/ and /places/<id>/. Tokens only. */
 
-.places-page { background: var(--color-night); overflow-x: clip; }
+.places-page { --bleed: calc(var(--u) * 160); background: var(--color-night); overflow-x: clip; }
 
-/* ---- Place page ---- */
-@media (min-width: 701px) {
-  .place-page { --level-factor: 1.6; }
+/* Quiet dusk behind words. It starts at the screen edge and fades out slowly, so no shape shows. */
+.place-hero::before,
+.place-layer::before,
+.places-head::before,
+.places-page .blend__name::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.place-hero::before,
+.place-layer::before {
+  --dusk-x: 25%;
+  inset: calc(var(--space-3xl) * -2.5) calc(var(--space-3xl) * -2.5) calc(var(--space-3xl) * -2.5) calc(var(--page-x) * -1);
+  background: radial-gradient(ellipse farthest-side at var(--dusk-x) 50%, color-mix(in srgb, var(--color-night) 80%, transparent) 45%, transparent);
+}
+.place-page .spot--r::before {
+  --dusk-x: 75%;
+  inset-inline: calc(var(--space-3xl) * -2.5) calc(var(--page-x) * -1);
+}
+/* The index dusk stops at the filters, so the first row keeps full ink. */
+.places-head::before {
+  inset: calc(var(--space-md) * -1) calc(var(--space-3xl) * -2.5) calc(var(--space-md) * -1) calc(var(--page-x) * -1);
+  background: radial-gradient(ellipse farthest-side at 25% 50%, color-mix(in srgb, var(--color-night) 82%, transparent) 50%, transparent);
+}
+.places-page .blend__name::before {
+  inset: 0;
+  background: color-mix(in srgb, var(--color-night) 45%, transparent);
+  filter: blur(var(--space-md));
+}
+/* Shade under the header, so the menu reads on bright skies. */
+.place-page .scene__world::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--space-3xl) * 1.5);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-night) 65%, transparent), transparent);
 }
 
-.place-hero__name { font-size: var(--text-hero); max-width: var(--measure); }
+/* Rows of pictures run past both screen edges; names stay on the page edge. */
+.places-page .blend {
+  width: calc(100% + var(--bleed) * 2);
+  margin-left: calc(var(--shift, 0) * var(--u) - var(--bleed));
+}
+.places-page .blend__name { right: calc(var(--u) * 70); } /* clear of the next name */
+.places-page .blend__item:first-child .blend__name { left: calc(var(--bleed) + var(--page-x) - var(--shift, 0) * var(--u)); }
+.places-page .blend__item:last-child .blend__name { right: calc(var(--bleed) + var(--space-md)); }
+/* Long top fade, so straight lines in a picture never start as a hard edge. */
+.places-page .blend__item { mask-image: linear-gradient(to bottom, transparent, var(--color-night) 32%); }
+
+/* ---- Place page ---- */
+.place-hero__name { font-size: var(--text-hero); max-width: 6.4em; }
 .place-hero .quiet { margin-top: var(--space-sm); }
 .place-hero .playwrap { margin-top: var(--space-md); }
-.place-layer__about { margin-top: var(--space-xs); }
+.place-hero.spot--r .playwrap { flex-direction: row-reverse; }
 
-/* Blend names lifted out of the torn bottom fade so they stay readable. */
-.places-page .blend__name { bottom: 16%; }
+.place-layer { max-width: calc(100% - var(--page-x) * 2); }
+.place-layer .level__text { white-space: normal; text-wrap: balance; }
+.place-layer > .act { margin-top: var(--space-xs); }
+.place-layer > .acts { max-width: var(--measure); margin-top: var(--space-md); }
+.place-layer.spot--r > .acts { margin-left: auto; }
 
 .place-nearby {
   position: relative;
   z-index: var(--z-spot);
   margin-top: calc(var(--u) * -150);
-  text-align: center;
+  background: linear-gradient(to bottom, transparent, var(--color-night) calc(var(--u) * 140));
 }
 .place-nearby__h {
   font: var(--weight-display) var(--text-title) / var(--leading-display) var(--font-display);
   letter-spacing: var(--tracking-display);
-  text-wrap: balance;
+  text-align: center;
   text-shadow: var(--shadow-text);
-  margin-bottom: var(--space-md);
 }
 
 .places-page .bed { padding: var(--space-xl) var(--page-x) var(--space-2xl); }
-.places-page .about .breadcrumbs { font-size: var(--text-quiet); }
+.places-page .about .breadcrumbs { align-items: center; font-size: var(--text-quiet); }
 .places-page .about .breadcrumbs a {
   display: inline-flex;
   align-items: center;
@@ -38,40 +86,40 @@
 }
 
 /* ---- Places index ---- */
-.places-index { position: relative; }
+.places-index { position: relative; display: flow-root; }
 
 .places-head {
   position: absolute;
   z-index: var(--z-dock);
   top: calc(var(--u) * 170);
   left: var(--page-x);
-  right: var(--page-x);
   text-shadow: var(--shadow-text);
 }
 .places-head__h {
   font: var(--weight-display) var(--text-hero) / var(--leading-display) var(--font-display);
   letter-spacing: var(--tracking-display);
-  text-wrap: balance;
 }
 .places-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-lg);
+  gap: 0 var(--space-lg);
   margin-top: var(--space-md);
-  max-width: calc(var(--u) * 600);
 }
 .places-filter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
+  min-width: var(--touch);
   min-height: var(--touch);
   background: none;
   border: 0;
   padding: 0;
-  font: 500 var(--text-body) / 1.3 var(--font-body);
-  color: var(--color-ink-3);
+  font: 500 var(--text-act) / 1.3 var(--font-body);
+  color: var(--color-ink-2);
+  text-shadow: inherit;
   cursor: pointer;
 }
+.places-filter:hover,
 .places-filter[aria-pressed="true"] { color: var(--color-ink); }
 .places-filter[aria-pressed="true"]::before {
   content: "";
@@ -79,38 +127,51 @@
   height: var(--space-xs);
   border-radius: 50%;
   background: var(--color-accent);
-  flex: none;
-}
-.places-filter:focus-visible {
-  outline: var(--focus-w) solid var(--color-focus);
-  outline-offset: var(--space-2xs);
 }
 
-.places-row {
-  position: relative;
-  z-index: var(--rz);
-  width: calc(100% + var(--u) * 30);
-  margin-left: calc(var(--u) * (var(--shift) - 15));
-}
-.places-row + .places-row { margin-top: calc(var(--u) * -150); }
+.places-row { position: relative; z-index: var(--row-z); margin-top: calc(var(--u) * -170); }
+.places-head + .places-row { margin-top: calc(var(--u) * -100); }
 .places-row .blend__item {
-  aspect-ratio: var(--row-ar, 4 / 5);
+  aspect-ratio: var(--row-ar);
   transition: opacity var(--dur-short) var(--ease-out);
 }
-.places-row .blend__item.is-dimmed { opacity: .15; }
+.places-row .blend__item.is-dimmed { opacity: .3; }
 
 .places-explore {
-  position: relative;
-  z-index: var(--z-spot);
   display: grid;
   gap: var(--space-md);
-  justify-items: start;
   padding: var(--space-2xl) var(--page-x);
 }
 
-/* Stacked phone blends: flex-basis 0 would collapse aspect-ratio tiles. */
+@media (min-width: 701px) {
+  .place-page { --level-factor: min(1.6, max(.85, .1116vw)); }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .places-head + .places-row { margin-top: 0; }
+}
+
+/* Phone pools are painted on the left, so all place text is left aligned. */
 @media (max-width: 700px) {
-  .places-page .blend__item { flex: none; width: 100%; }
+  .place-page { --level-factor: .67; }
+  .places-page { --bleed: 0px; }
+  .places-page .blend { --shift: 0; }
+  .places-page .blend__item .blend__name { left: var(--page-x); right: var(--page-x); }
+  .place-page .spot--r { left: var(--page-x); right: auto; text-align: left; }
+  .place-page .spot::before,
+  .place-page .spot--r::before {
+    --dusk-x: 35%;
+    inset-inline: auto;
+    left: calc(var(--page-x) * -1);
+    width: 100vw;
+    background: radial-gradient(ellipse 130% 50% at var(--dusk-x) 50%, color-mix(in srgb, var(--color-night) 84%, transparent) 46%, transparent);
+  }
+  .place-page .spot--r p { margin-left: 0; }
+  .place-page .spot--r .playwrap { flex-direction: row; }
+  .place-page .spot--r > .acts { justify-content: flex-start; margin-left: 0; }
+  .place-layer > .acts { column-gap: var(--space-md); }
+  .place-nearby { margin-top: calc(var(--u) * -100); }
+  .place-nearby__h { margin-top: calc(var(--u) * 80); }
+  .places-filters { column-gap: var(--space-md); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -24,26 +24,48 @@ const HERO_RIGHT = new Set([
   "the-waters-edge"
 ]);
 
-// Phone hero text sits on the dark pool; tweaked per place after screenshot checks.
-const HERO_YM = {};
+const STEP = 880;
+const layerSide = (heroSide, k) => (k % 2 === 0 ? heroSide : heroSide === "l" ? "r" : "l");
 
-// One gentle curve from under the header down to near the bottom of the scene.
-function gentleLine(endY, width) {
-  const cx = width / 2;
-  const pts = [];
-  for (let y = 0; y < endY; y += 220) {
-    pts.push([Math.round(cx + Math.sin(y / 540) * width * 0.02), y]);
-  }
-  pts.push([Math.round(cx + Math.sin(endY / 540) * width * 0.02), endY]);
-  let d = `M${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] || p2;
-    const c1 = [Math.round(p1[0] + (p2[0] - p0[0]) / 6), Math.round(p1[1] + (p2[1] - p0[1]) / 6)];
-    const c2 = [Math.round(p2[0] - (p3[0] - p1[0]) / 6), Math.round(p2[1] - (p3[1] - p1[1]) / 6)];
-    d += ` C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2[0]} ${p2[1]}`;
+// Estimated x just past a name, so the line passes beside it instead of through it.
+function besideName(side, widthUnits) {
+  const x = Math.max(720, Math.min(1290, 146 + widthUnits));
+  return side === "l" ? x : 1440 - x;
+}
+
+function desktopLinePoints(p, heroSide, sceneHeight) {
+  return [
+    [740, 90],
+    [besideName(heroSide, 610), 690],
+    ...p.layers.map(([soundId, vol], k) => [
+      besideName(layerSide(heroSide, k), SOUNDS[soundId].name.length * vol * 72 + 60),
+      1550 + STEP * k
+    ]),
+    [720, sceneHeight - 185]
+  ];
+}
+
+// Phone text is left aligned, so the line keeps to the right and swings in between names.
+function phoneLinePoints(p, sceneHeight) {
+  return [
+    [600, 130],
+    [648, 600],
+    ...p.layers.flatMap((_, k) => [
+      [560, 1130 + STEP * k],
+      [648, 1540 + STEP * k]
+    ]),
+    [640, sceneHeight - 150]
+  ];
+}
+
+// One smooth curve through the points, always moving down.
+function curve(points) {
+  let d = `M${points[0].join(" ")}`;
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1];
+    const [x1, y1] = points[i];
+    const mid = Math.round((y0 + y1) / 2);
+    d += ` C${Math.round(x0)} ${mid} ${Math.round(x1)} ${mid} ${Math.round(x1)} ${y1}`;
   }
   return d;
 }
@@ -100,8 +122,8 @@ function placeAboutHtml(p) {
     ])}
     <p>${escapeHtml(p.desc)}</p>
     <p>${escapeHtml(intentName)} · ${escapeHtml(p.duration)}</p>
-    <p>Adjust any layer below or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device. Changes stay in this preview. <a href="#get">Save custom mixes on-device in the app →</a></p>
-    <p>Inside this Place — Sound layers in this room: ${layerLine}.</p>
+    <p>Adjust any layer above or blend up to four sounds. Install Hushfield on iOS and Android to save custom mixes on-device. Changes stay in this preview. <a href="#get">Save custom mixes on-device in the app →</a></p>
+    <p>Inside this Place, sound layers in this room: ${layerLine}.</p>
     <p>${guideLinks}</p>
     <p>Keep ${escapeHtml(p.name)} playing ad-free with your phone screen off, download it for offline travel, or set a 15m to 2h fade-out timer in Hushfield.</p>
     ${perksHtml(isFocus ? PERKS_FOCUS : PERKS_SLEEP)}
@@ -113,62 +135,50 @@ function placeAboutHtml(p) {
     <p>Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>`;
 }
 
+function placeActs(p) {
+  const pairsWithTimer = [p.intent, ...p.also].some((intent) => intent === "focus" || intent === "mask");
+  return renderActs([
+    { icon: "mix", label: "Open in Sound Mixer", href: `/mix/?p=${p.id}` },
+    ...(pairsWithTimer ? [{ icon: "clock", label: "Use with Focus Timer", href: "/focus-timer/" }] : []),
+    { icon: "reset", label: "Reset", attrs: "data-reset" },
+    { label: "Copy preview link", attrs: "data-copy-mix" }
+  ]);
+}
+
+function layerSpot(p, heroSide, k) {
+  const [soundId, vol] = p.layers[k];
+  const { name, short } = SOUNDS[soundId];
+  const about = renderAct({ icon: "expand", label: "About this sound", href: `/sounds/${soundId}/`, attrs: `aria-label="About this sound: ${escapeHtml(name)}"` });
+  const isLast = k === p.layers.length - 1;
+  return renderSpot({
+    y: 1490 + STEP * k,
+    ym: 1460 + STEP * k,
+    side: layerSide(heroSide, k),
+    className: "place-layer",
+    html: `${renderLevel({ soundId, name, vol, short })}${about}${isLast ? placeActs(p) : ""}`
+  });
+}
+
 function buildPlacePage(p) {
   const heroSide = HERO_RIGHT.has(p.id) ? "r" : "l";
-  const opposite = (s) => (s === "l" ? "r" : "l");
-  const layerSide = (k) => (k % 2 === 0 ? heroSide : opposite(heroSide));
-
   const spots = [
     renderSpot({
       y: 600,
-      ym: HERO_YM[p.id] ?? 520,
+      ym: 480,
       side: heroSide,
       className: "place-hero",
       html: `<h1 class="lead place-hero__name" id="place-h">${escapeHtml(p.name)}</h1><p class="quiet">${escapeHtml(p.short)}</p>${renderPlay({ label: "Listen here" })}`
     }),
-    ...p.layers.map(([soundId, vol], k) => {
-      const s = SOUNDS[soundId];
-      return renderSpot({
-        y: 1490 + 880 * k,
-        ym: 880 * (k + 1) + 620,
-        side: layerSide(k),
-        className: "place-layer",
-        html: `${renderLevel({ soundId, name: s.name, vol, short: s.short })}<div class="place-layer__about">${renderAct({
-          icon: "expand",
-          label: "About this sound",
-          href: `/sounds/${soundId}/`
-        })}</div>`
-      });
-    })
+    ...p.layers.map((_, k) => layerSpot(p, heroSide, k))
   ];
-
-  const lastK = p.layers.length - 1;
-  const placeIntents = [...new Set([p.intent, ...p.also])];
-  spots.push(
-    renderSpot({
-      y: 1490 + 880 * lastK + 280,
-      ym: 880 * (lastK + 1) + 620 + 330,
-      side: layerSide(lastK),
-      className: "place-acts",
-      html: renderActs([
-        { icon: "mix", label: "Open in Sound Mixer", href: `/mix/?p=${p.id}` },
-        ...(placeIntents.includes("focus") || placeIntents.includes("mask")
-          ? [{ icon: "clock", label: "Use with Focus Timer", href: "/focus-timer/" }]
-          : []),
-        { icon: "reset", label: "Reset", attrs: "data-reset" },
-        { label: "Copy preview link", attrs: "data-copy-mix" }
-      ])
-    })
-  );
-
-  const endY = SCENES[p.id].h - 140;
+  const sceneHeight = SCENES[p.id].h;
   const related = relatedPlaces(p);
 
   const content = `<main class="places-page place-page">
     ${renderScene({
       id: p.id,
-      line: gentleLine(endY, 1440),
-      lineM: gentleLine(endY, 720),
+      line: curve(desktopLinePoints(p, heroSide, sceneHeight)),
+      lineM: curve(phoneLinePoints(p, sceneHeight)),
       children: spots.join("")
     })}
     <section class="place-nearby" aria-labelledby="nearby-h">
@@ -224,8 +234,8 @@ function buildPlacePage(p) {
   };
 }
 
-const ROW_ASPECTS = ["4 / 5", "3 / 4", "5 / 6", "4 / 5"];
-const ROW_SHIFTS = [0, 15, -5, 10];
+const ROW_ASPECTS = ["4 / 5", "1 / 1", "5 / 6", "9 / 10"];
+const ROW_SHIFTS = [0, 45, -30, 25];
 
 function buildPlacesIndex() {
   const rows = [];
@@ -234,7 +244,7 @@ function buildPlacesIndex() {
   const blendRows = rows
     .map((row, r) => {
       const intents = row.map((p) => [p.intent, ...p.also].join(",")).join(";");
-      return `<div class="places-row" style="--shift:${ROW_SHIFTS[r % ROW_SHIFTS.length]};--row-ar:${ROW_ASPECTS[r % ROW_ASPECTS.length]};--rz:${rows.length - r}" data-intents="${escapeHtml(intents)}">${renderBlend({
+      return `<div class="places-row" style="--shift:${ROW_SHIFTS[r % ROW_SHIFTS.length]};--row-ar:${ROW_ASPECTS[r % ROW_ASPECTS.length]};--row-z:${rows.length - r}" data-intents="${escapeHtml(intents)}">${renderBlend({
         items: row.map((p) => ({ art: p.id, href: `/places/${p.id}/`, name: p.name, short: p.short }))
       })}</div>`;
     })
