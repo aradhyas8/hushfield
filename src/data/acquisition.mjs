@@ -14,11 +14,6 @@ export const USE_CASES = Object.freeze([
     mode: "sleep",
     intro:
       "Sudden volume spikes and obvious audio loops wake light sleepers. Hushfield layers real recordings with softened highs and steady room tone, designed to settle in the background while you drift off.",
-    highlights: [
-      "Low-transient rain, airflow, and deep brown noise rooms",
-      "Gradual 15-minute to 2-hour fade-out timer in the mobile app",
-      "Screen-off and offline playback so your phone stays dark"
-    ],
     faqs: [
       {
         q: "Does Hushfield work with the screen locked?",
@@ -45,11 +40,6 @@ export const USE_CASES = Object.freeze([
     mode: "focus",
     intro:
       "Silence can feel stark, while music with lyrics pulls at verbal attention. Hushfield pairs architectural room tone, distant rain, and soft café murmur to anchor your workspace.",
-    highlights: [
-      "Zero-lyric acoustic backdrops for writing, coding, and reading",
-      "Blend up to four layers, add brown noise or soften café chatter",
-      "Pair any room with the 5 to 30 minute Focus Timer in your browser"
-    ],
     faqs: [
       {
         q: "Which Place is best for solo desk work?",
@@ -76,11 +66,6 @@ export const USE_CASES = Object.freeze([
     mode: "sleep",
     intro:
       "Whether you are reading after work or taking twenty minutes away from screens, Hushfield's relaxing Places pair warm foreground textures with calm ambient depth.",
-    highlights: [
-      "Fireside rain, woodland streams, coastal dunes, and distant thunder",
-      "Adjustable layer levels so crackles or surf never overpower the room",
-      "Interactive browser preview, plus offline playback in the iOS and Android app"
-    ],
     faqs: [
       {
         q: "Are there sudden loud thunderclaps?",
@@ -103,11 +88,6 @@ export const USE_CASES = Object.freeze([
     mode: "sleep",
     intro:
       "Thin walls and wet city streets carry low-frequency rumble that standard white noise struggles to cover. Hushfield combines weighted brown noise, steady ventilation, and dense rainfall to smooth out background disruptions.",
-    highlights: [
-      "Weighted low-frequency layers (Deep Brown Noise, Waterfall, Air Conditioner)",
-      "Customizable 4-layer balance to match the noise in your room",
-      "Non-medical acoustic masking with no third-party ads or cross-app tracking"
-    ],
     faqs: [
       {
         q: "Why brown noise instead of white noise for apartment noise?",
@@ -130,11 +110,6 @@ export const USE_CASES = Object.freeze([
     mode: "focus",
     intro:
       "Studying or working from home often swings between distracting chatter and sterile quiet. Hushfield gives you tactile control over four sound layers so you can dial in just enough texture to stay locked in.",
-    highlights: [
-      "Café murmur, rain on windows, and soft brown noise in one mixer",
-      "Shareable preview links for study groups and Notion dashboards",
-      "Pair with the interactive 5 to 30 minute Focus Timer"
-    ],
     faqs: [
       {
         q: "Can I embed a study room preview in Notion?",

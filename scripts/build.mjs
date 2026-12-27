@@ -2,11 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { SITE } from "../src/data/site.mjs";
 import { getClientCatalog } from "../src/data/catalog.mjs";
-import { build404Page, buildHomePage, buildLegalPages } from "../src/pages/core.mjs";
-import { buildAcquisitionPages } from "../src/pages/acquisition.mjs";
-import { buildToolPages } from "../src/pages/tools.mjs";
+import { buildHomePage } from "../src/pages/home.mjs";
+import { build404Page, buildLegalPages } from "../src/pages/legal.mjs";
+import { buildPlacesPages } from "../src/pages/places.mjs";
+import { buildSoundsPages } from "../src/pages/sounds.mjs";
+import { buildGuidePages } from "../src/pages/guides.mjs";
+import { buildNoiseLabPages } from "../src/pages/noise-lab.mjs";
+import { buildFocusTimerPages } from "../src/pages/focus-timer.mjs";
+import { buildMixPages } from "../src/pages/mix.mjs";
+import { buildKitPage } from "../src/pages/kit.mjs";
 
-const DIST = path.resolve("dist");
+const DIST = path.resolve(process.env.HF_DIST || "dist");
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -68,6 +74,10 @@ export async function buildSite({ loadModules = [] } = {}) {
     writeRoute(page.path.replace(/\/$/, ".html"), page.html);
   }
   register("/404.html", build404Page(), false);
+  if (process.env.HF_KIT === "1") {
+    const kit = buildKitPage();
+    register(kit.path, kit.html, false);
+  }
 
   for (const mod of loadModules) {
     const pages = await mod();
@@ -91,6 +101,7 @@ export async function buildSite({ loadModules = [] } = {}) {
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` || process.argv[1]?.endsWith("build.mjs")) {
-  const { routes } = await buildSite({ loadModules: [buildAcquisitionPages, buildToolPages] });
+  const loadModules = [buildPlacesPages, buildSoundsPages, buildGuidePages, buildNoiseLabPages, buildFocusTimerPages, buildMixPages];
+  const { routes } = await buildSite({ loadModules });
   console.log(`Built ${routes.length} sitemap routes into dist/`);
 }

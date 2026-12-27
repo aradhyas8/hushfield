@@ -1,0 +1,107 @@
+/* Noise Lab: names over their own grain, controls in the dark pool. Loaded after quiet.css. */
+.noiselab {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-spot);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--space-2xl) * 2) var(--page-x) 0;
+  text-align: center;
+  text-shadow: var(--shadow-text);
+}
+
+.scene[data-scene="noise"] .scene__world { mask-image: linear-gradient(to bottom, #000 80%, transparent), radial-gradient(ellipse 65% 50% at 58% 52%, rgb(0 0 0 / .7) 45%, #000); mask-composite: intersect; }
+
+/* Every row keeps the height of a chosen noise, so choosing one moves nothing. */
+.noiselab__noises { align-self: stretch; display: grid; grid-auto-rows: max(8.5rem, calc(var(--u) * 140)); }
+.noise {
+  justify-self: center;
+  align-self: start;
+  min-height: var(--touch);
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: inherit;
+  text-shadow: inherit;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.noise:first-child { justify-self: start; text-align: left; }
+.noise:last-child { justify-self: end; text-align: right; }
+.noise__name {
+  display: block;
+  font: var(--weight-display) var(--text-title) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+}
+.noise:hover, .noise.is-active { color: var(--color-ink); }
+.noise.is-active .noise__name { font-size: var(--text-lead); }
+.noise__desc { display: none; max-width: 19rem; margin-top: var(--space-xs); color: var(--color-ink-2); line-height: 1.5; }
+.noise.is-active .noise__desc { display: block; }
+.noise:nth-child(n + 2) .noise__desc { margin-left: auto; }
+.noise:nth-child(2) .noise__desc { margin-right: auto; }
+
+.noiselab__h {
+  position: absolute;
+  top: calc(var(--space-2xl) + var(--space-2xs));
+  left: var(--head-x);
+  font: 400 var(--text-quiet) / 1.5 var(--font-body);
+  letter-spacing: 0;
+  color: var(--color-ink-2);
+  text-align: left;
+}
+.noiselab__play { position: relative; margin-top: calc(var(--u) * 42); }
+.noiselab__status { margin-top: var(--space-sm); color: var(--color-ink-2); }
+
+.tone {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--space-md);
+  width: min(100%, 30rem);
+  margin-top: calc(var(--u) * 60);
+  text-align: left;
+}
+.tone span { color: var(--color-gold); }
+.tone input {
+  --drop: var(--space-md);
+  appearance: none;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: var(--touch);
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.tone input::-webkit-slider-runnable-track {
+  height: var(--focus-w);
+  background: linear-gradient(to right, var(--color-line) var(--v), color-mix(in srgb, var(--color-line) 35%, transparent) var(--v));
+}
+.tone input::-moz-range-track { height: var(--focus-w); background: color-mix(in srgb, var(--color-line) 35%, transparent); }
+.tone input::-moz-range-progress { height: var(--focus-w); background: var(--color-line); }
+.tone input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--drop);
+  height: var(--drop);
+  margin-top: calc((var(--focus-w) - var(--drop)) / 2);
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.tone input::-moz-range-thumb { width: var(--drop); height: var(--drop); border: 0; border-radius: 50%; background: var(--color-ink); }
+
+.scene[data-scene="noise"] + .roommix { position: relative; z-index: var(--z-spot); margin-top: calc(var(--u) * -120); }
+
+/* On narrower screens a chosen White Noise reaches the line, so the line starts one row lower. */
+@media (max-width: 1360px) {
+  .scene[data-scene="noise"] .scene__line--d { clip-path: inset(calc(var(--u) * 290) 0 0); }
+}
+
+@media (max-width: 700px) {
+  .scene[data-scene="noise"] + .roommix { margin-top: 0; }
+  .noiselab { mask-image: linear-gradient(to bottom, transparent calc(var(--space-xl) * 1.25), #000 var(--space-2xl)); }
+  .noiselab { align-items: flex-start; text-align: left; }
+  .noiselab__noises { grid-auto-rows: 7.5rem; }
+  .noise, .noise:last-child { justify-self: start; text-align: left; }
+  .noise:nth-child(n) .noise__desc { margin-inline: 0; }
+}

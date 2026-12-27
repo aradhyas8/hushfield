@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PLACES, SOUNDS, INTENTS } from "../src/data/catalog.mjs";
 
-const DIST = path.resolve("dist");
+const DIST = path.resolve(process.env.HF_DIST || "dist");
 
 test("catalog integrity: 12 places, 33 sounds (all with .m4a + .webp), 4 intents, all assets exist", () => {
   assert.equal(PLACES.length, 12);

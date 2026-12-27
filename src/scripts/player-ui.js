@@ -20,20 +20,6 @@
     H.importFromQuery(location.search);
   }
 
-  // Time-of-day greeting
-  const greetEl = $("[data-greet='auto']");
-  if (greetEl) {
-    const hr = new Date().getHours();
-    greetEl.textContent =
-      hr >= 21 || hr < 5
-        ? "Still awake?"
-        : hr < 11
-          ? "Morning. Need to focus?"
-          : hr < 17
-            ? "Need somewhere quieter?"
-            : "Evening. Somewhere quieter?";
-  }
-
   // ---- Ambient layers: hero room crossfade + faint fixed wash behind the whole page ----
   let lastPlace = "";
   let ambOn = 0;
@@ -522,7 +508,7 @@
 
   // ---- Mini player + Hero visibility + Halo loop ----
   let heroVisible = true;
-  const heroEl = $(".hero");
+  const heroEl = $(".hero, .place-hero");
   if (heroEl && "IntersectionObserver" in window) {
     new IntersectionObserver(
       ([e]) => {

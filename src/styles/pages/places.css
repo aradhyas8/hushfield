@@ -1,0 +1,163 @@
+/* Places pages: layout unique to /places/ and /places/<id>/. Tokens only. */
+
+.places-page { --bleed: calc(var(--u) * 160); background: var(--color-night); overflow-x: clip; }
+
+/* Words on the index sit outside a spot, so they get the same soft shade from --shade-text. */
+.places-head::before,
+.places-page .blend__name::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side, var(--shade-text), color-mix(in srgb, var(--shade-text) 62%, transparent) 52%, transparent);
+}
+.places-head::before {
+  inset: calc(var(--space-md) * -1) calc(var(--space-3xl) * -2.5) calc(var(--space-md) * -1) calc(var(--page-x) * -1);
+}
+.places-page .blend__name::before {
+  inset: calc(var(--u) * -70) calc(var(--u) * -90);
+}
+
+/* Rows of pictures run past both screen edges; names stay on the page edge. */
+.places-page .blend {
+  width: calc(100% + var(--bleed) * 2);
+  margin-left: calc(var(--shift, 0) * var(--u) - var(--bleed));
+}
+.places-page .blend__name { right: calc(var(--u) * 70); font-size: calc(var(--text-second) * 1.5); } /* clear of the next name */
+.places-page .blend__name small { margin-top: var(--space-2xs); }
+.places-page .blend__item:first-child .blend__name { left: calc(var(--bleed) + var(--page-x) - var(--shift, 0) * var(--u)); }
+.places-page .blend__item:last-child .blend__name { right: calc(var(--bleed) + var(--space-md)); }
+/* Crop tighter on the campfire so the name sits on the dark bank below it. */
+.places-page .blend__item[href="/places/streamside-fire-at-dusk/"] { overflow: hidden; }
+.places-page .blend__item[href="/places/streamside-fire-at-dusk/"] img { transform: scale(1.65); transform-origin: 100% 100%; }
+.places-page .blend__item[href="/places/streamside-fire-at-dusk/"] .blend__name { bottom: calc(var(--u) * 10); }
+/* Long top fade, so straight lines in a picture never start as a hard edge. */
+.places-page .blend__item { mask-image: linear-gradient(to bottom, transparent, var(--color-night) 32%); }
+
+/* ---- Place page ---- */
+.spot.place-hero { top: clamp(calc(var(--u) * 140), calc(100vh - var(--space-3xl) * 3 - var(--space-lg)), calc(var(--u) * var(--y))); }
+.place-hero__name { font-size: var(--text-hero); max-width: 6.4em; }
+.place-hero .quiet { margin-top: var(--space-sm); }
+.place-hero .playwrap { margin-top: var(--space-md); }
+
+/* Rows of actions reach further into the picture than a name does. */
+.place-layer::before { inset: calc(var(--u) * -190) calc(var(--u) * -380); }
+.place-layer { max-width: calc(100% - var(--page-x) * 2); }
+.place-layer > .act { margin-top: var(--space-xs); }
+.place-layer > .acts { max-width: var(--measure); margin-top: var(--space-md); }
+.place-layer.spot--r > .acts { margin-left: auto; }
+
+.place-nearby {
+  position: relative;
+  z-index: var(--z-spot);
+  margin-top: calc(var(--u) * -150);
+  background: linear-gradient(to bottom, transparent, var(--color-night) calc(var(--u) * 140));
+}
+.place-nearby__h {
+  font: var(--weight-display) var(--text-title) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  text-align: center;
+  text-shadow: var(--shadow-text);
+}
+
+.places-page .bed { padding: var(--space-xl) var(--page-x) var(--space-2xl); }
+.places-page .about .breadcrumbs { align-items: center; font-size: var(--text-quiet); }
+.places-page .about .breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+
+/* ---- Places index ---- */
+.places-index { position: relative; display: flow-root; }
+
+.places-head {
+  position: absolute;
+  z-index: var(--z-dock);
+  top: calc(var(--u) * 170);
+  left: var(--page-x);
+  text-shadow: var(--shadow-text);
+}
+.places-head__h {
+  font: var(--weight-display) var(--text-hero) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.places-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+  margin-top: var(--space-md);
+}
+.places-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: var(--touch);
+  min-height: var(--touch);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: 400 var(--text-act) / 1.3 var(--font-body);
+  color: var(--color-ink-2);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.places-filter:hover,
+.places-filter[aria-pressed="true"] { color: var(--color-ink); }
+.places-filter[aria-pressed="true"]::before {
+  content: "";
+  width: var(--space-xs);
+  height: var(--space-xs);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.places-row { position: relative; z-index: var(--row-z); margin-top: calc(var(--u) * -170); }
+.places-head + .places-row { margin-top: calc(var(--u) * -100); }
+.places-row .blend__item {
+  aspect-ratio: var(--row-ar);
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.places-row .blend__item.is-dimmed { opacity: .3; }
+
+@media (min-width: 701px) and (max-width: 900px) {
+  .places-head + .places-row { margin-top: 0; }
+  .places-head { top: calc(var(--space-md) * 2 + var(--touch)); }
+  /* Three columns are narrow here: taller pictures and no short line keep every name clear. */
+  .places-row .blend__item { aspect-ratio: auto; height: 24rem; }
+  .places-page .blend__name small { display: none; }
+  .places-page { --bleed: 0px; }
+  .places-page .blend { --shift: 0; }
+  .places-page .blend__name {
+    left: calc(var(--u) * 64);
+    right: calc(var(--u) * 135); /* clear of the next picture, which overlaps by 120 */
+    font-size: var(--text-xl);
+  }
+  .places-page .blend__item:first-child .blend__name { left: calc(var(--bleed) + var(--page-x)); right: calc(var(--u) * 135); }
+  .places-page .blend__item:last-child .blend__name { left: calc(var(--u) * 64); right: calc(var(--bleed) + var(--space-md)); }
+}
+
+/* Phone pools are painted on the left, so all place text is left aligned. */
+@media (max-width: 700px) {
+  .place-page { --level-factor: .67; }
+  .places-page { --bleed: 0px; }
+  .places-page .blend { --shift: 0; }
+  .places-page .blend__item .blend__name { left: var(--page-x); right: var(--page-x); }
+  .spot.place-hero { top: clamp(calc(var(--u) * 100), calc(100vh - var(--space-3xl) * 3 - var(--space-lg)), calc(var(--u) * var(--ym))); }
+  .place-page .spot--r { left: var(--page-x); right: auto; text-align: left; }
+  .place-page .spot--r p { margin-left: 0; }
+  .place-page .spot--r > .acts { justify-content: flex-start; margin-left: 0; }
+  .place-page .place-layer--right-sm { left: auto; right: var(--page-x); text-align: right; }
+  .place-page .place-layer--right-sm p { margin-left: auto; }
+  .place-page .place-layer--right-sm .level__short { max-width: calc(var(--measure) * .4); }
+  .place-page .place-layer--right-sm > .acts { justify-content: flex-end; margin-left: auto; }
+  .place-layer > .acts { column-gap: var(--space-md); }
+  .place-nearby { margin-top: calc(var(--u) * -100); }
+  .place-nearby__h { margin-top: calc(var(--u) * 80); }
+  /* One row down to 320: a wrapped filter would sit on the first row's names. */
+  .places-filters { column-gap: var(--space-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .places-row .blend__item { transition: none; }
+}
