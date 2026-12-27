@@ -508,7 +508,7 @@
 
   // ---- Mini player + Hero visibility + Halo loop ----
   let heroVisible = true;
-  const heroEl = $(".hero");
+  const heroEl = $(".hero, .place-hero");
   if (heroEl && "IntersectionObserver" in window) {
     new IntersectionObserver(
       ([e]) => {
