@@ -433,7 +433,7 @@
     const [canvas, c] = canvasOf(CARD);
     c.fillStyle = token("--color-night");
     c.fillRect(0, 0, CARD, CARD);
-    await Promise.allSettled([drawPictures(c, mix), document.fonts.load("300 60px Newsreader"), document.fonts.load("500 28px Geist")]);
+    await Promise.allSettled([drawPictures(c, mix), document.fonts.load("300 60px Newsreader"), document.fonts.load("500 28px Figtree")]);
     c.shadowColor = "rgb(0 0 0 / .7)";
     c.shadowBlur = 20;
     drawNames(c, mix);

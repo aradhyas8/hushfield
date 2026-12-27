@@ -36,8 +36,8 @@
 
 /* ---- Places and sounds ---- */
 /* Left blocks end before the line. Right blocks are tied to the picture, not to the window edge. */
-.spot.home-left { left: var(--page-x); right: 50%; }
-.spot.home-mid { left: calc(50% + var(--u) * (var(--x) - 720)); right: var(--space-lg); }
+.spot.home-left { left: var(--page-x); max-width: calc(50% - var(--page-x)); }
+.spot.home-mid { left: calc(50% + var(--u) * (var(--x) - 720)); max-width: calc(50% - var(--u) * (var(--x) - 720) - var(--space-lg)); }
 .home-place__name {
   font: var(--weight-display) calc(var(--u) * var(--s)) / var(--leading-display) var(--font-display);
   letter-spacing: var(--tracking-display);
@@ -47,17 +47,11 @@
 .home-place__name a { transition: color var(--dur-answer) var(--ease-settle); }
 .home-place__name a { display: inline-block; padding-block: var(--space-2xs); }
 .home-place .quiet { margin-top: var(--space-xs); color: var(--color-ink); }
-/* Small words over bright water and glass: the shared shadow twice. */
-.home-place :is(.quiet, .act),
-.home-stores .act,
-.home-hint,
-.home-elsewhere .label,
-.home-level sup { text-shadow: var(--shadow-text), var(--shadow-text); }
 .home-place .acts { margin-top: var(--space-xs); column-gap: var(--space-lg); }
 .home-place [aria-pressed="true"] .act__icon svg { fill: currentColor; }
 #tune-h { scroll-margin-top: 50vh; }
-.home-level .level__text { white-space: normal; }
-.home-hint { margin-top: var(--space-xs); font: 500 var(--text-act) / 1.5 var(--font-body); }
+.home-level { --level-room: calc(50vw - var(--page-x) - var(--space-md)); }
+.home-hint { margin-top: var(--space-xs); color: var(--color-ink-2); font: 400 var(--text-act) / 1.5 var(--font-body); }
 
 /* ---- Below the water ---- */
 .home-elsewhere__names {
@@ -81,31 +75,18 @@
   text-align: center;
 }
 .home-app > p { max-width: var(--measure); margin-inline: auto; }
+/* Two real screens, large enough to read, one hanging a little lower. */
 .home-shots {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-lg);
-  max-width: var(--col);
-  margin: var(--space-lg) auto 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-xl);
+  margin-top: var(--space-xl);
 }
-.home-shot { margin: 0; }
-.home-shot img {
-  width: 100%;
-  height: auto;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
-}
-.home-shot figcaption { margin-top: var(--space-xs); color: var(--color-ink-3); font-size: var(--text-sm); }
+.home-shot { width: min(19rem, 42vw); margin: 0; }
+.home-shot + .home-shot { margin-top: var(--space-xl); }
+.home-shot img { width: 100%; height: auto; border-radius: var(--radius-lg); }
+.home-shot figcaption { margin-top: var(--space-sm); color: var(--color-ink-3); font-size: var(--text-quiet); }
 
-.home-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
-.home-links a { display: inline-flex; align-items: center; min-height: var(--touch); }
-
-/* ---- Narrower than the picture ---- */
-@media (max-width: 1439px) {
-  .spot.home-level--ac { top: calc(var(--u) * var(--ym)); left: auto; right: var(--page-x); }
-}
-@media (max-width: 1100px) {
-  .home-level { --level-factor: .62; }
-}
 
 @media (max-width: 700px) {
   [data-scene="home"] .scene__line--m { left: 0; transform: none; }
@@ -113,9 +94,8 @@
   .home-hero__play { margin-top: var(--space-md); }
   .home-hero .acts { gap: 0 var(--space-md); }
   .spot.home-left,
-  .spot.home-mid { left: var(--page-x); right: var(--page-x); }
-  .spot.home-level--ac { left: 40vw; right: auto; }
-  .home-level { --level-factor: .56; }
+  .spot.home-mid { left: var(--page-x); max-width: calc(100% - 2 * var(--page-x)); }
+  .home-level { --level-room: calc(100vw - 2 * var(--page-x)); }
   .home-place__name { font-size: calc(var(--u) * (var(--s) + 9)); }
   .home-place__name a { padding-block: var(--space-xs); }
   .home-place .quiet { max-width: 16rem; text-wrap: balance; }
@@ -125,5 +105,6 @@
   .home-bed .bed__fine { font-size: var(--text-sm); }
   .home-bed .acts { column-gap: var(--space-md); }
   .home-app { margin-top: calc(var(--u) * -200); }
-  .home-shots { grid-template-columns: repeat(2, 1fr); padding-inline: var(--page-x); }
+  .home-shots { gap: var(--space-md); }
+  .home-shot img { border-radius: var(--radius-md); }
 }

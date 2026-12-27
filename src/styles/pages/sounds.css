@@ -90,11 +90,6 @@
 .snd__about-icon { display: none; }
 .snd__about-icon svg { width: 1.15em; height: 1.15em; }
 
-/* Small words over wet streets and bright water need the shared shadow stacked. */
-.spot .label { text-shadow: var(--shadow-text), var(--shadow-text), var(--shadow-text); }
-.snd__btn,
-.snd__about { text-shadow: var(--shadow-text), var(--shadow-text); }
-
 .snd-rest {
   display: grid;
   grid-template-columns: repeat(2, max-content);

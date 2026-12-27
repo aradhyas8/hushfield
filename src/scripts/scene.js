@@ -5,7 +5,6 @@
   const doc = document;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const EYE = 0.56; // the drop hangs here on the screen
-  const SLICE = 1160; // scene units per picture slice (src/data/scenes.mjs)
   const reduceMQ = matchMedia("(prefers-reduced-motion: reduce)");
   const phoneMQ = matchMedia("(max-width: 700px)");
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -172,51 +171,28 @@
     }
   }
 
-  // ---- The drop: clear glass teardrop, wet trail of light, pool of light ----
-  const CW = 340, CH = 530, OX = 170, OY = 350; // canvas design box; drop origin
-  const R = 14; // bulb radius, design units (= scene units)
+  // ---- The drop: a hair-thin line that falls along the path, with one small bead at its end ----
+  const REST = 240, REACH = 400; // line length at rest; canvas reach around the bead (scene units)
+  const CW = REACH * 2, CH = REACH + 20, OX = REACH, OY = REACH;
+  const LIGHT = "255,253,246", DARK = "4,12,14";
   const drops = [];
 
   function initDrop(scene) {
     const svgs = { d: scene.querySelector(".scene__line--d"), m: scene.querySelector(".scene__line--m") };
     if (!svgs.d?.querySelector(".scene__line-path")) return null;
-    const H = parseFloat(scene.style.getPropertyValue("--h")) || 0;
     const canvas = doc.createElement("canvas");
     canvas.className = "scene__motion";
     canvas.setAttribute("aria-hidden", "true");
     canvas.hidden = true;
     scene.append(canvas);
     const ctx = canvas.getContext("2d");
-    const pool = doc.createElement("canvas");
-    const pctx = pool.getContext("2d");
-    const slices = [...scene.querySelectorAll(".scene__slice img")];
-    const lumCv = doc.createElement("canvas");
-    const lctx = lumCv.getContext("2d", { willReadFrequently: true });
-    const rows = Math.max(8, Math.round(H / 48));
-    lumCv.width = 24;
-    lumCv.height = rows;
-    const ready = [];
-    const drawBand = (k) => {
-      const img = slices[k];
-      if (!img || !img.complete || !img.naturalWidth || !H) return;
-      const y0 = Math.round(((k * SLICE) / H) * rows);
-      const y1 = Math.round((Math.min(H, (k + 1) * SLICE) / H) * rows);
-      if (y1 <= y0) return;
-      lctx.clearRect(0, y0, 24, y1 - y0);
-      lctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, 0, y0, 24, y1 - y0);
-      ready[k] = true;
-    };
-    slices.forEach((img, k) => {
-      drawBand(k);
-      img.addEventListener("load", () => drawBand(k));
-    });
 
     const s = {
       live: false, visible: false, landed: false, atEnd: false,
       svg: null, path: null, vbW: 1440, u: 1, k: 0, r: 0, sc: 0, ox: 0,
       xs: null, ys: null, ls: null, N: 0, len: 1, startY: 0, endY: 0,
       cur: 0, target: 0, prev: 0, vel: 0, last: 0,
-      stretch: 0, trail: 210, fade: 1, px: 0, py: 0, lum: 0.5, tr: 224, tg: 236, tb: 246, fresh: true,
+      stretch: 0, trail: REST, fade: 1, fresh: true,
       drawnL: -1, drawnK: -1, drawnOnce: false
     };
 
@@ -240,7 +216,7 @@
       s.startY = s.ys[0];
       s.endY = s.ys[N];
       s.cur = s.target = s.prev = s.vel = 0;
-      s.stretch = 0; s.trail = 210; s.fade = 1; s.last = 0;
+      s.stretch = 0; s.trail = REST; s.fade = 1; s.last = 0;
       s.landed = false; s.atEnd = false; s.drawnL = -1; s.fresh = true;
       svgs.d?.classList.remove("is-landed");
       svgs.m?.classList.remove("is-landed");
@@ -271,7 +247,7 @@
     };
     const fitCanvas = () => {
       const r = dpr();
-      const k = s.u * (phoneMQ.matches ? 1.06 : 1);
+      const k = s.u;
       if (s.k !== k || s.r !== r) {
         s.k = k;
         s.r = r;
@@ -280,8 +256,6 @@
         const pw = Math.max(2, Math.round(CW * k * r));
         const ph = Math.max(2, Math.round(CH * k * r));
         if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
-        const ts = Math.max(2, Math.round(300 * k * r));
-        if (pool.width !== ts) { pool.width = ts; pool.height = ts; }
       }
       s.sc = k * r;
       ctx.setTransform(s.sc, 0, 0, s.sc, s.sc * OX, s.sc * OY);
@@ -297,7 +271,6 @@
       const u = (s.u = lr.width / s.vbW);
       if (!u) return;
       fitCanvas();
-      if (s.landed) return;
       const eye = vh * EYE;
       let raw = (eye - sr.top) / u;
       // let go from the first point, then take the eye line
@@ -305,239 +278,58 @@
       const gap = eye / u - s.startY;
       if (gap > 0 && a < gap) raw = s.startY + 2 * Math.max(0, a);
       raw = clamp(raw, s.startY, s.endY);
+      if (s.landed) {
+        if (raw > s.endY - 24) return;
+        // Scrolling back up lifts the drop out of the water again.
+        s.landed = false;
+        s.fade = 1;
+        s.drawnOnce = false;
+        s.svg.classList.remove("is-landed");
+      }
       s.target = lenAtY(raw);
       s.atEnd = raw >= s.endY - 0.01;
       // First sight (page opened or reloaded mid-way): rest where the drop belongs, do not fly there.
       if (s.fresh && s.visible) {
         s.fresh = false;
         s.cur = s.prev = s.target;
-        s.vel = 0; s.stretch = 0; s.trail = 210;
+        s.vel = 0; s.stretch = 0; s.trail = REST;
       }
       if (s.visible && (Math.abs(s.target - s.cur) > 0.02 || Math.abs(s.vel) > 0.5 || !s.drawnOnce || s.drawnL !== s.cur || s.drawnK !== s.k)) schedule(tick);
     };
     const snap = () => {
-      s.cur = s.target; s.prev = s.cur; s.vel = 0; s.stretch = 0; s.trail = 210; s.last = 0;
+      s.cur = s.target; s.prev = s.cur; s.vel = 0; s.stretch = 0; s.trail = REST; s.last = 0;
     };
 
-    const sample = (px, py) => {
-      const k = clamp(Math.floor(py / SLICE), 0, slices.length - 1);
-      if (!ready[k]) return null;
-      const col = clamp(Math.round((px / s.vbW) * 23), 0, 23);
-      const row = clamp(Math.floor((py / H) * rows), 0, rows - 1);
-      const d = lctx.getImageData(col, row, 1, 1).data;
-      if (d[3] < 200) return null;
-      const l = (0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2]) / 255;
-      const m = Math.max(d[0], d[1], d[2], 1);
-      const conf = Math.min(1, m / 90);
-      const base = [224, 236, 246];
-      return {
-        l,
-        tint: base.map((b, i) => b + (255 * (0.5 + 0.5 * d[i] / m) - b) * conf)
-      };
-    };
-    const sliceInfo = (py) => {
-      const k = clamp(Math.floor(py / SLICE), 0, slices.length - 1);
-      const img = slices[k];
-      if (!img || !img.complete || !img.naturalWidth) return null;
-      const top = k * SLICE;
-      const sh = Math.min(SLICE, H - top);
-      return { img, top, sh, iu: img.naturalWidth / s.vbW, iv: img.naturalHeight / sh };
-    };
-
-    function draw(alpha) {
-      const { px, py, stretch, trail } = s;
-      const tint = `rgb(${s.tr | 0},${s.tg | 0},${s.tb | 0})`;
-      const col = `${s.tr | 0},${s.tg | 0},${s.tb | 0}`;
-      const lum = s.lum;
-      const glow = clamp(1 - lum * 1.75, 0.18, 1);
-      const shade = 0.28 + lum * 0.75;
-      ctx.globalAlpha = alpha;
+    function draw(alpha, px, py) {
+      const f = phoneMQ.matches ? 1.5 : 1; // phone units are smaller, so the same line needs more of them
       ctx.clearRect(-OX, -OY, CW, CH);
-      const info = sliceInfo(py);
-
-      // 1. light and dark around the drop, and the picture brightened in the pool
-      ctx.save();
-      ctx.translate(0, -18);
-      ctx.scale(1, 1.12);
-      let g = ctx.createRadialGradient(0, 0, 0, 0, 0, 165);
-      g.addColorStop(0, `rgba(3,9,10,${(shade * 0.5).toFixed(3)})`);
-      g.addColorStop(0.55, `rgba(3,9,10,${(shade * 0.22).toFixed(3)})`);
-      g.addColorStop(1, "rgba(3,9,10,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(-165, -165, 330, 330);
-      ctx.restore();
-      if (info) {
-        const half = 150;
-        const x0 = Math.max(0, px - half), x1 = Math.min(s.vbW, px + half);
-        const y0 = Math.max(info.top, py + 10 - half), y1 = Math.min(info.top + info.sh, py + 10 + half);
-        if (x1 - x0 > 2 && y1 - y0 > 2) {
-          const ps = pool.width / 300;
-          pctx.setTransform(ps, 0, 0, ps, 0, 0);
-          pctx.clearRect(0, 0, 300, 300);
-          pctx.filter = `brightness(${(1 + 0.9 * glow).toFixed(2)}) saturate(1.15)`;
-          pctx.drawImage(info.img, x0 * info.iu, (y0 - info.top) * info.iv, (x1 - x0) * info.iu, (y1 - y0) * info.iv,
-            x0 - px + 150, y0 - (py + 10) + 150, x1 - x0, y1 - y0);
-          pctx.filter = "none";
-          pctx.globalCompositeOperation = "destination-in";
-          const mk = pctx.createRadialGradient(150, 140, 4, 150, 140, 142);
-          mk.addColorStop(0, "rgba(0,0,0,.95)");
-          mk.addColorStop(0.35, "rgba(0,0,0,.5)");
-          mk.addColorStop(1, "rgba(0,0,0,0)");
-          pctx.fillStyle = mk;
-          pctx.fillRect(0, 0, 300, 300);
-          pctx.globalCompositeOperation = "source-over";
-          ctx.drawImage(pool, 0, 0, pool.width, pool.height, -150, -140, 300, 300);
-        }
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      let end = [0, 0];
+      for (let i = 1; i <= 32; i++) {
+        const [x, y] = pointAt(s.cur - (s.trail * i) / 32);
+        end = [x - px, y - py];
+        ctx.lineTo(end[0], end[1]);
       }
-      ctx.save();
-      ctx.translate(0, 6);
-      ctx.scale(1, 1.1);
-      g = ctx.createRadialGradient(0, 0, 0, 0, 0, 120);
-      g.addColorStop(0, `rgba(${col},${(0.46 * glow).toFixed(3)})`);
-      g.addColorStop(0.22, `rgba(${col},${(0.18 * glow).toFixed(3)})`);
-      g.addColorStop(0.55, `rgba(${col},${(0.05 * glow).toFixed(3)})`);
-      g.addColorStop(1, `rgba(${col},0)`);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.fillStyle = g;
-      ctx.fillRect(-120, -120, 240, 240);
-      ctx.restore();
-
-      // 2. wet trail: dark body, tinted core, white thread; tapers and fades upward
-      const tail = 10 + 24 * stretch;
-      const HH = R + tail;
-      const anchor = -HH + 4;
-      const L = Math.max(12, trail);
-      const wob = (d) => Math.sin(d / 95) * 2.6 * Math.min(1, d / 160) + Math.sin(d / 37 + 1) * 0.8 * Math.min(1, d / 90);
-      const taper = (d) => {
-        const f = Math.max(0, 1 - d / L);
-        return (0.3 + 0.7 * Math.pow(f, 0.6)) * (d < 22 ? 1 + 0.8 * Math.pow(1 - d / 22, 2) : 1);
-      };
-      const ribbon = (w, c, dx, pw, a) => {
-        if (a <= 0.004) return;
-        const n = 12;
-        ctx.beginPath();
-        for (let i = 0; i <= n; i++) {
-          const d = (L * i) / n;
-          const x = dx + wob(d) - (w * taper(d)) / 2, y = anchor - d;
-          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        for (let i = n; i >= 0; i--) {
-          const d = (L * i) / n;
-          ctx.lineTo(dx + wob(d) + (w * taper(d)) / 2, anchor - d);
-        }
-        ctx.closePath();
-        const gr = ctx.createLinearGradient(0, anchor, 0, anchor - L);
-        for (let i = 0; i <= 6; i++) {
-          const f = i / 6;
-          gr.addColorStop(f, `rgba(${c},${(a * Math.pow(1 - f, pw)).toFixed(3)})`);
-        }
-        ctx.fillStyle = gr;
-        ctx.fill();
-      };
-      ribbon(15, col, 0, 0.9, 0.07 * glow);
-      ribbon(5.8, "2,8,9", 0, 1.25, 0.4 + lum * 0.32);
-      ribbon(3.6, col, 0, 1, 0.36);
-      ribbon(1.35, "255,253,246", -0.8, 0.75, 0.98);
-      ribbon(0.7, "255,253,246", 1.1, 1.4, 0.55);
-      if (L > 70) {
-        const d0 = L * 0.52, span = Math.min(34, L * 0.3);
-        ctx.save();
-        ctx.lineWidth = 2.1;
-        ctx.lineCap = "round";
-        const gg = ctx.createLinearGradient(0, anchor - d0 - span / 2, 0, anchor - d0 + span / 2);
-        gg.addColorStop(0, "rgba(255,253,246,0)");
-        gg.addColorStop(0.62, `rgba(255,253,246,${(0.95 * (0.3 + 0.7 * stretch)).toFixed(3)})`);
-        gg.addColorStop(1, "rgba(255,253,246,0)");
-        ctx.strokeStyle = gg;
-        ctx.beginPath();
-        for (let i = 0; i <= 6; i++) {
-          const d = d0 + (i / 6 - 0.5) * span;
-          const x = wob(d), y = anchor - d;
-          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
+      // A faint dark edge keeps the line readable on bright water and windows.
+      for (const [w, c, a] of [[3.4, DARK, 0.3], [1.5, LIGHT, 0.95]]) {
+        const g = ctx.createLinearGradient(0, 0, end[0], end[1]);
+        g.addColorStop(0, `rgba(${c},${a})`);
+        g.addColorStop(0.4, `rgba(${c},${a * 0.5})`);
+        g.addColorStop(1, `rgba(${c},0)`);
+        ctx.strokeStyle = g;
+        ctx.lineWidth = w * f;
         ctx.stroke();
-        ctx.restore();
       }
-
-      // 3. the drop: a lens of clear water
-      const shape = () => {
+      const r = 3.3 * f, long = r * (1.15 + 1.1 * s.stretch);
+      for (const [d, c, a] of [[0.9 * f, DARK, 0.35], [0, LIGHT, 1]]) {
+        ctx.fillStyle = `rgba(${c},${a})`;
         ctx.beginPath();
-        ctx.moveTo(0, -HH);
-        ctx.bezierCurveTo(1.6, -HH * 0.62, R, -R * 1.05, R, 0);
-        ctx.arc(0, 0, R, 0, Math.PI);
-        ctx.bezierCurveTo(-R, -R * 1.05, -1.6, -HH * 0.62, 0, -HH);
-        ctx.closePath();
-      };
-      ctx.save();
-      ctx.translate(1, R * 0.7);
-      ctx.scale(1, 0.62);
-      g = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 1.85);
-      g.addColorStop(0, "rgba(0,0,0,.5)");
-      g.addColorStop(0.6, "rgba(0,0,0,.2)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(-R * 2.2, -R * 2.2, R * 4.4, R * 4.4);
-      ctx.restore();
-      ctx.save();
-      shape();
-      ctx.clip();
-      ctx.fillStyle = "rgba(10,20,22,.24)";
-      ctx.fillRect(-R - 2, -HH - 2, 2 * R + 4, HH + R + 4);
-      if (info) {
-        const half = 130;
-        const x0 = Math.max(0, px - half), x1 = Math.min(s.vbW, px + half);
-        const y0 = Math.max(info.top, py - half), y1 = Math.min(info.top + info.sh, py + half);
-        if (x1 - x0 > 2 && y1 - y0 > 2) {
-          ctx.save();
-          ctx.scale(-1, -1);
-          ctx.filter = "brightness(1.9) contrast(1.12) saturate(1.25)";
-          ctx.drawImage(info.img, x0 * info.iu, (y0 - info.top) * info.iv, (x1 - x0) * info.iu, (y1 - y0) * info.iv,
-            px - x1, py - y1, x1 - x0, y1 - y0);
-          ctx.restore();
-          ctx.filter = "none";
-        }
+        ctx.ellipse(0, r - long, r + d, long + d, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
-      let f = ctx.createLinearGradient(0, -HH, 0, R);
-      f.addColorStop(0, "rgba(255,253,246,.85)");
-      f.addColorStop(0.3, "rgba(255,253,246,.2)");
-      f.addColorStop(0.62, "rgba(4,12,14,.3)");
-      f.addColorStop(0.8, "rgba(4,12,14,.02)");
-      f.addColorStop(1, `rgba(${col},.75)`);
-      ctx.fillStyle = f;
-      ctx.fillRect(-R - 6, -HH - 4, 2 * R + 12, HH + R + 8);
-      f = ctx.createRadialGradient(0, -1, R * 0.55, 0, -1, R * 1.04);
-      f.addColorStop(0, "rgba(2,8,9,0)");
-      f.addColorStop(0.72, "rgba(2,8,9,.38)");
-      f.addColorStop(1, "rgba(2,8,9,.12)");
-      ctx.fillStyle = f;
-      ctx.fillRect(-R - 6, -R * 0.9, 2 * R + 12, R * 1.9);
-      f = ctx.createRadialGradient(2, R * 0.5, 0, 2, R * 0.5, R * 0.95);
-      f.addColorStop(0, "rgba(255,252,240,1)");
-      f.addColorStop(0.35, `rgba(${col},.75)`);
-      f.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = f;
-      ctx.fillRect(-R, -2, 2 * R + 4, R + 8);
-      ctx.restore();
-      shape();
-      ctx.lineWidth = 1.15;
-      f = ctx.createLinearGradient(0, -HH, 0, R);
-      f.addColorStop(0, "rgba(255,253,246,.95)");
-      f.addColorStop(0.6, "rgba(255,253,246,.5)");
-      f.addColorStop(1, "rgba(255,253,246,1)");
-      ctx.strokeStyle = f;
-      ctx.stroke();
-      ctx.save();
-      ctx.translate(-R * 0.42, -R * 0.42);
-      ctx.rotate(0.32);
-      ctx.fillStyle = "rgba(255,255,255,.98)";
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 2.1, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = "rgba(255,255,255,.8)";
-      ctx.beginPath();
-      ctx.arc(-R * 0.5, R * 0.2, 1.1, 0, Math.PI * 2);
-      ctx.fill();
       ctx.globalAlpha = 1;
     }
 
@@ -555,7 +347,7 @@
           ctx.clearRect(-OX, -OY, CW, CH);
           return false;
         }
-        draw(s.fade);
+        draw(s.fade, ...pointAt(s.cur));
         return true;
       }
       const diff = s.target - s.cur;
@@ -567,20 +359,10 @@
       if (Math.abs(s.vel) < 2) s.vel = 0;
       const sp = Math.abs(s.vel);
       const kT = clamp(sp / 1500, 0, 1);
-      const tT = 210 + 110 * clamp(sp / 1400, 0, 1);
+      const tT = REST + 140 * clamp(sp / 1400, 0, 1);
       s.stretch += (kT - s.stretch) * (1 - Math.exp(-dt / 150));
       s.trail += (tT - s.trail) * (1 - Math.exp(-dt / 520));
       const [px, py] = pointAt(s.cur);
-      s.px = px;
-      s.py = py;
-      const smp = sample(px, py);
-      if (smp) {
-        const a = 1 - Math.exp(-dt / 150), b = 1 - Math.exp(-dt / 260);
-        s.lum += (smp.l - s.lum) * a;
-        s.tr += (smp.tint[0] - s.tr) * b;
-        s.tg += (smp.tint[1] - s.tg) * b;
-        s.tb += (smp.tint[2] - s.tb) * b;
-      }
       if (s.atEnd && s.target - s.cur < 0.8) {
         s.landed = true;
         s.atEnd = false;
@@ -590,7 +372,7 @@
       const x = s.ox + px * s.u - OX * s.k;
       const y = py * s.u - OY * s.k;
       canvas.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-      draw(1);
+      draw(1, px, py);
       s.drawnL = s.cur;
       s.drawnK = s.k;
       s.drawnOnce = true;

@@ -48,9 +48,7 @@
 /* ---- Sounds ---- */
 /* base.css gives everything a 150ms transition under reduced motion; sizes are measured here. */
 .mix-level, .mix-level .level__name, .mix-level .level__text, .mix-level .level__thread { transition-property: none; }
-/* Names can land anywhere on the picture, so they carry the shared shadow twice. */
 .mix-level {
-  text-shadow: var(--shadow-text), var(--shadow-text);
   --knob: calc(var(--u) * (10 + var(--v) * .18));
   position: absolute;
   left: var(--x);
@@ -58,8 +56,6 @@
   width: max-content;
   padding-top: calc(var(--space-md) - var(--space-2xs) / 2);
 }
-/* Small gold volume digits need a third halo to stay at 4.5:1 on wet, bright pictures. */
-.mix-level sup { text-shadow: var(--shadow-text), var(--shadow-text), var(--shadow-text); }
 .mix-level .level__thread {
   bottom: auto;
   top: 0;

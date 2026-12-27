@@ -53,14 +53,15 @@ function placeSpot({ id, y, ym, x, size }) {
   });
 }
 
-function levelSpot({ soundId, y, ym, x, className, hint = "" }) {
+function levelSpot({ soundId, y, ym, x, side, className = "", hint = "" }) {
   const [, vol] = placeById[CORNER_TABLE].layers.find(([id]) => id === soundId);
   return renderSpot({
     y,
     ym,
     x,
+    side,
     className: `home-level ${className}`,
-    html: `<div data-home-place="${CORNER_TABLE}">${renderLevel({ soundId, name: SOUNDS[soundId].name, vol })}${hint}</div>`
+    html: `<div data-home-place="${CORNER_TABLE}">${renderLevel({ soundId, name: SOUNDS[soundId].name, vol, thread: true })}${hint}</div>`
   });
 }
 
@@ -102,6 +103,7 @@ export function buildHomePage() {
   const elsewhere = PLACES.filter((p) => !FALL.some((f) => f.id === p.id));
 
   const shots = SITE.screenshots
+    .slice(0, 2)
     .map(
       (s) => `<figure class="home-shot">
         <img src="${s.src}" alt="${escapeHtml(s.alt)}" width="390" height="844" loading="lazy">
@@ -135,15 +137,16 @@ export function buildHomePage() {
   const places = Object.fromEntries(FALL.map((f) => [f.id, placeSpot(f)]));
 
   const levels = [
-    levelSpot({ soundId: "air-conditioner", y: 3530, ym: 3440, x: 1130, className: "home-level--ac" }),
+    levelSpot({ soundId: "air-conditioner", y: 3320, ym: 3330, side: "r" }),
     levelSpot({
       soundId: "city-rain-night",
-      y: 3700,
+      y: 3490,
+      ym: 3554,
       x: 96,
       className: "home-left",
       hint: '<p class="home-hint">Drag a sound closer.</p>'
     }),
-    levelSpot({ soundId: "coffee-shop-murmur", y: 4066, x: 850, className: "home-mid" })
+    levelSpot({ soundId: "coffee-shop-murmur", y: 3856, ym: 3920, x: 760, className: "home-mid" })
   ];
 
   const elsewhereSpot = renderSpot({
@@ -193,24 +196,13 @@ export function buildHomePage() {
 
   const about = renderAbout({
     heading: "Ambient soundscapes for sleep, focus, and quiet.",
-    html: `<p data-greet="auto">Still awake?</p>
-      <p>Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment. 30 min daily web listening · No account, no third-party ads. Press play, or choose a place.</p>
-      <p>Tell it how you want to feel. No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits. Sleep: drift into restful, undisturbed quiet. Focus: clear soundscapes for deep concentration. Relax: calm your mind and gently unwind. Mask Noise: shelter from background distractions. Surprise Me: let Hushfield pick a serene escape.</p>
-      <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/">Places</a> and <a href="/sounds/">sound layers</a>.</p>
-      <p>Then make the room yours. Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level. Open a dedicated browser tool: <a href="/mix/">Custom Sound Mixer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/focus-timer/">Focus Timer</a>.</p>
-      <p>Inside Hushfield. No account walls, no third-party ads, and your saved mixes and listening history stay on your device. <a href="/privacy/">Privacy policy</a></p>
-      <p>Explore by mood &amp; tools. Step straight into a room built for tonight, or open a browser tool with no account needed.</p>
-      <p class="home-links">${[
-        { href: "/for/sleep/", label: "For Sleep" },
-        { href: "/for/focus/", label: "For Focus" },
-        { href: "/for/concentration/", label: "For Studying" },
-        { href: "/for/relax/", label: "For Relaxation" },
-        { href: "/for/noise-masking/", label: "Noise Masking" },
-        { href: "/places/", label: "All Places" },
-        { href: "/sounds/", label: "All Sounds" },
-        { href: "/focus-timer/", label: "Focus Timer" },
-        { href: "/noise-generator/", label: "Noise Lab" },
-        { href: "/mix/", label: "Sound Mixer" }
+    html: `<p>Real recordings, layered into rooms you can step into. Wander through every <a href="/places/">Place</a> and <a href="/sounds/">Sound</a>, or open the <a href="/mix/">Sound Mixer</a>, <a href="/noise-generator/">Noise Lab</a> or <a href="/focus-timer/">Focus Timer</a>.</p>
+      <p class="about__links">${[
+        { href: "/for/sleep/", label: "Sleep" },
+        { href: "/for/focus/", label: "Focus" },
+        { href: "/for/concentration/", label: "Studying" },
+        { href: "/for/relax/", label: "Relaxation" },
+        { href: "/for/noise-masking/", label: "Noise masking" }
       ]
         .map((l) => `<a href="${l.href}">${l.label}</a>`)
         .join("")}</p>`

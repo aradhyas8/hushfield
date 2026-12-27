@@ -47,7 +47,7 @@ test("motion: drop physics stays a table lookup with one scheduler", () => {
   // getPointAtLength is only used to build the lookup table once. Font/phone changes rebuild through one call site.
   assert.equal((js.match(/\.getPointAtLength\(/g) || []).length, 1, "path sampled into a table once");
   assert.ok(js.includes("Math.exp(-dt /"), "frame-rate independent smoothing");
-  assert.ok(js.includes("110;") || js.includes("210 + 110"), "trail grows with speed");
+  assert.ok(js.includes("REST + 140"), "trail grows with speed");
   const levels = src("scripts/levels.js");
   assert.ok(levels.includes("setPointerCapture") && levels.includes("Math.exp(-dt /"), "levels track the pointer and settle softly");
   const nav = src("scripts/nav.js");

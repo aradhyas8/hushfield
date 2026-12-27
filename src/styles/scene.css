@@ -68,7 +68,7 @@ body[data-home] .scene.is-resting .scene__motion { opacity: 0; transition: opaci
 /* Sound is felt: the picture light rises slowly while audio plays. One veil element serves every scene type. */
 .scene__veil {
   position: absolute; inset: 0; z-index: var(--z-base); pointer-events: none;
-  background: rgb(255 246 232 / .055);
+  background: linear-gradient(to top, transparent, rgb(255 246 232 / .055) calc(var(--u) * 400));
   opacity: 0;
   transition: opacity var(--dur-breath) var(--ease-drift);
 }
@@ -86,10 +86,19 @@ body.is-playing .scene__veil { opacity: 1; }
 .spot--r p { margin-left: auto; }
 .spot--c p { margin-inline: auto; }
 
+/* Words are readable because the picture gets darker behind them, softly and without an edge. */
+.spot::before, .mini::before {
+  content: "";
+  position: absolute; z-index: -1;
+  inset: calc(var(--u) * -110) calc(var(--u) * -170);
+  background: radial-gradient(ellipse closest-side, var(--shade-text), color-mix(in srgb, var(--shade-text) 62%, transparent) 52%, transparent);
+  pointer-events: none;
+}
+
 /* ---- Type levels ---- */
 .label {
   color: var(--color-gold);
-  font: 500 var(--text-label) / 1.4 var(--font-body);
+  font: 400 var(--text-label) / 1.4 var(--font-body);
   text-shadow: var(--shadow-text);
 }
 .lead {
@@ -117,37 +126,47 @@ body.is-playing .scene__veil { opacity: 1; }
 /* ---- Play + acts ---- */
 .playwrap { display: inline-flex; align-items: center; gap: var(--space-md); }
 .play {
-  width: var(--play); height: var(--play);
-  border: 0; border-radius: 50%;
+  position: relative; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  height: var(--play);
+  padding: 0 calc(var(--play) * .46) 0 calc(var(--play) * .38);
+  border: 0; border-radius: var(--radius-pill);
   background: var(--color-accent); color: var(--color-on-accent);
-  display: inline-grid; place-items: center;
-  cursor: pointer; flex: none;
+  cursor: pointer;
   transition: transform var(--dur-press) var(--ease-settle), background var(--dur-answer) var(--ease-settle);
 }
-.play--sm { width: var(--play-sm); height: var(--play-sm); }
-.play:active { transform: scale(.94); }
-.play svg { grid-area: 1 / 1; width: 42%; height: 42%; transition: opacity var(--dur-answer) var(--ease-settle), transform var(--dur-answer) var(--ease-settle); }
+.play--sm { --play: var(--play-sm); }
+.play:active { transform: scale(.97); }
+.play__icon { display: inline-grid; flex: none; width: calc(var(--play) * .44); }
+.play svg { grid-area: 1 / 1; width: 100%; height: auto; transition: opacity var(--dur-answer) var(--ease-settle), transform var(--dur-answer) var(--ease-settle); }
 .play .i-pause { opacity: 0; transform: scale(.6); }
 .play[aria-pressed="true"] .i-play, body.is-playing .play .i-play { opacity: 0; transform: scale(.6); }
 .play[aria-pressed="true"] .i-pause, body.is-playing .play .i-pause { opacity: 1; transform: none; }
-.play__label { display: inline-grid; font: 500 var(--text-act) / 1.3 var(--font-body); color: var(--color-ink); text-shadow: var(--shadow-text); }
-.play__label > span { grid-area: 1 / 1; transition: opacity var(--dur-answer) var(--ease-settle), transform var(--dur-answer) var(--ease-settle); }
-.play__label-off { opacity: 0; transform: translateY(.35em); }
-.play[aria-pressed="true"] ~ .play__label .play__label-on,
-body.is-playing .play ~ .play__label .play__label-on { opacity: 0; transform: translateY(-.35em); }
-.play[aria-pressed="true"] ~ .play__label .play__label-off,
-body.is-playing .play ~ .play__label .play__label-off { opacity: 1; transform: none; }
-/* While sound plays, the button breathes once every few seconds. */
-@keyframes hf-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
-body.is-playing .play, body.is-playing .mini__btn { animation: hf-breath var(--dur-breath) var(--ease-drift) infinite; }
-body.is-playing .play:active, body.is-playing .mini__btn:active { animation: none; transform: scale(.94); }
+/* The label that is not in use has no width, so the button always fits its word. */
+.play__label { display: inline-flex; font: 500 var(--text-play) / 1.3 var(--font-body); white-space: nowrap; interpolate-size: allow-keywords; }
+.play__label > span { overflow: clip; transition: width var(--dur-answer) var(--ease-settle), opacity var(--dur-answer) var(--ease-settle); }
+.play__label-off,
+.play[aria-pressed="true"] .play__label-on, body.is-playing .play .play__label-on { width: 0; opacity: 0; }
+.play__label-on,
+.play[aria-pressed="true"] .play__label-off, body.is-playing .play .play__label-off { width: auto; opacity: 1; }
+/* While sound plays, one thin ring breathes around the button. */
+.play::after, .mini__btn::after {
+  content: "";
+  position: absolute; inset: calc(var(--space-2xs) * -1.75);
+  border: calc(var(--rule-hair) * 1.5) solid var(--color-accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes hf-breath { 0%, 100% { opacity: .3; } 50% { opacity: .95; } }
+body.is-playing .play::after, body.is-playing .mini__btn::after { animation: hf-breath var(--dur-breath) var(--ease-drift) infinite; }
 
 .acts { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-xl); align-items: center; }
 .act {
   display: inline-flex; align-items: center; gap: var(--space-xs);
   min-height: var(--touch);
   background: none; border: 0; padding: 0;
-  font: 500 var(--text-act) / 1.3 var(--font-body);
+  font: 400 var(--text-act) / 1.3 var(--font-body);
   color: var(--color-ink); cursor: pointer; text-decoration: none;
   text-shadow: var(--shadow-text);
   transition: color var(--dur-answer) var(--ease-settle), opacity var(--dur-press) var(--ease-settle);
@@ -158,14 +177,26 @@ body.is-playing .play:active, body.is-playing .mini__btn:active { animation: non
 .spot--c .acts { justify-content: center; }
 .spot--r .acts { justify-content: flex-end; }
 
-/* ---- Levels: name grows with volume ---- */
+/* ---- Levels: a louder sound is closer, so its name is larger and brighter ---- */
 .level { position: relative; text-shadow: var(--shadow-text); }
+/* On a thread the name also hangs lower when it is louder; it moves with the hand (levels.js: .35 per px). */
+.level--thread { --hang: calc(var(--u) * 40 + var(--v) * 2.85px); padding-top: calc(var(--hang) + var(--space-md)); }
 .level__thread {
   position: absolute;
-  bottom: 100%; left: var(--space-xs);
+  top: 0; left: var(--space-xs);
   width: calc(var(--u) * 1.5);
-  height: min(calc(var(--v) * var(--u) * 4), calc(var(--u) * 640));
-  background: var(--color-line);
+  height: var(--hang);
+  background: linear-gradient(to bottom, transparent, var(--color-line));
+  cursor: grab;
+  touch-action: pan-y;
+}
+.spot--r .level__thread { left: auto; right: var(--space-xs); }
+/* Room for a finger around the dot. */
+.level__thread::before {
+  content: "";
+  position: absolute; left: 50%; bottom: 0;
+  width: var(--touch); height: var(--touch);
+  transform: translate(-50%, 50%);
 }
 .level__thread::after {
   content: "";
@@ -178,11 +209,14 @@ body.is-playing .play:active, body.is-playing .mini__btn:active { animation: non
 .level__name { display: inline-block; cursor: grab; }
 .level__name:active { cursor: grabbing; }
 .level__text {
-  font: var(--weight-name) max(17px, calc(var(--v) * 1px * var(--level-factor))) / 1.1 var(--font-display);
+  /* Always one line: --len letters, about .47em each, may fill --level-room and leave a place for the number. */
+  --level-max: min(100px * var(--level-factor), (var(--level-room) - 3.25rem) / (var(--len, 12) * .47));
+  font: var(--weight-name) calc(18px + (var(--level-max) - 18px) * var(--v) / 100) / 1.1 var(--font-display);
   font-weight: clamp(300, calc(500 - var(--v) * 5), 400); /* thin when large, sturdy when small */
   letter-spacing: var(--tracking-second);
   font-optical-sizing: auto;
   color: var(--color-ink);
+  opacity: calc(.74 + var(--v) * .0026);
   white-space: nowrap;
   touch-action: pan-y;
   user-select: none;
@@ -191,7 +225,7 @@ body.is-playing .play:active, body.is-playing .mini__btn:active { animation: non
 .level__text sup {
   display: inline-block;
   min-width: 3ch;
-  font: 500 var(--text-quiet) / 1 var(--font-body);
+  font: 400 var(--text-quiet) / 1 var(--font-body);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   color: var(--color-gold);
@@ -250,16 +284,21 @@ body.is-playing .play:active, body.is-playing .mini__btn:active { animation: non
 .bed .qr-handoff__btn.is-active { color: var(--color-ink); }
 .bed .qr-handoff__toggle { background: none; border: 0; padding: 0; }
 .bed__fine { margin-top: var(--space-md); color: var(--color-ink-3); font-size: var(--text-quiet); }
-.about { background: var(--color-night); color: var(--color-ink-2); padding: var(--space-2xl) var(--page-x); }
-.about__inner { max-width: var(--col); margin: 0 auto; display: grid; gap: var(--space-md); }
+/* The ending is short: one heading, a sentence, a row of links. Questions stay folded. */
+.about { background: var(--color-night); color: var(--color-ink-2); padding: var(--space-xl) var(--page-x); text-align: center; }
+.about__inner { max-width: var(--col); margin: 0 auto; display: grid; justify-items: center; gap: var(--space-sm); }
 .about h2 {
-  font: var(--weight-display) var(--text-title) / var(--leading-display) var(--font-display);
-  letter-spacing: var(--tracking-display);
+  font: var(--weight-name) var(--text-second) / 1.2 var(--font-display);
+  letter-spacing: var(--tracking-second);
   color: var(--color-ink);
   text-wrap: balance;
 }
+.about p { max-width: var(--measure); text-wrap: balance; }
+.about details { width: 100%; text-align: left; }
+.about__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.about__links a { display: inline-flex; align-items: center; min-height: var(--touch); }
 .about a { color: var(--color-gold); }
-.about summary { cursor: pointer; min-height: var(--touch); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); color: var(--color-ink); font-weight: 500; list-style: none; }
+.about summary { cursor: pointer; min-height: var(--touch); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); color: var(--color-ink); list-style: none; }
 .about summary::-webkit-details-marker { display: none; }
 .about summary::after { content: "+"; color: var(--color-ink-3); }
 .about details[open] summary::after { content: "\2212"; }
@@ -275,6 +314,13 @@ body.is-playing .play:active, body.is-playing .mini__btn:active { animation: non
   margin: 0;
   padding: var(--space-md) var(--head-x);
   text-shadow: var(--shadow-text);
+}
+.site-head::before {
+  content: "";
+  position: absolute; z-index: -1; inset: 0 0 auto;
+  height: var(--space-3xl);
+  background: linear-gradient(to bottom, var(--shade-text), transparent);
+  pointer-events: none;
 }
 .site-head .logo { font: 400 var(--text-word) / 1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-ink); gap: 0; }
 .site-head .logo img { display: none; }
@@ -362,7 +408,7 @@ dialog.cap[open] .cap__body > *:nth-child(5) { transition-delay: 260ms; }
 .menu__big a:hover { color: var(--color-gold); }
 .menu__cols { display: grid; grid-template-columns: repeat(3, auto); gap: var(--space-lg); justify-content: end; }
 .menu__col { display: grid; gap: var(--space-xs); align-content: start; }
-.menu__col span { color: var(--color-gold); font: 500 var(--text-label) / 1.4 var(--font-body); margin-bottom: var(--space-xs); }
+.menu__col span { color: var(--color-gold); font: 400 var(--text-label) / 1.4 var(--font-body); margin-bottom: var(--space-xs); }
 .menu__col a { color: var(--color-ink); font-size: var(--text-body); min-height: var(--touch); display: inline-flex; align-items: center; text-decoration: none; transition: color var(--dur-answer) var(--ease-settle); }
 .menu__big a, .menu__col a { transition: color var(--dur-answer) var(--ease-settle), opacity var(--dur-answer) var(--ease-settle), transform var(--dur-answer) var(--ease-settle); }
 .menu__stores { margin-top: auto; }
@@ -388,12 +434,13 @@ dialog.cap[open] .cap__body > *:nth-child(5) { transition-delay: 260ms; }
 body.show-mini .mini { transform: none; }
 .mini img, .mini small, .mini__bar { display: none; }
 .mini__info { display: block; }
-.mini b { font: 500 var(--text-body) / 1.3 var(--font-body); color: var(--color-ink); text-shadow: var(--shadow-text); }
+.mini b { font: 400 var(--text-body) / 1.3 var(--font-body); color: var(--color-ink); text-shadow: var(--shadow-text); }
 .mini__btn {
   width: var(--play-sm); height: var(--play-sm);
+  position: relative; overflow: visible;
   background: var(--color-accent); color: var(--color-on-accent);
 }
-.mini__btn svg { width: 40%; height: 40%; }
+.mini__btn svg { width: 44%; height: 44%; }
 .mini__btn { transition: transform var(--dur-press) var(--ease-settle), background var(--dur-answer) var(--ease-settle); }
 .mini__btn:active { transform: scale(.94); }
 
@@ -440,6 +487,8 @@ dialog.cap::backdrop { background: var(--color-scrim); }
   .blend__item img { mask-image: var(--mask-y, linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)); }
   .blend__name { left: var(--page-x); }
   .blend__item + .blend__item { margin-left: 0; margin-top: calc(var(--u) * -120); }
+  /* A finger drags sideways, so the thread only hints at the distance. */
+  .level--thread { --hang: calc(var(--u) * 30 + var(--v) * .8px); }
   .bed__qr { display: none; }
   .site-head .head-nav { display: none; }
   .menu__body { grid-template-columns: 1fr; }
@@ -478,7 +527,7 @@ a, a:hover, a:focus, a:active, summary { text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .spot [data-arrive] { opacity: 1; transform: none; transition: none; }
-  body.is-playing .play, body.is-playing .mini__btn { animation: none; }
+  body.is-playing .play::after, body.is-playing .mini__btn::after { animation: none; opacity: .8; }
   .scene__motion, .scene__ripples { display: none; }
   dialog.menu[open] .menu__big a, dialog.menu[open] .menu__col, dialog.menu[open] .menu__stores,
   dialog.cap[open] .cap__body > *, dialog.cap[open] .cap__art { transition-delay: 0ms !important; }

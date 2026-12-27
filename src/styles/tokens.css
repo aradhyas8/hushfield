@@ -8,9 +8,9 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Geist";
-  src: url("/assets/fonts/geist.woff2") format("woff2");
-  font-weight: 400 600;
+  font-family: "Figtree";
+  src: url("/assets/fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
   font-style: normal;
   font-display: swap;
 }
@@ -27,10 +27,11 @@
   --color-line: rgb(238 244 241 / .82);
   --color-focus: #efd9ae;
   --color-scrim: rgb(5 12 12 / .82);
-  --shadow-text: 0 0 8px rgb(0 0 0 / .7), 0 0 22px rgb(0 0 0 / .65);
+  --shadow-text: 0 1px 2px rgb(0 0 0 / .38);
+  --shade-text: rgb(5 12 12 / .58);
 
   --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Geist", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, sans-serif;
   --weight-display: 300;
   --weight-name: 400;
 
@@ -40,19 +41,21 @@
   --text-second: clamp(1.3125rem, 1.2rem + .5vw, 1.6875rem);
   --text-body: 1.0625rem;
   --text-act: 1.0625rem;
+  --text-play: 1.125rem;
   --text-quiet: 1rem;
   --text-label: 1.0625rem;
   --leading-display: 1.06;
   --tracking-display: -0.025em;
   --tracking-second: -0.01em;
   --level-factor: 1;
+  --level-room: calc(100vw - 2 * var(--page-x)); /* widest a sound name may get */
   --text-word: 1.75rem;
   --names-min: 17rem;
 
   --page-x: clamp(1.375rem, 6.6vw, 6rem);
   --head-x: clamp(1.375rem, 3.9vw, 3.5rem);
-  --play: 4.75rem;
-  --play-sm: 3.75rem;
+  --play: 4rem; /* height of the play button */
+  --play-sm: 3.25rem;
   --touch: 44px;
   --focus-w: 2px;
   --rule-hair: 1px;
@@ -155,7 +158,7 @@
 @media (max-width: 700px) {
   :root {
     --u: max(.625px, 100vw / 720);
-    --play: 4.125rem;
+    --play: 3.75rem;
     --level-factor: .56;
   }
 }

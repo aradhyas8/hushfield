@@ -1,5 +1,5 @@
 /* Volume levels: name size follows volume (--v), gold number, native range input.
-   Drag the name (mouse: down is closer and louder, horizontal on touch via touch-action: pan-y),
+   Drag the name or its thread (mouse: down is closer and louder, horizontal on touch via touch-action: pan-y),
    arrow keys, or a screen reader — all write through window.Hush.setVolume.
    Dragging follows the pointer exactly; keys and the engine settle softly. */
 (() => {
@@ -18,7 +18,6 @@
     const id = root.dataset.level;
     const input = root.querySelector("[data-level-input]");
     const num = root.querySelector("[data-level-num]");
-    const text = root.querySelector(".level__text");
     let dragging = false;
     let target = +root.style.getPropertyValue("--v") || +(input?.value || 0);
     let shown = target, raf = 0, last = 0;
@@ -61,18 +60,18 @@
       });
     }
 
-    if (text) {
+    for (const handle of root.querySelectorAll(".level__text, .level__thread")) {
       let startX = 0, startY = 0, startVol = 0, touch = false;
-      text.addEventListener("pointerdown", (e) => {
+      handle.addEventListener("pointerdown", (e) => {
         if (e.target.closest("a") || (e.pointerType === "mouse" && e.button !== 0)) return;
         dragging = true;
         touch = e.pointerType !== "mouse";
         startX = e.clientX; startY = e.clientY;
         startVol = target;
         root.classList.add("is-dragging");
-        try { text.setPointerCapture(e.pointerId); } catch {}
+        try { handle.setPointerCapture(e.pointerId); } catch {}
       });
-      text.addEventListener("pointermove", (e) => {
+      handle.addEventListener("pointermove", (e) => {
         if (!dragging) return;
         const d = touch ? e.clientX - startX : e.clientY - startY;
         const v = Math.max(0, Math.min(100, startVol + d * 0.35));
@@ -87,9 +86,9 @@
         target = Math.round(target);
         settle();
       };
-      text.addEventListener("pointerup", end);
-      text.addEventListener("pointercancel", end);
-      text.addEventListener("lostpointercapture", end);
+      handle.addEventListener("pointerup", end);
+      handle.addEventListener("pointercancel", end);
+      handle.addEventListener("lostpointercapture", end);
     }
   });
 })();
