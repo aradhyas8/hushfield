@@ -31,11 +31,11 @@
   position: absolute;
   z-index: -1;
   inset: 0 calc(var(--page-x) * -1);
-  background: linear-gradient(to top, var(--shade-text), color-mix(in srgb, var(--shade-text) 68%, transparent) 48%, transparent 86%);
+  background: linear-gradient(to top, transparent, var(--shade-text) 24%, color-mix(in srgb, var(--shade-text) 68%, transparent) 48%, transparent 86%);
   pointer-events: none;
 }
 .quietview--bright .quietview__inner::before {
-  background: linear-gradient(to top, var(--shade-text), color-mix(in srgb, var(--shade-text) 82%, transparent) 55%, color-mix(in srgb, var(--shade-text) 42%, transparent) 85%, transparent 98%);
+  background: linear-gradient(to top, transparent, var(--shade-text) 24%, color-mix(in srgb, var(--shade-text) 82%, transparent) 55%, color-mix(in srgb, var(--shade-text) 42%, transparent) 85%, transparent 98%);
 }
 .quietview--small .quietview__inner { padding-bottom: var(--space-xl); }
 .quietview__h {
@@ -169,10 +169,10 @@ a.roommix__short:hover { color: var(--color-gold); }
 
 @media (max-width: 700px) {
   .quietview__inner::before {
-    background: linear-gradient(to top, var(--shade-text), color-mix(in srgb, var(--shade-text) 76%, transparent) 48%, color-mix(in srgb, var(--shade-text) 52%, transparent) 72%, transparent 96%);
+    background: linear-gradient(to top, transparent, var(--shade-text) 24%, color-mix(in srgb, var(--shade-text) 76%, transparent) 48%, color-mix(in srgb, var(--shade-text) 52%, transparent) 72%, transparent 96%);
   }
   .quietview--bright .quietview__inner::before {
-    background: linear-gradient(to top, var(--shade-text), color-mix(in srgb, var(--shade-text) 88%, transparent) 55%, color-mix(in srgb, var(--shade-text) 70%, transparent) 80%, transparent 100%);
+    background: linear-gradient(to top, transparent, var(--shade-text) 24%, color-mix(in srgb, var(--shade-text) 88%, transparent) 55%, color-mix(in srgb, var(--shade-text) 70%, transparent) 80%, transparent 100%);
   }
   .quiet-places .blend__item img { mask-image: var(--mask-y), linear-gradient(to top, rgb(0 0 0 / .4) 25%, #000 60%); }
   .quiet-places .blend__name { left: var(--page-x); }
