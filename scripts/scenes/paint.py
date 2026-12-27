@@ -58,8 +58,13 @@ class Painter:
         y = px(y); im = im[: self.H - y]; h = len(im)
         r, n = torch.arange(h, device=D)[:, None].float(), self.n[y:y + h] * px(rough)
         m = torch.ones(h, self.W, device=D)
-        if top: m *= smooth((r + n - px(rough) * .6) / px(top)) * smooth(r / (px(top) * .3))
-        if bottom: m *= smooth((h - r - n - px(rough) * .6) / px(bottom)) * smooth((h - r) / (px(bottom) * .3))
+        # noise fades out inside each edge so a layer is fully opaque before its declared edge; stops under-layers bleeding through
+        if top:
+            fade = (1 - r / px(top)).clamp(min=0).square()
+            m *= smooth((r + (n - px(rough) * .6) * fade) / px(top)) * smooth(r / (px(top) * .3))
+        if bottom:
+            fade = (1 - (h - r) / px(bottom)).clamp(min=0).square()
+            m *= smooth((h - r + (n - px(rough) * .6) * fade) / px(bottom)) * smooth((h - r) / (px(bottom) * .3))
         self.a[y:y + h].lerp_(im, m[..., None])
 
     def pool(self, cx, cy, rx, ry, depth):
