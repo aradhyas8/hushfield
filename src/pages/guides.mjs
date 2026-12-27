@@ -4,15 +4,39 @@ import { SITE } from "../data/site.mjs";
 import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import { renderAbout, renderAct, renderBed, renderBlend, renderPlay } from "../templates/scene.mjs";
-import { renderAppCopy, renderLinks, renderQuietView, renderRoomMix, renderTimeLeft, soundLayer } from "./quiet-view.mjs";
+import { renderQuietView, renderRoomMix, renderTimeLeft, soundLayer } from "./quiet-view.mjs";
 
 const STYLES = ["/styles/pages/quiet.css"];
 const SCRIPTS = ["/scripts/room-mix.js"];
 const MORE_SOUNDS = ["fireplace-crackle", "rainy-window", "soft-wind", "subtle-crickets", "forest-stream", "city-rain-night", "coffee-shop-murmur", "soft-brown-noise", "close-ocean-waves", "distant-thunder"];
+const COMPARISON_ABOUT = {
+  "calm-alternative":
+    "Start without an account: mix four ambient layers in the browser, then keep your rooms on-device in the free iOS and Android app.",
+  "noisli-alternative":
+    "Try illustrated ambient Places and four-layer mixing in the browser, then fade out on iPhone or Android with a 15-minute to 2-hour sleep timer.",
+  "portal-alternative":
+    "Try place-based ambient rooms in the browser, then blend up to four layers on iPhone and Android, with custom mixes saved on-device."
+};
 
 const bedHeading = (mode) => (mode === "focus" ? "Keep your focus room running." : "Take it to bed.");
 const mixerAct = (place) => ({ icon: "mix", label: "Customize in Sound Mixer", href: `/mix/?p=${place.id}` });
 const placeAct = (place) => renderAct({ icon: "drop", label: place.name, href: `/places/${place.id}/` });
+const linkRow = (items) =>
+  `<p class="about__links">${items.map(({ href, label }) => `<a href="${href}">${escapeHtml(label)}</a>`).join("")}</p>`;
+const PLACE_LINKS = [
+  { href: "/places/", label: "Browse all Places" },
+  { href: "/sounds/", label: "Browse all Sounds" },
+  { href: "/", label: "Hushfield home" }
+];
+const TOOL_LINKS = [
+  { href: "/noise-generator/", label: "Noise Lab" },
+  { href: "/focus-timer/", label: "Focus Timer" },
+  { href: "/places/", label: "Browse Places" },
+  { href: "/sounds/", label: "Browse Sounds" },
+  { href: "/for/sleep/", label: "For Sleep" },
+  { href: "/for/focus/", label: "For Focus" },
+  { href: "/", label: "Hushfield home" }
+];
 
 // Up to four pictures sit in one row; longer lists melt down into a second row.
 function renderPlaces(heading, places) {
@@ -74,32 +98,14 @@ function buildUseCasePages() {
         acts: [mixerAct(defaultP), toolAct]
       })}
 
+      ${renderBed({ heading: bedHeading(uc.mode), placement: `for_bottom_${uc.slug}` })}
+
       ${renderAbout({
         heading: uc.title,
         html: `<p>${escapeHtml(uc.intro)}</p>
-          <ul class="about__facts">${uc.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
-          ${renderLinks([
-            { href: "/places/", label: "Browse all Places" },
-            { href: "/sounds/", label: "Browse all Sounds" },
-            { href: "/", label: "Hushfield home" }
-          ])}`
+          ${linkRow(PLACE_LINKS)}
+          <div class="faq-list">${faqs}</div>`
       })}
-
-      ${renderAbout({ heading: "Common questions", html: `<div class="faq-list">${faqs}</div>` })}
-
-      ${renderAbout({
-        heading: "Explore other moments",
-        html: renderLinks(
-          USE_CASES.filter((o) => o.id !== uc.id).map((o) => ({
-            href: `/for/${o.slug}/`,
-            label: o.title,
-            note: o.cardSummary || o.metaDesc
-          }))
-        )
-      })}
-
-      ${renderAppCopy({ mode: uc.mode })}
-      ${renderBed({ heading: bedHeading(uc.mode), placement: `for_bottom_${uc.slug}` })}
     </main>`;
 
     const jsonLd = graphSchema(
@@ -197,32 +203,13 @@ function buildComparisonPages() {
         acts: [mixerAct(defaultP)]
       })}
 
-      ${renderAbout({
-        heading: "Explore Hushfield tools and rooms",
-        html: renderLinks([
-          { href: "/noise-generator/", label: "Noise Lab" },
-          { href: "/focus-timer/", label: "Focus Timer" },
-          { href: "/places/", label: "Browse Places" },
-          { href: "/sounds/", label: "Browse Sounds" },
-          { href: "/for/sleep/", label: "For Sleep" },
-          { href: "/for/focus/", label: "For Focus" },
-          { href: "/", label: "Hushfield home" }
-        ])
-      })}
-
-      ${renderAbout({
-        heading: "More comparisons",
-        html: renderLinks(
-          COMPARISONS.filter((o) => o.slug !== c.slug).map((o) => ({
-            href: `/compare/${o.slug}/`,
-            label: `Hushfield vs ${o.competitor}`,
-            note: o.cardSummary || o.metaDesc
-          }))
-        )
-      })}
-
-      ${renderAppCopy({ mode: c.mode })}
       ${renderBed({ heading: bedHeading(c.mode), placement: `compare_bottom_${c.slug}` })}
+
+      ${renderAbout({
+        heading: c.title,
+        html: `<p>${escapeHtml(COMPARISON_ABOUT[c.slug] || c.summary)}</p>
+          ${linkRow(TOOL_LINKS)}`
+      })}
     </main>`;
 
     const jsonLd = graphSchema(

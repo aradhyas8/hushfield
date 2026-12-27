@@ -6,13 +6,16 @@ import { renderAbout, renderAct, renderActs, renderLevel } from "../templates/sc
 const MAX_LAYERS = 4;
 const ADDED_VOLUME = 0.4;
 // Daylight pictures need more dimming behind text on phones.
-const BRIGHT_ART = new Set(["below-the-falls", "the-waters-edge"]);
+const BRIGHT_ART = new Set(["below-the-falls", "the-waters-edge", "corner-table-rain-outside"]);
+
+let fallUid = 0;
 
 // Falling line in the left gutter of its row; the drop lands level with the row's middle, beside the button.
 // The viewBox starts above zero so that scene.js lets the drop fall all the way as soon as the page opens.
 // className picks the sizes it shows at: scene__line--d (desktop), scene__line--m (phone) or both.
 export function renderFall(className = "scene__line--d scene__line--m") {
-  return `<svg class="scene__line fall ${className}" viewBox="0 -480 100 960" preserveAspectRatio="none" aria-hidden="true"><path class="scene__line-path" d="M46 -480 C46 -330 70 -250 66 -100 C62 40 34 120 38 260 C40 350 54 400 54 480" fill="none"/><circle class="scene__drop" cx="54" cy="480" r=".1"/></svg>`;
+  const gradient = `fall-line-${fallUid++}`;
+  return `<svg class="scene__line fall ${className}" viewBox="0 -480 100 960" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gradient}" gradientUnits="userSpaceOnUse" x1="0" y1="-480" x2="0" y2="480"><stop offset="0" style="stop-color:var(--color-line);stop-opacity:0"/><stop offset=".55" style="stop-color:var(--color-line);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--color-line)"/></linearGradient></defs><path class="scene__line-path" d="M46 -480 C46 -330 70 -250 66 -100 C62 40 34 120 38 260 C40 350 54 400 54 480" fill="none" stroke="url(#${gradient})"/><circle class="scene__drop" cx="54" cy="480" r=".1"/></svg>`;
 }
 
 // Marks the first view for player-ui, which shows the dock once this element has scrolled away.

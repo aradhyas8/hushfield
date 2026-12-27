@@ -67,6 +67,15 @@
   margin-top: var(--space-lg);
 }
 .ft-modes { display: flex; gap: var(--space-lg); }
+.ft-modes, .ft-status { position: relative; }
+.ft-modes::before, .ft-status::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--space-xs) * -1) calc(var(--space-md) * -1);
+  background: radial-gradient(ellipse closest-side, var(--shade-text), color-mix(in srgb, var(--shade-text) 58%, transparent) 55%, transparent);
+  pointer-events: none;
+}
 .ft-mode {
   display: inline-flex; align-items: center; gap: var(--space-xs);
   min-height: var(--touch);
@@ -189,13 +198,13 @@
   pointer-events: none;
 }
 .ft-bottom :is(button, a) { pointer-events: auto; }
-.ft-place { display: flex; align-items: center; gap: var(--space-xs); min-height: var(--touch); font-weight: 500; }
+.ft-place { display: flex; align-items: center; gap: var(--space-xs); min-height: var(--touch); }
 .ft-place svg { width: 1.3em; height: 1.3em; flex: none; }
 
 /* ---- Running and nobody moves: only the wordmark, time, pause and drop stay ---- */
-.ft-h1, .ft-status, .ft-bottom, .ft-ticks, .ft-quiet-act, .ft-stage .play__label,
+.ft-h1, .ft-status, .ft-bottom, .ft-ticks, .ft-quiet-act,
 .site-head > :not(.logo) { transition: opacity var(--dur-long) var(--ease-out); }
-.ft-calm .ft-stage :is(.ft-h1, .ft-status, .ft-bottom, .ft-ticks, .ft-quiet-act, .play__label),
+.ft-calm .ft-stage :is(.ft-h1, .ft-status, .ft-bottom, .ft-ticks, .ft-quiet-act),
 .ft-calm .site-head > :not(.logo) { opacity: 0; }
 .ft-calm .ft-stage :is(.ft-bottom :is(button, a), .ft-quiet-act),
 .ft-calm .site-head > :not(.logo) { pointer-events: none; }
@@ -261,7 +270,6 @@
 }
 .ft-layers { display: grid; justify-items: start; gap: var(--space-md); }
 .ft-layer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-lg); }
-.ft-layer .level__text { white-space: normal; }
 .ft-dialog .act:disabled { opacity: .45; cursor: default; }
 
 /* ---- Below the stage ---- */
@@ -277,7 +285,11 @@
   font: 400 var(--text-quiet) / 1.5 ui-monospace, Consolas, monospace;
   resize: none;
 }
-.about kbd { font: 500 var(--text-quiet) / 1 var(--font-body); color: var(--color-ink); }
+.about kbd { font: 400 var(--text-quiet) / 1 var(--font-body); color: var(--color-ink); }
+.ft-keys { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .ft-keys { display: block; }
+}
 
 /* ---- Embed: the same stage in a frame, down to 320x400 ---- */
 .ft-embed-body { background: var(--color-night); }
@@ -289,17 +301,17 @@
 
 /* Frames copied before the drop design are 220px high. */
 @media (max-height: 300px) {
+  .ft-stage--embed { --play: var(--play-sm); }
   .ft-stage--embed .ft-maincol { margin-top: var(--space-sm); }
   .ft-stage--embed .ft-countdown { font-size: min(16vw, 26svh); }
-  .ft-stage--embed .play { width: var(--play-sm); height: var(--play-sm); }
   .ft-stage--embed :is(.ft-controls, .ft-status) { margin-top: 0; }
   .ft-stage--embed .ft-bottom { padding-bottom: 0; }
 }
 /* Short, narrow frames: the bottom line wraps to two rows, so the clock tightens to keep both in view. */
 @media (max-height: 300px) and (max-width: 520px) {
+  .ft-stage--embed { --play: calc(var(--play-sm) - var(--space-xs)); }
   .ft-stage--embed .ft-maincol { margin-top: var(--space-xs); margin-bottom: 0; }
   .ft-stage--embed .ft-countdown { font-size: min(16vw, 22svh); }
-  .ft-stage--embed .play { width: calc(var(--play-sm) - var(--space-xs)); height: calc(var(--play-sm) - var(--space-xs)); }
   .ft-stage--embed .ft-status { line-height: 1.3; }
 }
 
