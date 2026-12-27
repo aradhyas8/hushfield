@@ -77,12 +77,12 @@ Headings are balanced (`text-wrap: balance`). Text measure is 34rem at most.
 
 | Render function | Markup and behaviour |
 |---|---|
-| `renderScene({ id, line, lineM, drop, rain, children })` | `<section class="scene" style="--h:…">` with picture slices (`<picture>`, phone source at 700px, first slice eager and `fetchpriority=high`, others lazy, `alt=""`), the SVG line, then children. Reads size from `SCENES[id]` |
+| `renderScene({ id, line, lineM, drop, rain, ripples, children })` | `<section class="scene" style="--h:…">` with picture slices (`<picture>`, phone source at 700px, first slice eager and `fetchpriority=high`, others lazy, `alt=""`), the SVG line, then children. Reads size from `SCENES[id]` |
 | `renderSpot({ y, ym, side: 'l'\|'r'\|'c', x, html, className })` | Absolutely placed text. `y` desktop units, `ym` phone units. `x` optional offset in units, otherwise the page edge |
 | `renderPlay({ label, attrs, size })` | Orange circle button with play and pause icon and a visible text label. Uses the engine's existing `data-toggle-play` contract |
 | `renderAct({ icon, label, href, attrs })` | Small stroke icon plus label, link or button. No underline. Hover: icon moves 2px, label to full ink. Minimum 44px touch height |
 | `renderActs([...])` | Row of acts, wraps |
-| `renderLevel({ soundId, name, vol, short })` | A sound name whose size follows its volume, gold volume number, and a real `<input type="range">` (0 to 100) inside it. Drag up/down or left/right, arrow keys, screen readers: all through the range input. `levels.js` binds it to `Hush.setVolume` |
+| `renderLevel({ soundId, name, vol, short, thread })` | A sound name whose size follows its volume, gold volume number, and a real `<input type="range">` (0 to 100) inside it. Drag up/down or left/right, arrow keys, screen readers: all through the range input. `levels.js` binds it to `Hush.setVolume` |
 | `renderBlend({ items, className })` | Two to four place pictures side by side that melt into each other through the torn masks; stacked on phones. Items: `{ art, x, href, name, short }` |
 | `renderNames({ label, lead, names })` | Gold category label, lead name, grid of second-level names |
 | `renderBed({ heading, placement })` | Closing: heading, iPhone and Android acts (`data-link`, `data-placement` kept), QR hand-off on desktop as a quiet line, small print. Carries `id="get"` |
@@ -111,3 +111,11 @@ No box behind it.
 - Reading order in the HTML equals the visual order.
 - No layout shift: scenes reserve their height through `--h`.
 - No new dependencies. No build step beyond `node scripts/build.mjs`.
+
+## Scene geometry
+
+- `home` 9280 units, `sounds` 5700. Text positions: see the page files.
+- Place scenes: hero 0 to 860, then one close-up per sound layer in catalogue order, 880 units each. Hero name sits at
+  y 600, layer `k` (from 0) at y 1490 + 880k, alternating sides, starting on the hero's side. Dark pools are painted there.
+  Hero on the right: Storm on the Roof, Room Above a Wet Street, Fireside, The Water's Edge. All others left.
+- Repaint: `python scripts/scenes/paint.py <folder with 3840x4800 art> [scene ids]`. Needs torch, runs on the GPU.
