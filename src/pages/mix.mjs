@@ -7,170 +7,170 @@ import { SOUND_ART } from "../data/sound-art.mjs";
 import { renderAbout, renderActs, renderBed, renderLevel, renderPlay } from "../templates/scene.mjs";
 
 const DEFAULT_PLACE = PLACES.find((p) => p.id === "corner-table-rain-outside");
-const FALLBACK_ART = "corner-table-rain-outside";
+const SYNTH_ART = { "synth:white": "white-noise", "synth:pink": "pink-noise", "synth:brown": "soft-brown-noise" };
 
-function artForSound(soundId) {
-  return SOUND_ART[soundId] || [FALLBACK_ART, 50];
-}
+// Sound id to [place picture, x focus %, y focus %]. mix.js reads the same table from the page.
+const ART = Object.fromEntries(
+  [...Object.keys(SOUND_ART).map((id) => [id, id]), ...Object.entries(SYNTH_ART)].map(([id, from]) => {
+    const [art, x] = SOUND_ART[from];
+    return [id, [art, x, ART_Y[art]]];
+  })
+);
 
-// Up to four place pictures, deduped: a louder sound gets a wider share.
-function blendItems(layers) {
-  const byArt = new Map();
+// One tile per place picture. --share: width (phones: height). --rank: phones stack quiet to loud.
+function blendMarkup(layers) {
+  const pictures = new Map();
   for (const [soundId, vol] of layers) {
-    const [art, x] = artForSound(soundId);
-    const cur = byArt.get(art);
-    if (!cur) byArt.set(art, { art, x, y: ART_Y[art] ?? 50, weight: 0.25 + vol, vol });
+    const [art, x, y] = ART[soundId];
+    const seen = pictures.get(art);
+    if (!seen) pictures.set(art, { x, y, vol, share: 0.25 + vol });
     else {
-      cur.weight += 0.25 + vol;
-      if (vol > cur.vol) { cur.x = x; cur.vol = vol; }
+      seen.share += 0.25 + vol;
+      if (vol > seen.vol) Object.assign(seen, { x, vol });
     }
   }
-  return [...byArt.values()];
+  const quietFirst = [...pictures.values()].sort((a, b) => a.vol - b.vol);
+  const tiles = [...pictures].map(([art, pic]) => `<figure class="blend__item" data-art="${art}" style="--share:${pic.share.toFixed(2)};--rank:${quietFirst.indexOf(pic)}"><picture><source media="(max-width: 700px)" srcset="${placeArt(art, true)}"><img src="${placeArt(art)}" alt="" style="object-position:${pic.x}% ${pic.y}%"></picture></figure>`);
+  return `<div class="mix-blends" data-blends style="--mask-x:url(${MASKS.x});--mask-y:url(${MASKS.y})" aria-hidden="true"><div class="blend mix-blend">${tiles.join("")}</div></div>`;
 }
 
-function blendMarkup(items, front) {
-  const tiles = items
-    .map((it, i) => `<figure class="blend__item mix-blend__item" style="--mask-x:url(${MASKS.x});--mask-y:url(${MASKS.y});flex-grow:${it.weight.toFixed(3)}">
-      <picture><source media="(max-width: 700px)" srcset="${placeArt(it.art, true)}"><img src="${placeArt(it.art)}" alt="" loading="${i === 0 ? "eager" : "lazy"}" style="object-position:${it.x}% ${it.y}%"></picture>
-    </figure>`)
-    .join("");
-  return `<div class="blend mix-blend${items.length < 2 ? " is-single" : ""}${front ? " is-front" : ""}" data-blend-layer>${tiles}</div>`;
+const removeButton = (soundId, name) =>
+  `<button class="mix-remove" type="button" data-remove-level="${escapeHtml(soundId)}" aria-label="Remove ${escapeHtml(name)}"><span aria-hidden="true">−</span></button>`;
+
+function mixLevel({ soundId, name, vol, style = "" }) {
+  return renderLevel({ soundId, name, vol, thread: true })
+    .replace('class="level ', 'class="level mix-level ')
+    .replace(/style="(--v:\d+)"/, `style="$1${style}"`)
+    .replace(/<\/div>$/, `${removeButton(soundId, name)}</div>`);
 }
 
-function removeButton(soundId, name, count) {
-  return `<button class="mix-remove" type="button" data-remove-level="${escapeHtml(soundId)}" aria-label="Remove ${escapeHtml(name)}"${count <= 1 ? " disabled" : ""}><span aria-hidden="true">−</span></button>`;
-}
-
-function levelMarkup(layers) {
-  const n = layers.length;
+// Resting places without JavaScript; mix.js computes the real ones.
+function startLevels(layers) {
+  const loudFirst = [...layers].sort((a, b) => b[1] - a[1]);
   return layers
     .map(([soundId, vol], i) => {
-      const name = SOUNDS[soundId]?.name || soundId;
-      const v = Math.round(vol * 100);
-      const left = n === 1 ? 18 : 6 + i * (88 / n);
-      const top = 16 + v * 0.52;
-      return renderLevel({ soundId, name, vol, thread: true })
-        .replace('class="level level--thread"', 'class="level level--thread mix-level"')
-        .replace(`style="--v:${v}"`, `style="--v:${v};--mx-x:${left.toFixed(1)}%;--my-y:${top.toFixed(1)}%"`)
-        .replace("</label>", `</label>${removeButton(soundId, name, n)}`);
+      const rank = loudFirst.findIndex(([id]) => id === soundId);
+      const style = `;--x:${10 + (i * 86) / layers.length}%;--y:${Math.round(13 + vol * 55)}svh;--xm:${6 + rank * 12}%;--ym:${54 - rank * 12}svh`;
+      return mixLevel({ soundId, name: SOUNDS[soundId].name, vol, style });
     })
     .join("");
 }
 
-function sceneMarkup({ embed = false } = {}) {
-  const layers = DEFAULT_PLACE.layers;
-  const items = blendItems(layers);
-  const inMix = new Set(layers.map(([id]) => id));
+const choice = (attr, id, name, pressed, short = "") =>
+  `<button class="mix-choice" type="button" ${attr}="${escapeHtml(id)}" aria-pressed="${pressed}"><span>${escapeHtml(name)}${short ? `<small>${escapeHtml(short)}</small>` : ""}</span></button>`;
 
+function dialog({ id, heading, lede, full = "", body }) {
+  return `<dialog class="mix-dialog" id="${id}" aria-labelledby="${id}-h">
+    <div class="mix-dialog__head">
+      <h2 class="bed__h" id="${id}-h">${heading}</h2>
+      <form method="dialog"><button class="act" type="submit">Close</button></form>
+      <p>${lede}</p>
+      ${full}
+    </div>
+    ${body}
+  </dialog>`;
+}
+
+function soundDialog(inMix) {
   const categories = [...new Set(Object.values(SOUNDS).map((s) => s.category))];
-  const soundGroups = categories
-    .map((cat) => {
-      const btns = Object.entries(SOUNDS)
-        .filter(([, s]) => s.category === cat)
-        .map(([id, s]) => `<button class="mix-choice" type="button" data-sound-choice="${escapeHtml(id)}" aria-pressed="${inMix.has(id)}"><span class="mix-choice__dot" aria-hidden="true"></span><span>${escapeHtml(s.name)}</span></button>`)
-        .join("");
-      return `<section class="mix-dialog__group"><h3 class="label">${escapeHtml(cat)}</h3><div class="mix-choice-list">${btns}</div></section>`;
-    })
-    .join("");
+  const groups = categories.map((category) => {
+    const choices = Object.entries(SOUNDS)
+      .filter(([, s]) => s.category === category)
+      .map(([id, s]) => choice("data-sound-choice", id, s.name, inMix.has(id)));
+    return `<section class="mix-group"><h3 class="label">${escapeHtml(category)}</h3>${choices.join("")}</section>`;
+  });
+  return dialog({
+    id: "mix-sound-dialog",
+    heading: "Sounds",
+    lede: "Choose a sound to add it, or take it out.",
+    full: '<p class="label" role="status"><span data-full hidden>Four sounds fill a room. Take one out to add another.</span></p>',
+    body: `<div class="mix-groups">${groups.join("")}</div>`
+  });
+}
 
-  const placeBtns = PLACES.map(
-    (p) => `<button class="mix-choice mix-choice--place" type="button" data-place-choice="${escapeHtml(p.id)}" aria-pressed="${p.id === DEFAULT_PLACE.id}"><span class="mix-choice__dot" aria-hidden="true"></span><span>${escapeHtml(p.name)}</span><small>${escapeHtml(p.short)}</small></button>`
-  ).join("");
+function placeDialog() {
+  return dialog({
+    id: "mix-place-dialog",
+    heading: "Places",
+    lede: "Start from a place, then make it yours.",
+    body: `<div class="names__grid">${PLACES.map((p) => choice("data-place-choice", p.id, p.name, p.id === DEFAULT_PLACE.id, p.short)).join("")}</div>`
+  });
+}
 
-  return `<section class="mix-scene" data-mix-scene aria-label="Sound mixer">
-    <div class="mix-blend-wrap" data-blend-wrap aria-hidden="true">
-      ${blendMarkup(items, true)}
-      <div class="blend mix-blend" data-blend-layer></div>
-    </div>
-    <div class="mix-levels" data-levels>
-      ${levelMarkup(layers)}
-    </div>
-    <h1 class="mix-h1${embed ? " sr" : ""}" id="mix-page-h">Sound Mixer</h1>
-    <span class="sr" data-mix-place>${escapeHtml(DEFAULT_PLACE.name)}</span>
-    <span class="sr" data-embed-status>Tap to preview · Hushfield</span>
-    <div class="mix-controls">
-      ${renderPlay({ label: "Pull a drop closer" })}
+function shareDialog() {
+  return dialog({
+    id: "mix-share-dialog",
+    heading: "Share",
+    lede: "Send this room, keep a picture of it, or put it on a page.",
+    body: `<div class="mix-share">
+      <div><button class="mix-choice" type="button" data-copy-mix>Copy link</button><p>Opens this room with these sounds.</p></div>
+      <div><button class="mix-choice" type="button" data-export-card>Download room card</button><p>A picture of this room with its sounds.</p></div>
+      <div><button class="mix-choice" type="button" data-copy-embed>Copy embed code</button><p>Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
+        <textarea class="mix-code" data-embed-code aria-label="Embed code" readonly rows="4"></textarea></div>
+    </div>`
+  });
+}
+
+const EMBED_BAR = `<div class="mix-bar" data-mix-top>
+      <span data-embed-status>Tap to preview · Hushfield</span>
+      <a href="${SITE.domain}/#get" target="_blank" rel="noopener">Get Hushfield ↗</a>
+    </div>`;
+
+function sceneMarkup({ embed = false } = {}) {
+  const { layers } = DEFAULT_PLACE;
+  const h1 = `<h1 class="${embed ? "sr" : "mix-h1"}" id="tune-h"${embed ? "" : " data-mix-top"}>Sound Mixer</h1>`;
+  const openDialog = (name) => `data-open-dialog="mix-${name}-dialog" aria-haspopup="dialog"`;
+  return `<section class="mix-scene" data-mix-scene aria-labelledby="tune-h">
+    ${blendMarkup(layers)}
+    ${h1}
+    ${embed ? EMBED_BAR : ""}
+    <div class="mix-levels" data-levels>${startLevels(layers)}</div>
+    <div class="mix-controls" data-mix-controls>
+      <div class="mix-play">${renderPlay({ label: "Pull a drop closer" })}${embed ? "" : '<p class="mix-left" data-dial-label></p>'}</div>
       ${renderActs([
-        { icon: "plus", label: "Sound", attrs: 'data-open-dialog="mix-sound-dialog" aria-haspopup="dialog"' },
-        { icon: "drop", label: "Place", attrs: 'data-open-dialog="mix-place-dialog" aria-haspopup="dialog"' },
-        { icon: "link", label: "Share", attrs: 'data-open-dialog="mix-share-dialog" aria-haspopup="dialog"' },
+        { icon: "plus", label: "Sound", attrs: openDialog("sound") },
+        { icon: "drop", label: "Place", attrs: openDialog("place") },
+        { icon: "link", label: "Share", attrs: openDialog("share") },
         { icon: "reset", label: "Reset", attrs: "data-reset" }
       ])}
     </div>
   </section>
+  <template id="mix-level-tpl">${mixLevel({ soundId: "sound", name: "Sound", vol: 0.5 })}</template>
+  <script type="application/json" id="mix-art">${JSON.stringify(ART)}</script>
+  ${soundDialog(new Set(layers.map(([id]) => id)))}
+  ${placeDialog()}
+  ${shareDialog()}`;
+}
 
-  <template id="mix-level-tpl">${renderLevel({ soundId: "__SOUND__", name: "__NAME__", vol: 50, thread: true })}</template>
-
-  <dialog class="mix-dialog" id="mix-sound-dialog" aria-labelledby="mix-sound-h">
-    <div class="mix-dialog__inner">
-      <div class="mix-dialog__bar">
-        <h2 id="mix-sound-h">Sounds</h2>
-        <form method="dialog"><button class="mix-dialog__close" type="submit">Close</button></form>
-      </div>
-      <p class="mix-dialog__sub">Choose a sound to add it, or take it out.</p>
-      <p class="mix-dialog__full" data-full hidden>Four sounds fill a room. Take one out to add another.</p>
-      ${soundGroups}
+function aboutHtml() {
+  const presets = PLACES.map((p) => `<a href="/mix/?p=${escapeHtml(p.id)}">${escapeHtml(p.name)}</a>`).join(" · ");
+  const store = (kind, label) =>
+    `<a href="${SITE.links[kind]}" data-link="${kind}" data-placement="mix_hero" target="_blank" rel="noopener">${label}</a>`;
+  return `
+    <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">Room Preview</span></nav>
+    <p>Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on ${store("appStore", "iOS")} and ${store("googlePlay", "Android")} for ad-free, screen-off playback.</p>
+    <p>Pull a sound down to bring it closer and louder, or up to set it back. Switch the starting Place before customizing layers: ${presets}.</p>
+    <p>This browser preview resets when you leave. Save up to four custom sound layers on-device and play them ad-free and screen-off in Hushfield. <a href="#get">Save custom mixes on-device in the app</a></p>
+    <ul class="mix-perks">
+      <li><b>A sleep timer that fades.</b> Pick 15 minutes to 2 hours and the sound eases out on its own.</li>
+      <li><b>Screen-off &amp; offline.</b> Keep your room playing all night with your phone locked or in airplane mode.</li>
+      <li><b>Mixes you keep.</b> Save custom 4-layer rooms on-device and return to them any night.</li>
+      <li><b>Places that live &amp; grow.</b> Some Places subtly evolve as you listen, with new rooms arriving over time.</li>
+    </ul>
+    <div class="faq-list">
+      <details><summary>How many sounds can a room hold?</summary><p>Four layers maximum. Remove one to add another. Changes stay in this preview.</p></details>
+      <details><summary>How long can I listen in the browser?</summary><p>30 minutes of daily ad-free web listening. Your free browser allowance resets at midnight. Keep listening without daily limits in the Hushfield app for iPhone and Android.</p></details>
+      <details><summary>Can I embed this preview?</summary><p>Yes. Paste the code under Share into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p></details>
     </div>
-  </dialog>
-
-  <dialog class="mix-dialog" id="mix-place-dialog" aria-labelledby="mix-place-h">
-    <div class="mix-dialog__inner">
-      <div class="mix-dialog__bar">
-        <h2 id="mix-place-h">Places</h2>
-        <form method="dialog"><button class="mix-dialog__close" type="submit">Close</button></form>
-      </div>
-      <p class="mix-dialog__sub">Start from a place, then make it yours.</p>
-      <div class="mix-choice-list mix-choice-list--place">${placeBtns}</div>
-    </div>
-  </dialog>
-
-  <dialog class="mix-dialog" id="mix-share-dialog" aria-labelledby="mix-share-h">
-    <div class="mix-dialog__inner">
-      <div class="mix-dialog__bar">
-        <h2 id="mix-share-h">Share</h2>
-        <form method="dialog"><button class="mix-dialog__close" type="submit">Close</button></form>
-      </div>
-      <div class="mix-share-list">
-        <div class="mix-share-item">
-          <h3>Copy link</h3>
-          <p>Send this room to someone. It opens with these sounds at these levels.</p>
-          <button class="mix-share-btn" type="button" data-copy-mix>Copy link</button>
-        </div>
-        <div class="mix-share-item">
-          <h3>Room card</h3>
-          <p>A picture of this room, to keep or send.</p>
-          <button class="mix-share-btn" type="button" data-export-card>Download room card</button>
-        </div>
-        <div class="mix-share-item">
-          <h3>Embed</h3>
-          <p>Paste into Notion (<code>/embed</code>), Obsidian, or any HTML page.</p>
-          <textarea class="mix-embed-code" data-embed-code aria-label="Embed code" readonly rows="3"></textarea>
-          <button class="mix-share-btn" type="button" data-copy-embed>Copy embed code</button>
-        </div>
-      </div>
-    </div>
-  </dialog>`;
+    <p>Optional Pro Access (3-day free trial on iOS Annual). Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
+    <nav aria-label="Explore more rooms and tools"><a href="/focus-timer/">Focus Timer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/places/">Browse Places</a> · <a href="/sounds/">Browse Sounds</a> · <a href="/for/sleep/">For Sleep</a> · <a href="/for/focus/">For Focus</a></nav>`;
 }
 
 function buildMixPage() {
-  const presetLinks = PLACES.map((p) => `<a href="/mix/?p=${escapeHtml(p.id)}">${escapeHtml(p.name)}</a>`).join(", ");
-  const aboutHtml = `
-    <nav aria-label="Breadcrumb"><p><a href="/">Home</a> / <span aria-current="page">Room Preview</span></p></nav>
-    <p>Preview this custom 4-layer ambient sound room in your browser, adjust the levels, or download Hushfield on iOS and Android for ad-free, screen-off playback.</p>
-    <p>Pull a sound's name down to bring it closer and louder, or up to set it back. Add up to four sounds, take one out with its remove control, and start again from any place: ${presetLinks}.</p>
-    <p>Share the room with a link, download a room card, or paste it into Notion (<code>/embed</code>), Obsidian, or any HTML page with the embed code under Share.</p>
-    <p><a href="/focus-timer/">Focus Timer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/places/">Browse Places</a> · <a href="/sounds/">Browse Sounds</a> · <a href="/for/sleep/">For Sleep</a> · <a href="/for/focus/">For Focus</a></p>
-    <details><summary>How many sounds can a room hold?</summary><p>Four. When a room is full, take a sound out to add another. Changes stay in this preview; save custom mixes on-device in the app.</p></details>
-    <details><summary>Does a shared link keep my levels?</summary><p>Yes. Copy link under Share sends the place and each sound's level, so the room opens the way you left it.</p></details>
-    <details><summary>How long can I listen in the browser?</summary><p>Browser previews share a daily allowance that resets at midnight. The app keeps playing screen-off, with no daily limit.</p></details>
-    <details><summary>Can I put this room on my own page?</summary><p>Yes, under Share choose Embed and paste the code into Notion, Obsidian, or any HTML page.</p></details>`;
-
   const content = `<main>
     ${sceneMarkup()}
-    <div class="mix-after">
-      ${renderBed({ heading: "Keep this room.", placement: "mix_bottom" })}
-    </div>
-    ${renderAbout({ heading: "Custom Ambient Sound Mixer", html: aboutHtml })}
+    <div class="mix-bed">${renderBed({ heading: "Keep this room.", placement: "mix_bottom" })}</div>
+    ${renderAbout({ heading: "Custom Ambient Sound Mixer", html: aboutHtml() })}
   </main>`;
 
   const title = "Custom Ambient Sound Mixer (4 Layers)";
@@ -219,9 +219,6 @@ function buildEmbedPage() {
   <title>Hushfield Interactive Preview Embed</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300..500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/newsreader.woff2" crossorigin>
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/base.css">

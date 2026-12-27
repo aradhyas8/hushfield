@@ -1,444 +1,466 @@
-// Sound Mixer (/mix/ & /embed/): sounds draw the room. Dynamic levels are cloned
-// from the renderLevel <template>; binding mirrors levels.js (see report: levels.js
-// only binds elements present at load, so dynamic roots are bound here).
+// Sound Mixer (/mix/ and /embed/): the sounds draw the room. The engine holds the mix,
+// player-ui.js handles play, reset and copy link; this file draws the levels and pictures.
 (() => {
   const H = window.Hush;
-  const sceneEl = document.querySelector("[data-mix-scene]");
-  if (!H || !sceneEl) return;
+  const scene = document.querySelector("[data-mix-scene]");
+  if (!H || !scene) return;
+
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => [...root.querySelectorAll(s)];
-  const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const track = (event, detail) => window.HushTrack?.(event, detail);
+  const nameOf = (id) => H.getSoundMeta(id).name;
+  const percent = (vol) => Math.round(vol * 100);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const phone = matchMedia("(max-width: 700px)");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-  const levelsEl = q("[data-levels]", sceneEl);
-  const tpl = q("#mix-level-tpl");
-  const blendLayers = qa("[data-blend-layer]", sceneEl);
-  const controlsEl = q(".mix-controls", sceneEl);
-  const isPhoneMQ = matchMedia("(max-width: 700px)");
+  const levelsEl = q("[data-levels]", scene);
+  const levels = new Map(); // sound id -> { root, text, input, num, minWidth, travel }
+  let touched = false; // the first change replaces the "Pull a drop closer" hint
+  let drag = null;
 
-  const ART_Y = { "corner-table-rain-outside": 10, "storm-on-the-roof": 16, "apartment-after-midnight": 28, "room-above-a-wet-street": 44, "top-floor-in-the-rain": 24, "fireside-rain-on-the-glass": 52, "empty-office-rain-outside": 75, "below-the-falls": 36, "streamside-fire-at-dusk": 82, "the-waters-edge": 80, "dunes-after-dark": 28, "under-the-surface": 0 };
-  const SOUND_ART = {
-    "rainy-window": ["apartment-after-midnight", 78], "heavy-rain": ["storm-on-the-roof", 60], "city-rain-night": ["corner-table-rain-outside", 12],
-    "heavy-rain-on-roof": ["top-floor-in-the-rain", 38], "distant-thunder": ["storm-on-the-roof", 78], "city-traffic-rain": ["room-above-a-wet-street", 70],
-    "city-rain": ["empty-office-rain-outside", 35], "forest-after-rain": ["below-the-falls", 8], "soft-rain": ["corner-table-rain-outside", 25],
-    "soft-wind": ["dunes-after-dark", 60], "subtle-crickets": ["dunes-after-dark", 30], "forest-at-night": ["streamside-fire-at-dusk", 15], "wind-through-trees": ["streamside-fire-at-dusk", 80],
-    "fireplace-crackle": ["fireside-rain-on-the-glass", 0],
-    "coffee-shop-murmur": ["corner-table-rain-outside", 70], "quiet-library": ["room-above-a-wet-street", 0], "quiet-office-room": ["empty-office-rain-outside", 60], "crowd-murmur": ["corner-table-rain-outside", 90], "distant-night-city-hum": ["apartment-after-midnight", 62],
-    "night-train": ["room-above-a-wet-street", 90], "box-fan": ["apartment-after-midnight", 5], "air-conditioner": ["room-above-a-wet-street", 12], "oscillating-fan": ["top-floor-in-the-rain", 15],
-    "close-ocean-waves": ["the-waters-edge", 45], "forest-stream": ["streamside-fire-at-dusk", 40], "distant-ocean-surf": ["the-waters-edge", 88], "distant-waterfall": ["below-the-falls", 66], "underwater-ambience": ["under-the-surface", 50],
-    "soft-synth-pad": ["under-the-surface", 25],
-    "white-noise": ["below-the-falls", 72], "pink-noise": ["the-waters-edge", 70], "soft-brown-noise": ["storm-on-the-roof", 15], "deep-brown-noise": ["below-the-falls", 0],
-    "synth:white": ["below-the-falls", 72], "synth:pink": ["the-waters-edge", 70], "synth:brown": ["storm-on-the-roof", 15]
-  };
-  const MASK_X = "/assets/scenes/torn-x.webp";
-  const MASK_Y = "/assets/scenes/torn-y.webp";
+  // ---- Pictures ----
+  const ART = JSON.parse(q("#mix-art").textContent);
+  const blends = q("[data-blends]", scene);
+  const tileTemplate = q(".blend__item", blends).cloneNode(true);
 
-  let builtKey = "";
-  let blendKey = "";
-  let customized = false;
-  let draggingId = null;
-  let phoneWas = isPhoneMQ.matches;
-  let fadeTimer = null;
-
-  const artFor = (id) => {
-    if (SOUND_ART[id]) return SOUND_ART[id];
-    const placeArtId = H.state.place.artId || H.state.place.id;
-    return [ART_Y[placeArtId] !== undefined ? placeArtId : "corner-table-rain-outside", 50];
-  };
-
-  function blendItems(mix) {
+  function pictures(mix) {
     const byArt = new Map();
-    for (const l of mix) {
-      const [art, x] = artFor(l.id);
-      const cur = byArt.get(art);
-      if (!cur) byArt.set(art, { art, x, y: ART_Y[art] ?? 50, weight: 0.25 + l.vol, vol: l.vol });
+    for (const { id, vol } of mix) {
+      const [art, x, y] = ART[id];
+      const seen = byArt.get(art);
+      if (!seen) byArt.set(art, { art, x, y, vol, share: 0.25 + vol });
       else {
-        cur.weight += 0.25 + l.vol;
-        if (l.vol > cur.vol) { cur.x = x; cur.vol = l.vol; }
+        seen.share += 0.25 + vol;
+        if (vol > seen.vol) Object.assign(seen, { x, vol });
       }
     }
-    return [...byArt.values()];
+    const all = [...byArt.values()];
+    [...all].sort((a, b) => a.vol - b.vol).forEach((pic, rank) => { pic.rank = rank; });
+    return all;
   }
 
-  function fillBlendLayer(el, items) {
-    const small = isPhoneMQ.matches;
-    el.classList.toggle("is-single", items.length < 2);
-    el.innerHTML = items
-      .map(
-        (it, i) => `<figure class="blend__item mix-blend__item" style="--mask-x:url(${MASK_X});--mask-y:url(${MASK_Y});flex-grow:${it.weight.toFixed(3)}"><picture>${
-          small ? "" : `<source media="(max-width: 700px)" srcset="/assets/scenes/art-${it.art}-sm.webp">`
-        }<img src="/assets/scenes/art-${it.art}${small ? "-sm" : ""}.webp" alt="" loading="${i === 0 ? "eager" : "lazy"}" style="object-position:${it.x}% ${it.y}%"></picture></figure>`
-      )
-      .join("");
+  // Phones stack quiet to loud, so there a new order is a new picture too.
+  const blendKeyOf = (pics) => pics.map((p) => (phone.matches ? `${p.art}@${p.rank}` : p.art)).join();
+
+  function sizeTiles(layer, pics) {
+    [...layer.children].forEach((tile, i) => {
+      tile.style.setProperty("--share", pics[i].share.toFixed(2));
+      q("img", tile).style.objectPosition = `${pics[i].x}% ${pics[i].y}%`;
+    });
   }
 
-  function updateBlend(mix) {
-    if (blendLayers.length < 2) return;
-    const items = blendItems(mix);
-    const key = items.map((it) => `${it.art}:${it.x}`).join("|");
-    const front = blendLayers.find((el) => el.classList.contains("is-front")) || blendLayers[0];
-    if (key === blendKey) {
-      qa(".mix-blend__item", front).forEach((el, i) => { if (items[i]) el.style.flexGrow = items[i].weight.toFixed(3); });
-      return;
-    }
+  function makeTile({ art, rank }) {
+    const tile = tileTemplate.cloneNode(true);
+    tile.style.setProperty("--rank", rank);
+    q("source", tile).srcset = `/assets/scenes/art-${art}-sm.webp`;
+    q("img", tile).src = `/assets/scenes/art-${art}.webp`;
+    return tile;
+  }
+
+  let blendKey = blendKeyOf(pictures(H.state.place.layers.map(([id, vol]) => ({ id, vol }))));
+  if (qa(".blend__item", blends).map((t) => t.dataset.art).join() !== blendKey.replace(/@\d/g, "")) blendKey = "";
+  blends.lastElementChild.dataset.key = blendKey;
+
+  // New pictures load first, then fade in over the old ones.
+  async function updateBlend(mix) {
+    const pics = pictures(mix);
+    const key = blendKeyOf(pics);
+    const shown = blends.lastElementChild;
+    const waiting = key === blendKey;
     blendKey = key;
-    const back = blendLayers.find((el) => el !== front) || blendLayers[1];
-    fillBlendLayer(back, items);
-    front.classList.remove("is-front");
-    back.classList.add("is-front");
-    clearTimeout(fadeTimer);
-    fadeTimer = setTimeout(() => { front.innerHTML = ""; }, reduce ? 0 : 400);
+    if (shown.dataset.key === key) return sizeTiles(shown, pics);
+    if (waiting) return;
+
+    const next = document.createElement("div");
+    next.className = "blend mix-blend";
+    next.dataset.key = key;
+    next.append(...pics.map(makeTile));
+    await Promise.allSettled(qa("img", next).map((img) => img.decode()));
+    if (key !== blendKey) return;
+    sizeTiles(next, pictures(H.state.mix));
+    blends.append(next);
+    const dropOld = () => { while (next.previousElementSibling) next.previousElementSibling.remove(); };
+    if (reduce.matches) dropOld();
+    else next.addEventListener("animationend", dropOld, { once: true });
   }
 
-  function writeVol(id, percent) {
-    if (H.state.mix.some((l) => l.id === id)) H.setVolume(id, percent / 100);
-    else if (H.addLayer) H.addLayer(id, percent / 100);
+  // ---- Levels ----
+  function setVolume(id, value) {
+    touched = true;
+    H.setVolume(id, value / 100);
   }
 
-  function bindLevel(root) {
-    const id = root.dataset.level;
-    const input = root.querySelector("[data-level-input]");
-    const num = root.querySelector("[data-level-num]");
-    const text = root.querySelector(".level__text");
-    let dragging = false;
-    const sync = (percent) => {
-      const v = clamp(percent);
-      root.style.setProperty("--v", v);
-      if (num) num.textContent = v;
-      if (input && document.activeElement !== input && !dragging) input.value = v;
+  function makeLevel(id) {
+    const root = q("#mix-level-tpl").content.firstElementChild.cloneNode(true);
+    const level = {
+      root,
+      text: q(".level__text", root),
+      input: q("[data-level-input]", root),
+      num: q("[data-level-num]", root)
     };
-    if (input) {
-      input.addEventListener("input", () => {
-        customized = true;
-        sync(+input.value);
-        writeVol(id, +input.value);
-      });
-    }
-    if (text) {
-      let startX = 0, startY = 0, startVol = 0, touch = false, moved = false;
-      text.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("a")) return;
-        dragging = true;
-        draggingId = id;
-        moved = false;
-        touch = e.pointerType !== "mouse";
-        startX = e.clientX; startY = e.clientY;
-        startVol = +root.style.getPropertyValue("--v") || +(input?.value || 0);
-        try { text.setPointerCapture(e.pointerId); } catch {}
-      });
-      text.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 3) { moved = true; customized = true; }
-        const d = touch ? e.clientX - startX : e.clientY - startY;
-        const v = clamp(startVol + d * 0.35);
-        sync(v);
-        if (input) input.value = v;
-        writeVol(id, v);
-      });
-      const end = () => { dragging = false; if (draggingId === id) draggingId = null; };
-      text.addEventListener("pointerup", end);
-      text.addEventListener("pointercancel", end);
-    }
-    root._mixSync = sync;
+    const name = nameOf(id);
+    // levels.js binds [data-level] elements present at load; these are bound here instead.
+    root.removeAttribute("data-level");
+    root.dataset.mixLevel = id;
+    level.text.firstChild.textContent = name;
+    level.input.dataset.levelInput = id;
+    level.input.setAttribute("aria-label", `Volume for ${name}`);
+    level.input.addEventListener("input", () => setVolume(id, +level.input.value));
+    level.input.addEventListener("change", () => track("mixer_customized", { action: "volume", sound_id: id }));
+    const remove = q("[data-remove-level]", root);
+    remove.dataset.removeLevel = id;
+    remove.setAttribute("aria-label", `Remove ${name}`);
+    remove.addEventListener("click", () => removeSound(id));
+    for (const handle of [level.text, q(".level__thread", root)]) bindDrag(handle, id, level);
+    return level;
   }
 
-  function buildLevels(state) {
-    const active = document.activeElement;
-    const focusHint = active && levelsEl.contains(active) ? active.dataset.removeLevel ?? null : null;
-    levelsEl.innerHTML = "";
-    for (const l of state.mix) {
-      const meta = H.getSoundMeta(l.id);
-      let root;
-      if (tpl) {
-        root = tpl.content.firstElementChild.cloneNode(true);
-        root.classList.add("mix-level");
-        root.dataset.level = l.id;
-        const text = root.querySelector(".level__text");
-        if (text && text.firstChild) text.firstChild.textContent = meta.name;
-        const input = root.querySelector("[data-level-input]");
-        if (input) { input.dataset.levelInput = l.id; input.setAttribute("aria-label", `Volume for ${meta.name}`); }
-      } else {
-        root = document.createElement("div");
-      }
-      const pct = Math.round(l.vol * 100);
-      root.style.setProperty("--v", pct);
-      const num = root.querySelector("[data-level-num]");
-      if (num) num.textContent = pct;
-      const input = root.querySelector("[data-level-input]");
-      if (input) input.value = pct;
-      const btn = document.createElement("button");
-      btn.className = "mix-remove";
-      btn.type = "button";
-      btn.dataset.removeLevel = l.id;
-      btn.setAttribute("aria-label", `Remove ${meta.name}`);
-      btn.disabled = state.mix.length <= 1;
-      btn.innerHTML = '<span aria-hidden="true">−</span>';
-      root.appendChild(btn);
-      levelsEl.appendChild(root);
-      bindLevel(root);
-    }
-    if (focusHint) {
-      const btns = qa("[data-remove-level]:not(:disabled)", levelsEl);
-      (btns[0] || levelsEl.querySelector("input"))?.focus();
-    }
-  }
-
-  // Position levels: disjoint columns on desktop, stacked quiet-to-loud on phones.
-  // Font factor shrinks to fit its column so names never overlap or leave the screen.
-  function relayout() {
-    if (!levelsEl || !sceneEl) return;
-    const W = sceneEl.clientWidth;
-    const Hh = sceneEl.clientHeight;
-    if (!W || !Hh) return;
-    const state = H.state;
-    const roots = qa("[data-level]", levelsEl).filter((r) => state.mix.some((l) => l.id === r.dataset.level));
-    if (!roots.length) return;
-    const phone = isPhoneMQ.matches;
-    const margin = Math.round(W * (phone ? 0.055 : 0.06));
-    const controlsH = controlsEl ? controlsEl.getBoundingClientRect().height : 0;
-    const reserve = 52; // remove control + gap
-    const gap = 20;
-    const n = roots.length;
-
-    const items = roots.map((root, i) => {
-      const layer = state.mix.find((l) => l.id === root.dataset.level);
-      const v = Math.round(layer.vol * 100);
-      let colStart, colEnd, leftAlign = true;
-      if (phone) {
-        colStart = margin + Math.round(((100 - v) / 100) * W * 0.32);
-        colEnd = W - margin;
-      } else if (n === 1) {
-        colStart = Math.round(W * 0.18);
-        colEnd = Math.round(W * 0.82);
-      } else {
-        const colW = (W - margin * 2) / n;
-        colStart = Math.round(margin + i * colW);
-        colEnd = Math.round(margin + (i + 1) * colW);
-        if (i === n - 1) leftAlign = false;
-      }
-      const avail = Math.max(60, colEnd - colStart - gap - reserve);
-      const text = root.querySelector(".level__text");
-      root.style.setProperty("--mx-factor", 1);
-      const measured = text ? text.getBoundingClientRect().width : avail;
-      const scale = measured > avail ? avail / measured : 1;
-      root.style.setProperty("--mx-factor", scale.toFixed(3));
-      const actual = text ? text.getBoundingClientRect().width : avail;
-      const x = leftAlign ? colStart : Math.max(colStart, colEnd - gap - reserve - actual);
-      const top = phone
-        ? Math.max(Math.round(Hh * 0.18), Math.round(Hh * (0.18 + (v / 100) * 0.5)))
-        : Math.round(Hh * (0.16 + (v / 100) * 0.52));
-      return { root, v, x, top, h: root.getBoundingClientRect().height || 40 };
+  // Down is closer and louder, and the drop stays under the pointer.
+  // Touch also accepts the sideways drag every other page uses.
+  function bindDrag(handle, id, level) {
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button > 0) return;
+      drag = { x: e.clientX, y: e.clientY, from: +level.input.value, axis: e.pointerType === "mouse" ? "y" : "" };
+      handle.setPointerCapture(e.pointerId);
     });
+    handle.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+      drag.moved = true;
+      drag.axis ||= Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      const change = drag.axis === "x" ? dx * 0.35 : (dy * 100) / level.travel;
+      setVolume(id, Math.round(clamp(drag.from + change, 0, 100)));
+    });
+    const end = () => {
+      if (drag?.moved) track("mixer_customized", { action: "volume", sound_id: id });
+      drag = null;
+    };
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  }
 
-    if (phone) {
-      const sorted = [...items].sort((a, b) => a.top - b.top);
-      const minTop = Math.round(Hh * 0.18);
-      const maxTop = Math.max(minTop, Hh - controlsH - 16);
-      for (let i = 1; i < sorted.length; i++) {
-        const min = sorted[i - 1].top + sorted[i - 1].h + 12;
-        if (sorted[i].top < min) sorted[i].top = min;
-      }
-      const last = sorted[sorted.length - 1];
-      if (last.top + last.h > maxTop) {
-        const shift = last.top + last.h - maxTop;
-        sorted.forEach((it) => { it.top = Math.max(minTop, it.top - shift); });
-        for (let i = 1; i < sorted.length; i++) {
-          const min = sorted[i - 1].top + sorted[i - 1].h + 12;
-          if (sorted[i].top < min) sorted[i].top = min;
-        }
-      }
+  function syncLevels(mix) {
+    const ids = mix.map((l) => l.id);
+    if (ids.join() !== [...levels.keys()].join()) {
+      const focused = [...levels.keys()].findIndex((id) => levels.get(id).root.contains(document.activeElement));
+      const kept = new Map(levels);
+      levels.clear();
+      for (const id of ids) levels.set(id, kept.get(id) || makeLevel(id));
+      levelsEl.replaceChildren(...[...levels.values()].map((l) => l.root));
+      measureNames();
+      if (focused >= 0) [...levels.values()][Math.min(focused, ids.length - 1)].input.focus();
     }
+    for (const { id, vol } of mix) {
+      const { root, input, num } = levels.get(id);
+      const v = percent(vol);
+      root.style.setProperty("--v", v);
+      num.textContent = v;
+      input.value = v;
+      q("[data-remove-level]", root).disabled = mix.length === 1;
+    }
+  }
 
+  // ---- Positions ----
+  const SMALLEST = 17; // px, the smallest name
+  const GAP = 24; // px between neighbours
+
+  function setSize(level, size) {
+    level.root.style.setProperty("--size", size);
+    return level.text.offsetWidth;
+  }
+
+  function measureNames() {
+    for (const level of levels.values()) {
+      const shown = level.num.textContent;
+      level.num.textContent = "100";
+      level.minWidth = setSize(level, SMALLEST);
+      level.num.textContent = shown;
+    }
+  }
+
+  // The number beside the name keeps its size, so shrinking takes a few steps.
+  function fit(level, size, room) {
+    let width = setSize(level, size);
+    for (let i = 0; i < 6 && width > room; i++) {
+      size *= room / width - 0.005;
+      width = setSize(level, size);
+    }
+    return width;
+  }
+
+  // Side by side in mix order. Loud names go first; a name may reach over a neighbour
+  // that hangs higher, and slides left under its own drop when the right side is taken.
+  function placeColumns(items, W, dropGap) {
+    const start = W * (items.length === 1 ? 0.18 : 0.1);
+    const span = W * 0.96 - start;
+    const minTotal = items.reduce((sum, it) => sum + it.level.minWidth, 0);
+    let x = start;
     for (const it of items) {
-      it.root.style.left = `${it.x}px`;
-      it.root.style.top = `${it.top}px`;
-      it.root.style.setProperty("--thread-len", `${it.top}px`);
+      it.x = x;
+      x += span * (0.5 / items.length + (0.5 * it.level.minWidth) / minTotal);
     }
-  }
-
-  function matchesPlace(state) {
-    return state.mix.length === state.place.layers.length &&
-      state.mix.every((l, i) => l.id === state.place.layers[i][0] && Math.abs(l.vol - state.place.layers[i][1]) < 0.015);
-  }
-
-  function syncUi(state) {
-    const placeEl = q("[data-mix-place]");
-    if (placeEl) placeEl.textContent = state.place.name;
-    const label = q(".play__label", sceneEl);
-    if (label) label.textContent = !customized ? "Pull a drop closer" : matchesPlace(state) ? state.place.name : "Your room";
-    qa("[data-sound-choice]").forEach((b) => b.setAttribute("aria-pressed", String(state.mix.some((l) => l.id === b.dataset.soundChoice))));
-    qa("[data-place-choice]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.placeChoice === state.place.id)));
-    const full = q("[data-full]");
-    if (full) full.hidden = state.mix.length < H.MAX_LAYERS;
-  }
-
-  const embedOut = q("[data-embed-code]");
-  function syncEmbedCode() {
-    if (!embedOut) return;
-    const url = H.exportMixUrl("https://hushfield.xyz/embed/");
-    embedOut.value = `<iframe src="${url}" width="100%" height="240" style="border:0;overflow:hidden" loading="lazy" allow="autoplay" title="${H.state.place.name} - Hushfield"></iframe>`;
-  }
-
-  function render(state) {
-    const key = state.mix.map((l) => l.id).join(",");
-    if (key !== builtKey) {
-      builtKey = key;
-      buildLevels(state);
-    } else {
-      for (const l of state.mix) {
-        const root = levelsEl.querySelector(`[data-level="${CSS.escape(l.id)}"]`);
-        if (root && draggingId !== l.id) root._mixSync?.(Math.round(l.vol * 100));
-        const btn = root && root.querySelector("[data-remove-level]");
-        if (btn) btn.disabled = state.mix.length <= 1;
+    for (const it of [...items].sort((a, b) => b.v - a.v)) {
+      let left = W * 0.04;
+      let right = W * 0.96;
+      const top = it.y + dropGap;
+      for (const other of items) {
+        if (other === it || other.y + other.row <= top) continue;
+        const beside = other.y + dropGap < it.y + it.row;
+        if (other.x > it.x) right = Math.min(right, (beside && other.left !== undefined ? other.left : other.x) - GAP);
+        else left = Math.max(left, (beside ? other.right ?? other.x + other.level.minWidth : other.x) + GAP);
       }
+      const width = fit(it.level, it.size, right - left);
+      it.left = clamp(right - width, left, it.x);
+      it.right = it.left + width;
     }
-    updateBlend(state.mix);
-    syncUi(state);
-    syncEmbedCode();
-    relayout();
   }
 
-  // Remove controls (delegated, survives rebuilds)
-  levelsEl.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-remove-level]");
-    if (!b || b.disabled) return;
-    customized = true;
-    window.HushTrack?.("mixer_customized", { action: "remove", sound_id: b.dataset.removeLevel });
-    H.removeLayer(b.dataset.removeLevel);
-  });
+  // One below the other, the loudest lowest and furthest left, so no thread crosses a name.
+  function placeStairs(items, W, top, bottom, dropGap) {
+    const tallest = (bottom - top) / items.length;
+    for (const it of items) {
+      it.size = clamp((tallest - dropGap - 12) / 1.1, SMALLEST, it.size);
+      it.row = Math.min(it.row, tallest);
+    }
+    const margin = W * 0.06;
+    const loudFirst = [...items].sort((a, b) => b.v - a.v);
+    const widest = Math.max(...items.map((it) => it.level.minWidth));
+    const step = Math.min(GAP, (W - margin * 2 - widest) / Math.max(1, items.length - 1));
+    loudFirst.forEach((it, i) => {
+      const room = W - margin - setSize(it.level, it.size);
+      it.x = Math.max(margin + i * step, Math.min(room, margin + (1 - it.v / 100) * W * 0.45));
+      if (i) it.x = Math.max(it.x, loudFirst[i - 1].x + step);
+    });
+    for (let i = loudFirst.length - 1, limit = Infinity; i >= 0; i--) {
+      const it = loudFirst[i];
+      it.x = Math.max(margin + i * step, Math.min(it.x, limit, W - margin - it.level.minWidth));
+      limit = it.x - step;
+      fit(it.level, it.size, W - margin - it.x);
+      it.left = it.x;
+    }
+    const quietFirst = loudFirst.reverse();
+    quietFirst.forEach((it, i) => {
+      if (i) it.y = Math.max(it.y, quietFirst[i - 1].y + quietFirst[i - 1].row);
+    });
+    for (let i = quietFirst.length - 1, floor = bottom; i >= 0; i--) {
+      quietFirst[i].y = Math.min(quietFirst[i].y, floor - quietFirst[i].row);
+      floor = quietFirst[i].y;
+    }
+  }
 
-  // Dialogs
-  qa("[data-open-dialog]").forEach((b) => b.addEventListener("click", () => {
-    const d = document.getElementById(b.dataset.openDialog);
-    if (d && !d.open) d.showModal();
-  }));
-  qa("dialog.mix-dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+  function layout() {
+    const W = scene.clientWidth;
+    if (!W) return;
+    const sceneTop = scene.getBoundingClientRect().top;
+    const edge = (sel, side) => q(sel, scene).getBoundingClientRect()[side] - sceneTop;
+    const top = edge("[data-mix-top]", "bottom") + 16;
+    const bottom = edge("[data-mix-controls]", "top");
+    const style = getComputedStyle(levels.values().next().value.root);
+    const dropGap = parseFloat(style.paddingTop);
+    const factor = parseFloat(style.getPropertyValue("--level-factor")) * Math.min(1, scene.clientHeight / 800);
 
-  qa("[data-sound-choice]").forEach((b) => b.addEventListener("click", () => {
+    const items = H.state.mix.map(({ id, vol }) => {
+      const level = levels.get(id);
+      const v = percent(vol);
+      const size = Math.max(SMALLEST, v * factor);
+      const row = dropGap + size * 1.1 + 12;
+      level.travel = Math.max(1, bottom - top - row);
+      return { level, v, size, row, y: top + (v / 100) * level.travel };
+    });
+
+    const share = (it) => W * 0.86 * (0.5 / items.length + (0.5 * it.level.minWidth) / items.reduce((sum, o) => sum + o.level.minWidth, 0));
+    const roomy = !phone.matches && items.every((it) => it.level.minWidth + GAP <= share(it));
+    if (roomy) placeColumns(items, W, dropGap);
+    else placeStairs(items, W, top, bottom, dropGap);
+
+    for (const { level, x, y, left } of items) {
+      level.root.style.setProperty("--x", `${x}px`);
+      level.root.style.setProperty("--y", `${y}px`);
+      level.root.style.setProperty("--slide", `${left - x}px`);
+    }
+  }
+
+  // ---- Choices ----
+  function removeSound(id) {
+    if (H.state.mix.length === 1) return;
+    touched = true;
+    track("mixer_customized", { action: "remove", sound_id: id });
+    H.removeLayer(id);
+  }
+
+  function addSound(id) {
+    if (H.state.mix.length >= H.MAX_LAYERS) return;
+    touched = true;
+    track("mixer_customized", { action: "add", sound_id: id });
+    H.addLayer(id, 0.4);
+  }
+
+  const inMix = (id) => H.state.mix.some((l) => l.id === id);
+  const soundChoices = qa("[data-sound-choice]");
+  const placeChoices = qa("[data-place-choice]");
+
+  soundChoices.forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.soundChoice;
-    const s = H.state;
-    if (s.mix.some((l) => l.id === id)) {
-      if (s.mix.length <= 1) return;
-      customized = true;
-      window.HushTrack?.("mixer_customized", { action: "remove", sound_id: id });
-      H.removeLayer(id);
-    } else {
-      if (s.mix.length >= H.MAX_LAYERS) return;
-      customized = true;
-      window.HushTrack?.("mixer_customized", { action: "add", sound_id: id });
-      H.addLayer(id, 0.5);
+    if (inMix(id)) removeSound(id);
+    else addSound(id);
+  }));
+
+  placeChoices.forEach((b) => b.addEventListener("click", () => {
+    const place = H.catalog.places.find((p) => p.id === b.dataset.placeChoice);
+    touched = true;
+    b.closest("dialog").close();
+    H.play(place.id, place.layers.map(([id, vol]) => ({ id, vol })));
+    track("tool_used", { tool: "custom_mix_preset", place_id: place.id });
+  }));
+
+  qa("[data-open-dialog]").forEach((b) =>
+    b.addEventListener("click", () => document.getElementById(b.dataset.openDialog).showModal())
+  );
+
+  function isUntouchedPlace({ mix, place }) {
+    return mix.length === place.layers.length &&
+      place.layers.every(([id, vol]) => mix.some((l) => l.id === id && percent(l.vol) === percent(vol)));
+  }
+
+  function syncChoices(state) {
+    const full = state.mix.length >= H.MAX_LAYERS;
+    if (touched) q(".play__label", scene).textContent = isUntouchedPlace(state) ? state.place.name : "Your room";
+    for (const b of soundChoices) {
+      const on = inMix(b.dataset.soundChoice);
+      b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-disabled", on ? state.mix.length === 1 : full);
     }
-  }));
-
-  qa("[data-place-choice]").forEach((b) => b.addEventListener("click", () => {
-    customized = false;
-    H.play(b.dataset.placeChoice);
-    window.HushTrack?.("tool_used", { tool: "custom_mix_preset", place_id: b.dataset.placeChoice });
-    document.getElementById("mix-place-dialog")?.close();
-  }));
-
-  const copyEmbedBtn = q("[data-copy-embed]");
-  if (copyEmbedBtn && embedOut) {
-    copyEmbedBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(embedOut.value);
-        copyEmbedBtn.textContent = "Embed copied";
-        setTimeout(() => (copyEmbedBtn.textContent = "Copy embed code"), 2000);
-      } catch {}
-      window.HushTrack?.("mix_shared", { place_id: H.state.place.id, method: "embed_code" });
-    });
+    for (const b of placeChoices) b.setAttribute("aria-pressed", b.dataset.placeChoice === state.place.id);
+    q("[data-full]").hidden = !full;
   }
 
-  // Room card: picture blend, Newsreader names, no boxes
-  const cardBtn = q("[data-export-card]");
-  if (cardBtn) {
-    cardBtn.addEventListener("click", async () => {
-      const s = H.state;
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080; canvas.height = 1080;
-      const c = canvas.getContext("2d");
-      c.fillStyle = "#050c0c";
-      c.fillRect(0, 0, 1080, 1080);
-      const items = blendItems(s.mix);
-      const total = items.reduce((a, it) => a + it.weight, 0) || 1;
-      let left = 0;
-      for (const it of items) {
-        const w = (1080 * it.weight) / total;
-        try {
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.src = `/assets/scenes/art-${it.art}.webp`;
-          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
-          const scale = Math.max(w / img.width, 1080 / img.height);
-          const dw = img.width * scale, dh = img.height * scale;
-          const sx = ((it.x / 100) * (dw - w));
-          c.save();
-          c.beginPath(); c.rect(left, 0, w, 1080); c.clip();
-          c.drawImage(img, left - sx, (1080 - dh) * (it.y / 100), dw, dh);
-          c.restore();
-        } catch {}
-        left += w;
-      }
-      const grad = c.createLinearGradient(0, 0, 0, 1080);
-      grad.addColorStop(0, "rgba(5,12,12,0.35)");
-      grad.addColorStop(1, "rgba(5,12,12,0.88)");
-      c.fillStyle = grad;
-      c.fillRect(0, 0, 1080, 1080);
-      try { await document.fonts.load('300 68px Newsreader, Georgia, serif'); } catch {}
-      c.fillStyle = "#f6eedd";
-      c.shadowColor = "rgba(0,0,0,0.7)";
-      c.shadowBlur = 18;
-      c.font = "300 66px Newsreader, Georgia, serif";
-      let y = 800;
-      for (const l of s.mix) {
-        const meta = H.getSoundMeta(l.id);
-        c.fillText(meta.name, 80, y);
-        const nameW = c.measureText(meta.name).width;
-        c.fillStyle = "#efd9ae";
-        c.font = "500 30px Geist, system-ui, sans-serif";
-        c.fillText(String(Math.round(l.vol * 100)), 80 + nameW + 24, y - 28);
-        c.fillStyle = "#f6eedd";
-        c.font = "300 66px Newsreader, Georgia, serif";
-        y += 86;
-      }
-      c.shadowBlur = 0;
-      c.fillStyle = "#aab5af";
-      c.font = "500 28px Geist, system-ui, sans-serif";
-      c.fillText("hushfield.xyz", 80, 1010);
-      const link = document.createElement("a");
-      link.download = `hushfield-${s.place.id}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-      window.HushTrack?.("mix_shared", { place_id: s.place.id, method: "room_card_png" });
-    });
+  // ---- Share ----
+  const embedCode = q("[data-embed-code]");
+  function syncEmbedCode({ place }) {
+    const url = H.exportMixUrl("https://hushfield.xyz/embed/");
+    embedCode.value = `<iframe src="${url}" width="100%" height="240" style="border:0;overflow:hidden" loading="lazy" allow="autoplay" title="${place.name} - Hushfield"></iframe>`;
   }
 
-  let resizeRaf = 0;
-  addEventListener("resize", () => {
-    cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => {
-      if (isPhoneMQ.matches !== phoneWas) {
-        phoneWas = isPhoneMQ.matches;
-        blendKey = "";
-        updateBlend(H.state.mix);
-      }
-      relayout();
-    });
+  const copyEmbed = q("[data-copy-embed]");
+  copyEmbed.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(embedCode.value);
+      copyEmbed.textContent = "Embed copied";
+      setTimeout(() => { copyEmbed.textContent = "Copy embed code"; }, 2000);
+    } catch {
+      embedCode.select();
+    }
+    track("mix_shared", { place_id: H.state.place.id, method: "embed_code" });
   });
-  document.fonts?.ready.then(() => relayout()).catch(() => {});
 
-  document.addEventListener("hush:change", (e) => render(e.detail || H.state));
-  // Seed blend key from server markup so the first render only adjusts weights.
-  const serverFront = blendLayers.find((el) => el.classList.contains("is-front"));
-  if (serverFront) {
-    const items = blendItems(H.state.mix);
-    blendKey = items.map((it) => `${it.art}:${it.x}`).join("|");
-    if (items.map((it) => it.art).join() !== qa(".mix-blend__item", serverFront).map(() => "").join()) {
-      // fall through: render() will crossfade if the server blend differs
-      const serverArts = qa(".mix-blend__item img", serverFront).map((img) => img.src);
-      const matches = items.every((it) => serverArts.some((src) => src.includes(it.art)));
-      if (!matches || serverArts.length !== items.length) blendKey = "";
+  // ---- Room card: a square picture of the room ----
+  const CARD = 1080;
+  const TEAR = 420; // width the torn mask is drawn at; its left half is the soft edge
+  const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function canvasOf(width) {
+    const canvas = Object.assign(document.createElement("canvas"), { width, height: CARD });
+    return [canvas, canvas.getContext("2d")];
+  }
+
+  async function loadImage(src) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+  }
+
+  function tornPicture(img, mask, { x, y }, width) {
+    const [canvas, c] = canvasOf(width);
+    const scale = Math.max(width / img.width, CARD / img.height);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    c.drawImage(img, ((width - w) * x) / 100, ((CARD - h) * y) / 100, w, h);
+    const [edge, e] = canvasOf(width);
+    e.drawImage(mask, 0, 0, mask.width / 2, mask.height, 0, 0, TEAR / 2, CARD);
+    e.fillRect(TEAR / 2, 0, width, CARD);
+    c.globalCompositeOperation = "destination-in";
+    c.drawImage(edge, 0, 0);
+    return canvas;
+  }
+
+  async function drawPictures(c, mix) {
+    const pics = pictures(mix);
+    const overlap = TEAR * 0.23;
+    const total = pics.reduce((sum, p) => sum + p.share, 0);
+    const mask = await loadImage("/assets/scenes/torn-x.webp");
+    let left = 0;
+    for (const pic of pics) {
+      const width = (CARD * pic.share) / total;
+      const img = await loadImage(`/assets/scenes/art-${pic.art}.webp`);
+      c.drawImage(tornPicture(img, mask, pic, Math.ceil(width + overlap)), left - overlap, 0);
+      left += width;
+    }
+    const shade = c.createLinearGradient(0, 0, 0, CARD);
+    shade.addColorStop(0.25, "transparent");
+    shade.addColorStop(1, token("--color-night"));
+    c.fillStyle = shade;
+    c.fillRect(0, 0, CARD, CARD);
+  }
+
+  function drawNames(c, mix) {
+    const edge = 80;
+    let y = CARD - 170;
+    for (const { id, vol } of [...mix].sort((a, b) => b.vol - a.vol)) {
+      let size = 40 + vol * 60;
+      const setFont = () => { c.font = `300 ${size}px ${token("--font-display")}`; return c.measureText(nameOf(id)).width; };
+      const room = CARD - edge * 2 - 70;
+      const natural = setFont();
+      if (natural > room) size *= room / natural;
+      const width = setFont();
+      c.fillStyle = token("--color-ink");
+      c.fillText(nameOf(id), edge, y);
+      c.fillStyle = token("--color-gold");
+      c.font = `500 28px ${token("--font-body")}`;
+      c.fillText(percent(vol), edge + width + 16, y - size * 0.45);
+      y -= size + 34;
     }
   }
+
+  q("[data-export-card]").addEventListener("click", async () => {
+    const { mix, place } = H.state;
+    const [canvas, c] = canvasOf(CARD);
+    c.fillStyle = token("--color-night");
+    c.fillRect(0, 0, CARD, CARD);
+    await Promise.allSettled([drawPictures(c, mix), document.fonts.load("300 60px Newsreader"), document.fonts.load("500 28px Geist")]);
+    c.shadowColor = "rgb(0 0 0 / .7)";
+    c.shadowBlur = 20;
+    drawNames(c, mix);
+    c.fillStyle = token("--color-ink-2");
+    c.font = `500 28px ${token("--font-body")}`;
+    c.fillText(place.name, 80, CARD - 80);
+    c.textAlign = "right";
+    c.fillText("hushfield.xyz", CARD - 80, CARD - 80);
+    Object.assign(document.createElement("a"), { download: `hushfield-${place.id}.png`, href: canvas.toDataURL("image/png") }).click();
+    track("mix_shared", { place_id: place.id, method: "room_card_png" });
+  });
+
+  // ---- Start ----
+  function render(state) {
+    syncLevels(state.mix);
+    layout();
+    updateBlend(state.mix);
+    syncChoices(state);
+    syncEmbedCode(state);
+  }
+
+  // The engine reads "id:0" in a shared link as 50 and lifts 1 to 4 up to 5; keep the shared level.
+  for (const pair of (new URLSearchParams(location.search).get("m") || "").split(",")) {
+    const [, id, level] = pair.match(/^(.+):(\d+)$/) || [];
+    if (id) H.setVolume(id, level / 100);
+  }
+
+  document.addEventListener("hush:change", (e) => render(e.detail));
   render(H.state);
+
+  new ResizeObserver(() => { layout(); updateBlend(H.state.mix); }).observe(scene);
+  document.fonts.ready.then(() => { measureNames(); layout(); });
 })();
