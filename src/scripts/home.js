@@ -1,98 +1,106 @@
-/* Homepage: the headline's full stop is the drop, and follow-the-rain.
-   Following starts only when "Start listening" begins playback; scrolling then
-   crossfades (engine H.play) to the place at screen centre, throttled. Choosing
-   "Stay here" (or an intent) ends following. Audio never starts without a click. */
+/* Homepage: the headline's full stop is the drop, and follow the rain.
+   Following starts only with "Start listening" in the hero: the place on screen
+   then crossfades in while the visitor scrolls. "Stay here", a mood, or going to
+   the mixer ends it. Audio never starts without a click. */
 (() => {
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const FOLLOW_MS = 1200;
+  const EYE_LINE = 0.56; // the drop hangs here (scene.js)
+  const REST_PX = 8;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
 
-  // --- Line start: exactly at the h1 full stop (mockup computation) ---
-  const dot = $("#home-dot");
   const scene = $('[data-scene="home"]');
-  function setLineStart() {
-    if (!dot || !scene) return;
-    const r = dot.getBoundingClientRect();
-    if (!r.width) return;
-    const fontSize = parseFloat(getComputedStyle(dot).fontSize) || 0;
-    for (const svg of scene.querySelectorAll(".scene__line")) {
-      const path = svg.querySelector(".scene__line-path");
-      const box = svg.getBoundingClientRect();
-      if (!path || !box.width || !box.height) continue;
-      const vb = svg.viewBox.baseVal;
-      const x = ((r.left + r.width * 0.47 - box.left) / box.width) * vb.width;
-      const y =
-        ((r.top + r.height * 0.5 + fontSize * 0.33 - box.top) / box.height) * vb.height;
-      const d = path.getAttribute("d") || "";
-      const next =
-        vb.width > 1000
-          ? d.replace(
-              /^M[\d.]+ [\d.]+ C[\d.]+ [\d.]+ [\d.]+ [\d.]+/,
-              `M${x.toFixed(1)} ${y.toFixed(1)} C${x.toFixed(1)} ${(y + 130).toFixed(1)} 1004 620`
-            )
-          : d.replace(
-              /^M[\d.]+ [\d.]+ C[\d.]+ [\d.]+ [\d.]+ [\d.]+ [\d.]+ [\d.]+ C[\d.]+ [\d.]+ [\d.]+ [\d.]+ [\d.]+ [\d.]+ C[\d.]+ [\d.]+ [\d.]+ [\d.]+ [\d.]+ [\d.]+/,
-              `M${x.toFixed(1)} ${y.toFixed(1)} C${x.toFixed(1)} ${(y + 160).toFixed(1)} 630 800 615 980 C520 1250 380 1420 300 1520 C180 1650 60 1680 44 1750`
-            );
-      if (next !== d) path.setAttribute("d", next);
-    }
-  }
-  setLineStart();
-  if (document.fonts?.ready) document.fonts.ready.then(setLineStart);
-  addEventListener("resize", setLineStart, { passive: true });
+  const dot = $("#home-dot");
 
-  // --- Follow the rain ---
+  // Start both lines exactly at the full stop. Runs before scene.js measures them.
+  function startLine(svg, fallFrom) {
+    const box = svg.getBoundingClientRect();
+    if (!box.width) return;
+    const unit = box.width / svg.viewBox.baseVal.width;
+    const r = dot.getBoundingClientRect();
+    const x = (r.left + r.width * 0.47 - box.left) / unit;
+    const y = (r.top + r.height * 0.5 + parseFloat(getComputedStyle(dot).fontSize) * 0.33 - box.top) / unit;
+    const path = svg.querySelector(".scene__line-path");
+    path.setAttribute("d", path.getAttribute("d").replace(/^.*?(?= S)/, fallFrom(x, y, unit)));
+  }
+  const fallDesktop = (x, y) => `M${x} ${y} C${x} ${y + 90} 1000 ${y + 60} 1000 ${y + 240} L1000 700`;
+  function fallPhone(x, y, unit) {
+    const edge = innerWidth / unit - 19;
+    return `M${x} ${y} C${x} ${y + 30} ${edge} ${y} ${edge} ${y + 150} L${edge} 900 C${edge} 1300 19 1160 19 1560`;
+  }
+  function startLines() {
+    startLine(scene.querySelector(".scene__line--d"), fallDesktop);
+    startLine(scene.querySelector(".scene__line--m"), fallPhone);
+  }
+  startLines();
+  document.fonts.ready.then(startLines);
+  addEventListener("resize", startLines, { passive: true });
+
+  // At rest the full stop is the only drop.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const rest = () => scene.classList.toggle("is-resting", scrollY <= REST_PX);
+    rest();
+    addEventListener("scroll", rest, { passive: true });
+  }
+
   const H = window.Hush;
   if (!H) return;
-  let follow = false;
-  let lastSwitch = 0;
+  let following = false;
+  let timer = 0;
 
-  const syncStay = () => {
-    const s = H.state;
+  function sync() {
+    const { place, playing, loading } = H.state;
     $$("[data-stay]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.stay === s.place.id && (s.playing || s.loading)))
+      b.setAttribute("aria-pressed", String(!following && (playing || loading) && b.dataset.stay === place.id))
     );
-  };
-  document.addEventListener("hush:change", (e) => {
-    const s = e.detail || H.state;
-    if (!s.playing && !s.loading) follow = false;
-    syncStay();
-  });
-
-  // player-ui.js binds data-toggle-play before this script runs, so by the
-  // time this handler fires a press that started playback shows loading/playing.
-  $("[data-home-follow]")?.addEventListener("click", () => {
-    follow = Boolean(H.state.playing || H.state.loading);
-    if (follow) lastSwitch = Date.now();
-    syncStay();
-  });
-
-  $$("[data-intent]").forEach((b) => b.addEventListener("click", () => { follow = false; }));
-
-  $$("[data-stay]").forEach((b) =>
-    b.addEventListener("click", () => {
-      follow = false;
-      window.HushTrack?.("place_selected", { place_id: b.dataset.stay, source: "stay-here" });
-      H.play(b.dataset.stay);
-      syncStay();
-    })
-  );
-
-  function maybeSwitch(id) {
-    if (!follow || !id || document.hidden) return;
-    const s = H.state;
-    if (!s.playing || s.loading || s.capped || s.place.id === id) return;
-    const now = Date.now();
-    if (now - lastSwitch < 2500) return;
-    lastSwitch = now;
-    H.play(id);
+    $("[data-mixer-link]").href = H.exportMixUrl("/mix/");
   }
 
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) if (e.isIntersecting) maybeSwitch(e.target.dataset.homePlace);
-    },
-    { rootMargin: "-42% 0px -42% 0px", threshold: 0 }
+  function placeOnScreen() {
+    let best = "";
+    let nearest = innerHeight / 2;
+    for (const el of $$("[data-home-place]")) {
+      const r = el.getBoundingClientRect();
+      const distance = Math.abs(r.top + r.height / 2 - innerHeight * EYE_LINE);
+      if (distance < nearest) [best, nearest] = [el.dataset.homePlace, distance];
+    }
+    return best;
+  }
+
+  function follow() {
+    timer = 0;
+    const { place, playing, loading } = H.state;
+    if (!following || !playing || loading || document.hidden) return;
+    const id = placeOnScreen();
+    if (id && id !== place.id) H.play(id);
+  }
+  const followSoon = () => {
+    if (following && !timer) timer = setTimeout(follow, FOLLOW_MS);
+  };
+  const stopFollowing = () => {
+    following = false;
+    sync();
+  };
+
+  // Capture phase: read the state before player-ui.js toggles it.
+  $("[data-home-follow]").addEventListener("click", () => { following = !H.state.playing; }, true);
+  $$("[data-intent]").forEach((b) => b.addEventListener("click", stopFollowing));
+  $$("[data-stay]").forEach((b) =>
+    b.addEventListener("click", () => {
+      stopFollowing();
+      window.HushTrack?.("place_selected", { place_id: b.dataset.stay, source: "stay-here" });
+      H.play(b.dataset.stay);
+    })
   );
-  $$("[data-home-place]").forEach((el) => io.observe(el));
-  syncStay();
+  // Links to the mixer act: the dock name and "Make it yours".
+  document.addEventListener("click", (e) => {
+    if (e.target.closest('a[href="#tune-h"]')) stopFollowing();
+  });
+
+  addEventListener("scroll", followSoon, { passive: true });
+  document.addEventListener("hush:change", () => {
+    sync();
+    followSoon();
+  });
+  sync();
 })();

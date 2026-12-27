@@ -1,8 +1,7 @@
 import { SITE } from "../data/site.mjs";
 import { PLACES, SOUNDS } from "../data/catalog.mjs";
-import { renderLayout } from "../templates/layout.mjs";
+import { escapeHtml, renderLayout } from "../templates/layout.mjs";
 import { graphSchema } from "../templates/schema.mjs";
-import { escapeHtml } from "../templates/layout.mjs";
 import {
   renderScene,
   renderSpot,
@@ -14,47 +13,53 @@ import {
   renderAbout
 } from "../templates/scene.mjs";
 
+// Everything before the first " S" is the fall from the headline's full stop; home.js replaces it.
 const LINE =
-  "M1006 452 C1010 520 1002 610 1000 700 S1012 860 990 960 S930 1130 938 1290 S972 1480 950 1640 S690 1790 676 1930 S700 2130 720 2300 S650 2560 664 2760 S700 2960 660 3110 S640 3260 650 3420 S706 3660 700 3900 S664 4100 684 4290 S742 4440 736 4600 S820 4860 830 5060 S790 5420 800 5640 S700 5900 690 6080 S800 6330 780 6540 S560 6780 600 6990 S700 7260 706 7440 S716 7560 716 7628";
-// Phone (720 units wide): from the headline's full stop, curve to the left edge, then down it.
+  "M961 400 C961 490 1000 460 1000 640 L1000 700 S1012 860 990 960 S930 1130 938 1290 S972 1480 950 1640 S690 1790 676 1930 S700 2130 720 2300 S650 2560 664 2760 S700 2960 660 3110 S640 3260 650 3420 S706 3660 700 3900 S710 4120 745 4290 S776 4440 770 4600 S820 4860 830 5060 S790 5420 800 5640 S700 5900 690 6080 S800 6330 780 6540 S560 6780 600 6990 S700 7260 706 7440 S716 7560 716 7628";
+// Phone: units count from the left screen edge (home.css). Down the right edge past the hero, then along the left edge.
 const LINE_M =
-  "M590 490 C595 650 630 800 615 980 C520 1250 380 1420 300 1520 C180 1650 60 1680 44 1750 S70 2200 48 2800 S58 3400 44 4200 S62 5200 46 6100 S64 7000 48 7628";
-const SUNBURST =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2 2M15.5 15.5l2 2M6.5 17.5l2-2M15.5 8.5l2-2"/></svg>';
+  "M482 390 C482 450 602 420 602 560 L602 900 C602 1300 19 1160 19 1560 S22 2200 18 2800 S21 3400 17 4200 S22 5200 18 6100 S21 7000 19 7628";
 
+const CORNER_TABLE = "corner-table-rain-outside";
+// Positions in scene units; --s is the name size, smaller the deeper you go.
+const FALL = [
+  { id: "storm-on-the-roof", y: 1850, x: 740, size: 72 },
+  { id: "room-above-a-wet-street", y: 3090, x: 700, size: 66 },
+  { id: CORNER_TABLE, y: 4390, size: 58 },
+  { id: "below-the-falls", y: 5060, size: 54 },
+  { id: "streamside-fire-at-dusk", y: 6210, ym: 6400, x: 850, size: 48 },
+  { id: "the-waters-edge", y: 7370, x: 860, size: 42 },
+  { id: "under-the-surface", y: 7950, size: 38 }
+];
 const placeById = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
-function placeSpot({ id, y, x, size }) {
+function placeSpot({ id, y, ym, x, size }) {
   const place = placeById[id];
-  const mid = x > 200 ? " home-mid" : "";
+  const mixer =
+    id === CORNER_TABLE
+      ? renderAct({ icon: "mix", label: "Open the Sound Mixer", href: "/mix/", attrs: 'id="tune-h" data-mixer-link' })
+      : "";
   return renderSpot({
     y,
-    ym: y,
-    side: "l",
+    ym,
     x,
-    className: `home-spot${mid}`,
-    html: `<div class="home-place home-place--${size}" data-home-place="${id}">
+    className: x ? "home-mid" : "home-left",
+    html: `<div class="home-place" data-home-place="${id}" style="--s:${size}">
       <h2 class="home-place__name"><a href="/places/${id}/">${escapeHtml(place.name)}</a></h2>
       <p class="quiet">${escapeHtml(place.short)}</p>
-      ${renderAct({ icon: "drop", label: "Stay here", attrs: `data-stay="${id}" aria-pressed="false"` })}
+      <div class="acts">${renderAct({ icon: "drop", label: "Stay here", attrs: `data-stay="${id}" aria-pressed="false"` })}${mixer}</div>
     </div>`
   });
 }
 
-function levelSpot({ soundId, y, x, className = "" }) {
-  const place = placeById["corner-table-rain-outside"];
-  const layer = place.layers.find(([id]) => id === soundId);
+function levelSpot({ soundId, y, ym, x, className, hint = "" }) {
+  const [, vol] = placeById[CORNER_TABLE].layers.find(([id]) => id === soundId);
   return renderSpot({
     y,
-    ym: y,
-    side: "l",
+    ym,
     x,
-    className: `home-spot home-level ${className}`,
-    html: renderLevel({
-      soundId,
-      name: SOUNDS[soundId].name,
-      vol: Math.round((layer ? layer[1] : 0) * 100)
-    })
+    className: `home-level ${className}`,
+    html: `<div data-home-place="${CORNER_TABLE}">${renderLevel({ soundId, name: SOUNDS[soundId].name, vol })}${hint}</div>`
   });
 }
 
@@ -93,18 +98,7 @@ export function buildHomePage() {
     }
   );
 
-  const elsewhere = PLACES.filter(
-    (p) =>
-      ![
-        "storm-on-the-roof",
-        "room-above-a-wet-street",
-        "corner-table-rain-outside",
-        "below-the-falls",
-        "streamside-fire-at-dusk",
-        "the-waters-edge",
-        "under-the-surface"
-      ].includes(p.id)
-  );
+  const elsewhere = PLACES.filter((p) => !FALL.some((f) => f.id === p.id));
 
   const shots = SITE.screenshots
     .map(
@@ -115,72 +109,59 @@ export function buildHomePage() {
     )
     .join("");
 
+  // The "hero" class is the hook player-ui.js uses to show the dock once this block has left the screen.
   const hero = renderSpot({
-    y: 196,
-    ym: 300,
+    y: 232,
     side: "c",
     className: "hero home-hero",
-    html: `<h1 class="home-h1">Choose a place,<br>not a sound<span class="home-dot" id="home-dot">.</span></h1>
-      <p class="quiet home-hero__lede">Ambient sound for iPhone and Android.</p>
+    html: `<h1 class="home-h1">Choose a place,<br>not a sound<span id="home-dot">.</span></h1>
+      <p class="quiet home-hero__line">Ambient sound for iPhone and Android.</p>
       <div class="home-hero__play">${renderPlay({ label: "Start listening", attrs: "data-home-follow" })}</div>
       ${renderActs([
-        { icon: "moon", label: "Sleep", attrs: 'data-intent="sleep"' },
-        { icon: "compass", label: "Focus", attrs: 'data-intent="focus"' },
-        { icon: "leaf", label: "Relax", attrs: 'data-intent="relax"' },
-        { icon: "shield", label: "Mask noise", attrs: 'data-intent="mask"' },
-        { icon: SUNBURST, label: "Surprise me", attrs: 'data-intent=""' }
+        { label: "Sleep", attrs: 'data-intent="sleep"' },
+        { label: "Focus", attrs: 'data-intent="focus"' },
+        { label: "Relax", attrs: 'data-intent="relax"' },
+        { label: "Mask noise", attrs: 'data-intent="mask"' },
+        { label: "Surprise me", attrs: 'data-intent=""' }
       ])}
-      <p class="home-picked" data-picked></p>
       <div class="home-stores">${renderActs([
         { icon: "apple", label: "iPhone", href: SITE.links.appStore, attrs: 'data-link="appStore" data-placement="hero" target="_blank" rel="noopener"' },
         { icon: "googlePlay", label: "Android", href: SITE.links.googlePlay, attrs: 'data-link="googlePlay" data-placement="hero" target="_blank" rel="noopener"' }
-      ])}</div>`
+      ])}</div>
+      <p class="home-picked" data-picked aria-live="polite"></p>`
   });
 
-  const mixerAct = renderSpot({
-    y: 4260,
-    ym: 4260,
-    side: "l",
-    x: 98,
-    className: "home-spot",
-    html: `<span id="tune-h">${renderAct({ icon: "mix", label: "Open the Sound Mixer", href: "/mix/" })}</span>`
-  });
+  const places = Object.fromEntries(FALL.map((f) => [f.id, placeSpot(f)]));
 
-  const hint = renderSpot({
-    y: 3785,
-    ym: 3785,
-    side: "l",
-    x: 98,
-    className: "home-spot",
-    html: `<p class="home-hint">Drag a sound closer.</p>`
-  });
+  const levels = [
+    levelSpot({ soundId: "air-conditioner", y: 3530, ym: 3440, x: 1130, className: "home-level--ac" }),
+    levelSpot({
+      soundId: "city-rain-night",
+      y: 3700,
+      x: 96,
+      className: "home-left",
+      hint: '<p class="home-hint">Drag a sound closer.</p>'
+    }),
+    levelSpot({ soundId: "coffee-shop-murmur", y: 4066, x: 850, className: "home-mid" })
+  ];
 
   const elsewhereSpot = renderSpot({
-    y: 8180,
-    ym: 8180,
+    y: 8190,
+    ym: 8230,
     side: "c",
     className: "home-elsewhere",
-    html: `<p class="label">Elsewhere tonight</p>
-      <p class="home-elsewhere__names">${elsewhere
+    html: `<h2 class="label">Elsewhere tonight</h2>
+      <div class="home-elsewhere__names">${elsewhere
         .map((p) => `<a class="names__name" href="/places/${p.id}/">${escapeHtml(p.name)}</a>`)
-        .join("")}</p>`
+        .join("")}</div>`
   });
 
   const bed = renderSpot({
-    y: 8380,
-    ym: 8380,
+    y: 8560,
+    ym: 8700,
     side: "c",
     className: "home-bed",
     html: renderBed({ heading: "Take it to bed.", placement: "get" })
-  });
-
-  const shotsSpot = renderSpot({
-    y: 8760,
-    ym: 8760,
-    side: "c",
-    className: "home-shots-spot",
-    html: `<p class="quiet home-shots__line">Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.</p>
-      <div class="home-shots">${shots}</div>`
   });
 
   const scene = renderScene({
@@ -191,33 +172,34 @@ export function buildHomePage() {
     ripples: true,
     children: [
       hero,
-      placeSpot({ id: "storm-on-the-roof", y: 1850, x: 740, size: 1 }),
-      placeSpot({ id: "room-above-a-wet-street", y: 3090, x: 700, size: 2 }),
-      levelSpot({ soundId: "city-rain-night", y: 3700, x: 96 }),
-      hint,
-      levelSpot({ soundId: "air-conditioner", y: 3530, x: 1130, className: "home-level--ac" }),
-      levelSpot({ soundId: "coffee-shop-murmur", y: 4066, x: 850, className: "home-level--cafe" }),
-      mixerAct,
-      placeSpot({ id: "corner-table-rain-outside", y: 4390, x: 96, size: 3 }),
-      placeSpot({ id: "below-the-falls", y: 5060, x: 96, size: 4 }),
-      placeSpot({ id: "streamside-fire-at-dusk", y: 6210, x: 850, size: 5 }),
-      placeSpot({ id: "the-waters-edge", y: 7370, x: 860, size: 6 }),
-      placeSpot({ id: "under-the-surface", y: 7950, x: 96, size: 7 }),
+      places["storm-on-the-roof"],
+      places["room-above-a-wet-street"],
+      ...levels,
+      places[CORNER_TABLE],
+      places["below-the-falls"],
+      places["streamside-fire-at-dusk"],
+      places["the-waters-edge"],
+      places["under-the-surface"],
       elsewhereSpot,
-      bed,
-      shotsSpot
+      bed
     ].join("\n")
   });
+
+  const app = `<section class="home-app" aria-label="Hushfield on your phone">
+    <p>Keep listening ad-free on iPhone or Android with your screen off, offline downloads, and a sleep timer that fades out gently.</p>
+    <div class="home-shots">${shots}</div>
+  </section>`;
 
   const about = renderAbout({
     heading: "Ambient soundscapes for sleep, focus, and quiet.",
     html: `<p data-greet="auto">Still awake?</p>
-      <p>Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment. 30 min daily web listening · No account, no third-party ads.</p>
-      <p>Tell it how you want to feel. No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits.</p>
+      <p>Let’s quiet things down. Hushfield is an ad-free ambient sound app for iOS and Android with places you can step into for sleep, focus, or a quieter moment. 30 min daily web listening · No account, no third-party ads. Press play, or choose a place.</p>
+      <p>Tell it how you want to feel. No browsing needed. Say what tonight is for and Hushfield takes you somewhere that fits. Sleep: drift into restful, undisturbed quiet. Focus: clear soundscapes for deep concentration. Relax: calm your mind and gently unwind. Mask Noise: shelter from background distractions. Surprise Me: let Hushfield pick a serene escape.</p>
       <p>Each place is a few real recordings layered into a room. Tap one to step inside, or browse all <a href="/places/">Places</a> and <a href="/sounds/">sound layers</a>.</p>
       <p>Then make the room yours. Less café, more rain. Add firelight or a low wind. Up to four layers, each at its own level. Open a dedicated browser tool: <a href="/mix/">Custom Sound Mixer</a> · <a href="/noise-generator/">Noise Lab</a> · <a href="/focus-timer/">Focus Timer</a>.</p>
-      <p>Inside Hushfield. No account walls, no third-party ads, and your saved mixes and listening history stay on your device. Your listening history and saved mixes stay on your device. <a href="/privacy/">Privacy policy</a></p>
-      <p>Explore by mood &amp; tools. Step straight into a room built for tonight, or open a browser tool with no account needed. ${[
+      <p>Inside Hushfield. No account walls, no third-party ads, and your saved mixes and listening history stay on your device. <a href="/privacy/">Privacy policy</a></p>
+      <p>Explore by mood &amp; tools. Step straight into a room built for tonight, or open a browser tool with no account needed.</p>
+      <p class="home-links">${[
         { href: "/for/sleep/", label: "For Sleep" },
         { href: "/for/focus/", label: "For Focus" },
         { href: "/for/concentration/", label: "For Studying" },
@@ -230,10 +212,10 @@ export function buildHomePage() {
         { href: "/mix/", label: "Sound Mixer" }
       ]
         .map((l) => `<a href="${l.href}">${l.label}</a>`)
-        .join(" · ")}</p>`
+        .join("")}</p>`
   });
 
-  const content = `<main>${scene}${about}</main>`;
+  const content = `<main>${scene}${app}${about}</main>`;
 
   return renderLayout({
     title: "Hushfield · Ad-Free Ambient Sound App for Sleep & Focus",
