@@ -1,183 +1,183 @@
-// Hushfield Interactive Tools: Noise Lab, Watch-Style Focus Timer (5–30m), Room Card & Embed Builder
+// Hushfield Focus Timer: /focus-timer/ and /embed/focus-timer/. The falling drop is the clock.
 (() => {
   const H = window.Hush;
   if (!H) return;
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => [...root.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const clampMin = (v) => Math.max(5, Math.min(30, Math.round(Number(v) || 25)));
-  const esc = (s) =>
-    String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  const CALM_AFTER_MS = 2500;
+  const TOP_MIN = 30; // minutes at the top of the scale; the floor is 0
+  const clampMin = (v) => Math.max(5, Math.min(TOP_MIN, Math.round(Number(v) || 25)));
   const fmt = (sec) => {
     const s = Math.max(0, Math.ceil(sec));
-    const m = String(Math.floor(s / 60)).padStart(2, "0");
-    const r = String(s % 60).padStart(2, "0");
-    return `${m}:${r}`;
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   };
+  const setText = (el, text) => {
+    if (el && el.textContent !== text) el.textContent = text;
+  };
+  const artIdOf = (place) => place.artId || place.id;
+  const ART_STYLES = JSON.parse(q("[data-ft-art-styles]")?.textContent || "{}");
+  const artSrc = (id) => `/assets/scenes/art-${id}.webp`;
 
-  let ART_Y = {};
-  try {
-    ART_Y = JSON.parse(q("[data-ft-art-y]")?.textContent || "{}");
-  } catch {}
+  // Where the session stands right now. idleMin is what the clock shows before a start.
+  function readSession(completed, idleMin) {
+    const s = H.state;
+    const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
+    const paused = active && s.focusPaused;
+    const running = active && !paused;
+    const remainingSec = active
+      ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
+      : completed
+        ? 0
+        : idleMin * 60;
+    const lifecycle = running ? "running" : paused ? "paused" : completed ? "completed" : "idle";
+    return { active, paused, running, remainingSec, lifecycle };
+  }
 
-  // Crossfading place art (two stacked pictures, object-position from ART_Y).
+  // Two stacked pictures that crossfade when the place changes.
   function setupArt(root) {
-    const a = root && q("[data-ft-art-a]", root);
-    const b = root && q("[data-ft-art-b]", root);
-    if (!a || !b) return () => {};
-    let current = "";
-    let front = a;
-    let back = b;
-    return (artId) => {
-      if (!artId || artId === current || artId === "custom") return;
-      current = artId;
-      const y = ART_Y[artId] ?? 50;
-      const src = `/assets/scenes/art-${artId}.webp`;
-      const show = () => {
+    let front = q("[data-ft-art-a]", root);
+    let back = q("[data-ft-art-b]", root);
+    let wanted = front.getAttribute("src");
+    return (id) => {
+      const src = artSrc(id);
+      if (!id || src === wanted) return;
+      wanted = src;
+      const next = new Image();
+      next.onload = () => {
+        if (src !== wanted) return;
         back.src = src;
-        back.style.objectPosition = `50% ${y}%`;
+        back.style.cssText = ART_STYLES[id];
         back.classList.add("is-on");
         front.classList.remove("is-on");
-        const t = front;
-        front = back;
-        back = t;
+        [front, back] = [back, front];
       };
-      const pre = new Image();
-      pre.onload = show;
-      pre.onerror = show;
-      pre.src = src;
+      next.src = src;
     };
   }
 
-  // The drop column: a real range input (5–30, step 1) rotated along the line.
-  // The drop is its thumb; --drop-p moves it (30 min at the top, 0 at the floor).
-  function bindDropSlider({ zone, slider, enabled, onChange }) {
-    if (!zone || !slider) return { setDrop: () => {}, sync: () => {} };
-    const applyTrack = () => zone.style.setProperty("--track", `${zone.clientHeight}px`);
-    applyTrack();
-    if (window.ResizeObserver) new ResizeObserver(applyTrack).observe(zone);
-    addEventListener("resize", applyTrack);
+  // The drop: pointer and wheel on the column, keys and assistive tech on the range input.
+  function setupDrop(root, { enabled, onChange }) {
+    const zone = q("[data-ft-dropcol]", root);
+    const slider = q("[data-ft-duration]", root);
+    const pick = (m) => onChange(clampMin(m));
 
-    const setDrop = (minutes) => {
-      const m = Math.max(0, Math.min(30, Number(minutes) || 0));
-      zone.style.setProperty("--drop-p", String(1 - m / 30));
-    };
-    const sync = (m) => {
-      slider.value = String(m);
-      slider.setAttribute("aria-valuetext", `${m} minutes`);
-    };
-    const commit = (m) => {
-      const next = clampMin(m);
-      sync(next);
-      onChange(next);
-    };
-
-    slider.addEventListener("input", () => {
-      slider.setAttribute("aria-valuetext", `${slider.value} minutes`);
-      onChange(Number(slider.value));
-    });
+    slider.addEventListener("input", () => pick(slider.value));
     slider.addEventListener("keydown", (e) => {
-      if (!enabled()) return;
-      const cur = Number(slider.value);
-      let next = null;
-      if (e.key === "ArrowUp" || e.key === "ArrowRight") next = cur + 1;
-      else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next = cur - 1;
-      else if (e.key === "PageUp") next = cur + 5;
-      else if (e.key === "PageDown") next = cur - 5;
-      else if (e.key === "Home") next = 5;
-      else if (e.key === "End") next = 30;
-      if (next === null) return;
+      const step = { PageUp: 5, PageDown: -5 }[e.key];
+      if (!step) return;
       e.preventDefault();
-      commit(next);
+      pick(Number(slider.value) + step);
     });
 
     let dragId = null;
-    const fromPointer = (e) => {
+    const pickAt = (clientY) => {
       const rect = zone.getBoundingClientRect();
-      if (!rect.height) return;
-      const ratio = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-      commit(30 - ratio * 30);
+      pick(Math.max(1, TOP_MIN * (1 - (clientY - rect.top) / rect.height)));
     };
     zone.addEventListener("pointerdown", (e) => {
-      if (!enabled() || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if (!enabled() || e.button !== 0) return;
       dragId = e.pointerId;
       try {
         zone.setPointerCapture(e.pointerId);
       } catch {}
-      fromPointer(e);
-      e.preventDefault();
+      pickAt(e.clientY);
     });
     zone.addEventListener("pointermove", (e) => {
-      if (dragId === e.pointerId) fromPointer(e);
+      if (dragId === e.pointerId) pickAt(e.clientY);
     });
-    const endDrag = (e) => {
-      if (dragId === e.pointerId) dragId = null;
-    };
+    const endDrag = () => (dragId = null);
     zone.addEventListener("pointerup", endDrag);
     zone.addEventListener("pointercancel", endDrag);
+    zone.addEventListener("lostpointercapture", endDrag);
 
-    let wheelAcc = 0;
-    let wheelLast = 0;
+    let travel = 0;
     zone.addEventListener(
       "wheel",
       (e) => {
         if (!enabled()) return;
         e.preventDefault();
-        const now = Date.now();
-        if (now - wheelLast > 200) wheelAcc = 0;
-        wheelLast = now;
-        wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-        const step = Math.trunc(wheelAcc / 40);
-        if (step) {
-          wheelAcc -= step * 40;
-          commit(Number(slider.value) - step);
-        }
+        travel += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+        const steps = Math.trunc(travel / 40);
+        if (!steps) return;
+        travel -= steps * 40;
+        pick(Number(slider.value) - steps);
       },
       { passive: false }
     );
 
-    return { setDrop, sync };
+    return {
+      select(min) {
+        slider.value = String(min);
+        slider.setAttribute("aria-valuetext", `${min} minutes`);
+      },
+      render(minutesLeft) {
+        const inert = !enabled();
+        zone.classList.toggle("is-inert", inert);
+        slider.disabled = inert;
+        zone.style.setProperty("--drop-p", (1 - minutesLeft / TOP_MIN).toFixed(4));
+      }
+    };
   }
 
-  // 2. Focus Timer (/focus-timer/) — 5–30m Watch-Style Studio + Full Lifecycle + Sound Mixing
+  // Running view: everything but the time, the pause button and the drop fades until someone moves.
+  function setupCalm(pauseBtn) {
+    let lastInput = Date.now();
+    const wake = () => {
+      lastInput = Date.now();
+      document.body.classList.remove("ft-calm");
+    };
+    // A tap that wakes the controls must not press one that was still invisible.
+    let wakingTap = false;
+    document.addEventListener("pointerdown", () => (wakingTap = document.body.classList.contains("ft-calm")));
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!wakingTap || e.detail === 0 || pauseBtn.contains(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      true
+    );
+    ["pointermove", "pointerdown", "keydown", "focusin"].forEach((type) =>
+      document.addEventListener(type, wake, { passive: true })
+    );
+    return (running) => {
+      const focused = document.activeElement;
+      const inUse = q("dialog[open]") || (focused !== pauseBtn && focused?.matches(":focus-visible"));
+      if (inUse) lastInput = Date.now();
+      document.body.classList.toggle("ft-calm", running && Date.now() - lastInput > CALM_AFTER_MS);
+    };
+  }
+
   const timerRoot = q("[data-focus-timer]");
   if (timerRoot) {
-    const dropCol = q("[data-ft-dropcol]", timerRoot);
-    const durationInput = q("[data-ft-duration]", timerRoot);
+    const stage = q("#ft-stage");
     const displayEl = q("[data-timer-display]");
     const modeEl = q("[data-timer-mode]");
     const subEl = q("[data-timer-sub]");
     const startBtn = q("[data-timer-start]");
     const startLabelEl = q("[data-timer-start-label]");
     const endBtn = q("[data-timer-end]");
+    const skipBreakBtn = q("[data-timer-skip-break]");
+    const modeSwitch = q("[data-mode-switch]");
+    const modeBtns = qa("[data-timer-mode-btn]");
     const doneBox = q("[data-focus-demo-done]");
     const doneLeadEl = q("[data-ft-done-lead]");
     const doneRestartBtn = q("[data-ft-restart]");
-    const doneStayBtn = q("[data-ft-stay]");
     const doneNextRoomEl = q("[data-ft-next-room]");
-    const sessionMeta = q("[data-session-meta]");
-    const sessionBlockEl = q("[data-session-block]");
-    const sessionRoomEl = q("[data-session-room]");
-    const ftRoomEls = qa("[data-ft-room]");
-    const ftPlaceBtn = q("[data-ft-place-open]");
-    const ftRoomDesc = q("[data-ft-room-desc]");
-    const focusToggleBtn = q("[data-focus-mode-toggle]");
-    const focusModeLabel = q("[data-focus-mode-label]");
-    const modeBtns = qa("[data-timer-mode-btn]");
-    const skipBreakBtn = q("[data-timer-skip-break]");
-    const ftEmbedOut = q("[data-ft-embed-code]");
-    const copyFtEmbedBtn = q("[data-copy-ft-embed]");
+    const placeBtn = q("[data-ft-place-open]");
     const placeDialog = q("[data-ft-place-dialog]");
     const soundsDialog = q("[data-ft-sounds-dialog]");
     const levelsEl = q("[data-ft-levels]");
-    const syncStageArt = setupArt(timerRoot);
+    const focusToggleBtn = q("[data-focus-mode-toggle]");
+    const focusModeLabel = q("[data-focus-mode-label]");
+    const embedOut = q("[data-ft-embed-code]");
+    const copyEmbedBtn = q("[data-copy-ft-embed]");
+    const syncArt = setupArt(timerRoot);
+    const syncCalm = setupCalm(startBtn);
 
-    const miniLink = q(".mini__info");
-    if (miniLink) miniLink.setAttribute("href", "#ft-stage");
+    q(".mini__info")?.setAttribute("href", "#ft-stage");
 
     const originalDocTitle = document.title;
     const endTimeFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
@@ -188,134 +188,120 @@
     let timerMode = H.state.focusMode === "pomodoro" ? "pomodoro" : "single";
     let timerPhase = H.state.focusPhase === "break" ? "break" : "focus";
     let timerCycle = H.state.focusCycle || 1;
-    let selectedMin = clampMin(H.state.focusDurationMin || 25);
-    let lastDisplay = "";
+    let selectedMin = clampMin(H.state.focusDurationMin);
 
-    const syncFtEmbedCode = () => {
-      if (!ftEmbedOut) return;
+    const isLive = () => H.state.focusActive && !H.state.focusPaused;
+
+    const syncEmbedCode = () => {
       const url = new URL(H.exportMixUrl("https://hushfield.xyz/embed/focus-timer/"));
       url.searchParams.set("d", String(timerMode === "pomodoro" ? 25 : selectedMin));
-      ftEmbedOut.value = `<iframe src="${url.toString()}" width="100%" height="400" style="border:0;border-radius:16px" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield Focus Timer"></iframe>`;
-    };
-    const getSoundDescription = (place) => {
-      if (!place) return "";
-      if (place.short) return place.short;
-      if (place.id?.startsWith("sound-")) {
-        const sid = place.id.slice(6);
-        return H.getSoundMeta(sid).short || "Individual ambient layer";
-      }
-      const catPlace = H.catalog.places.find((p) => p.id === place.id);
-      return catPlace?.short || "Custom ambient room";
+      embedOut.value = `<iframe src="${url.toString()}" width="100%" height="400" style="border:0;border-radius:16px" loading="lazy" allow="autoplay" title="${H.state.place.name} — Hushfield Focus Timer"></iframe>`;
     };
 
-    // Calm running view: controls fade away until the pointer moves or focus lands.
-    let calmTimer = null;
-    let calmPending = false;
-    const scheduleCalm = (force = false) => {
-      if (calmPending && !force) return;
-      calmPending = true;
-      clearTimeout(calmTimer);
-      calmTimer = setTimeout(() => {
-        calmPending = false;
-        const s = H.state;
-        const running = s.focusActive && !s.focusPaused && s.focusEndAt > Date.now();
-        if (running && !timerRoot.contains(document.activeElement)) {
-          document.body.classList.add("ft-calm");
-        }
-      }, 2500);
-    };
-    const wakeCalm = (schedule = true) => {
-      document.body.classList.remove("ft-calm");
-      if (schedule) scheduleCalm(true);
-    };
-    document.addEventListener("pointermove", () => wakeCalm(), { passive: true });
-    document.addEventListener("pointerdown", () => wakeCalm(), { passive: true });
-    document.addEventListener("touchstart", () => wakeCalm(), { passive: true });
-    document.addEventListener("keydown", () => wakeCalm());
-    document.addEventListener("focusin", () => wakeCalm(false));
-    document.addEventListener("focusout", () => scheduleCalm(true));
-
-    const setSelectedMin = (m) => {
-      selectedMin = clampMin(m);
-      dropSlider.sync(selectedMin);
-      if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
-      syncFtEmbedCode();
+    const setSelectedMin = (min) => {
+      selectedMin = min;
+      drop.select(min);
+      if (!H.state.focusActive) sessionCompleted = false;
+      syncEmbedCode();
       renderTimer();
     };
-
-    const dropSlider = bindDropSlider({
-      zone: dropCol,
-      slider: durationInput,
+    const drop = setupDrop(timerRoot, {
       enabled: () => !H.state.focusActive && timerMode !== "pomodoro",
-      onChange: (m) => {
-        selectedMin = clampMin(m);
-        if (sessionCompleted && !H.state.focusActive) sessionCompleted = false;
-        if (durationInput) durationInput.setAttribute("aria-valuetext", `${selectedMin} minutes`);
-        syncFtEmbedCode();
-        renderTimer();
-      }
+      onChange: setSelectedMin
     });
-    dropSlider.sync(selectedMin);
 
-    const levelRowHtml = (l) => {
-      const pct = Math.max(0, Math.min(100, Math.round(l.vol * 100)));
-      const name = H.getSoundMeta(l.id).name || l.id;
-      return `<div class="ft-levelrow"><div class="level" data-level="${esc(l.id)}" style="--v:${pct}"><label class="level__name"><span class="level__text">${esc(name)}<sup data-level-num>${pct}</sup></span><input class="level__range" type="range" min="0" max="100" step="1" value="${pct}" data-level-input="${esc(l.id)}" aria-label="Volume for ${esc(name)}"></label></div><button class="act ft-remove" type="button" data-ft-remove="${esc(l.id)}" aria-label="Remove ${esc(name)}" ${H.state.mix.length <= 1 ? "disabled" : ""}><span>Remove</span></button></div>`;
-    };
-
-    let soundsSig = "";
-    const renderSounds = (s) => {
-      const mixPlaceEl = q("[data-mix-place]", soundsDialog || document);
-      if (mixPlaceEl) mixPlaceEl.textContent = s.place.name;
-      if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
-      const countEl = q("[data-count]", soundsDialog || document);
-      if (countEl) countEl.textContent = `${s.mix.length} of ${H.MAX_LAYERS} layers`;
-      const fullEl = q("[data-full]", soundsDialog || document);
-      const full = s.mix.length >= H.MAX_LAYERS;
-      if (fullEl) fullEl.hidden = !full;
-      qa("[data-ft-add-sound]", soundsDialog || document).forEach((b) => {
-        const inMix = s.mix.some((l) => l.id === b.dataset.ftAddSound);
-        b.hidden = inMix;
-        b.disabled = full;
-      });
-      const sig = `${s.place.id}|${s.mix.map((l) => l.id).join(",")}`;
-      if (sig === soundsSig || !levelsEl) return;
-      soundsSig = sig;
-      levelsEl.innerHTML = s.mix.map(levelRowHtml).join("");
-    };
-
-    const updateChoiceStates = (s) => {
-      const targetVal = s.place.id?.startsWith("sound-") ? `sound:${s.place.id.slice(6)}` : `place:${s.place.id}`;
-      qa("[data-ft-place-choice]").forEach((btn) => {
-        const isCur = btn.dataset.ftPlaceChoice === targetVal;
-        btn.classList.toggle("is-active", isCur);
-        btn.setAttribute("aria-pressed", String(isCur));
-      });
-      qa("[data-ft-dialog-art]").forEach((img) => {
-        const artId = s.place.artId || s.place.id;
-        if (artId && artId !== "custom") {
-          img.src = `/assets/scenes/art-${artId}.webp`;
-          img.style.objectPosition = `50% ${ART_Y[artId] ?? 50}%`;
-        }
-      });
-      if (ftPlaceBtn) {
-        ftPlaceBtn.setAttribute("aria-label", `Choose a place, currently ${s.place.name}`);
-      }
-    };
-
-    const renderTimer = () => {
+    // ---- What the clock says ----
+    const viewText = ({ lifecycle, remainingSec }, blockMin) => {
       const s = H.state;
-      const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
-      if (active) {
+      const isPomodoro = timerMode === "pomodoro";
+      const isBreak = isPomodoro && timerPhase === "break";
+      const endsAt = fmtEndAt(remainingSec * 1000);
+      if (lifecycle === "running") {
+        return {
+          mode: isBreak
+            ? "Break · 5 min"
+            : s.loading
+              ? "Opening room…"
+              : isPomodoro
+                ? `Focus · Cycle ${timerCycle} of 4`
+                : "Focusing",
+          sub: isBreak
+            ? `Cycle ${timerCycle} of 4 · Quiet rest · ends ${endsAt}`
+            : `${blockMin} min block · Ends at ${endsAt}`,
+          label: "Pause",
+          aria: isBreak ? "Pause break" : "Pause focus session",
+          title: `${fmt(remainingSec)} · ${isBreak ? "Break" : "Focus Timer"} · Hushfield`
+        };
+      }
+      if (lifecycle === "paused") {
+        return {
+          mode: isPomodoro ? `Paused · Cycle ${timerCycle}/4` : "Paused",
+          sub: isBreak ? "5 min break · paused" : `${blockMin} min block · paused`,
+          label: "Resume",
+          aria: isBreak ? "Resume break" : "Resume focus session",
+          title: `Paused ${fmt(remainingSec)} · Focus Timer · Hushfield`
+        };
+      }
+      if (lifecycle === "completed") {
+        return pomodoroSetDone
+          ? {
+              mode: "4 cycles complete",
+              sub: "Pomodoro set finished",
+              label: "Start new set",
+              aria: "Start new Pomodoro set",
+              lead: "Four Pomodoro cycles complete. Take a longer rest."
+            }
+          : {
+              mode: "Session complete",
+              sub: `${blockMin} min focused`,
+              label: "Start again",
+              aria: `Start ${selectedMin} minute session again`,
+              lead: `${blockMin} min focus block complete. Take a breath before your next block.`
+            };
+      }
+      if (isPomodoro) {
+        return {
+          mode: "Focus · 25 min",
+          sub: timerCycle > 1 ? `Cycle ${timerCycle} of 4 · Ready` : "Cycle 1 of 4 · 5m break next",
+          label: timerCycle > 1 ? "Resume focus" : "Start focus",
+          aria: `Start Pomodoro focus cycle ${timerCycle} of 4`
+        };
+      }
+      return {
+        mode: `Ready · ${selectedMin} min`,
+        sub: `Ends ~${endsAt} · fades at 0:00`,
+        label: "Start",
+        aria: `Start ${selectedMin} minute focus session`
+      };
+    };
+
+    const renderNextRoom = () => {
+      const { id } = H.state.place;
+      const intent = H.catalog.places.find((p) => p.id === id)?.intent;
+      const [href, text] =
+        id === "fireside-rain-on-the-glass"
+          ? ["/for/sleep/", "Explore Sleep Sounds →"]
+          : intent === "sleep" || intent === "relax"
+            ? ["/for/focus/", "Explore Focus Places →"]
+            : ["/places/fireside-rain-on-the-glass/", "Wind down in Fireside, Rain on the Glass →"];
+      doneNextRoomEl.setAttribute("href", href);
+      setText(doneNextRoomEl, text);
+    };
+
+    // Runs on every tick: text and one transform only.
+    function renderTimer() {
+      const s = H.state;
+      if (s.focusActive && (s.focusPaused || s.focusEndAt > Date.now())) {
         timerMode = s.focusMode === "pomodoro" ? "pomodoro" : "single";
         timerPhase = timerMode === "pomodoro" && s.focusPhase === "break" ? "break" : "focus";
         timerCycle = s.focusCycle || timerCycle;
       }
       const isPomodoro = timerMode === "pomodoro";
       const isBreak = isPomodoro && timerPhase === "break";
-      const paused = Boolean(active && s.focusPaused);
-      const running = Boolean(active && !paused);
-      const lifecycle = running ? "running" : paused ? "paused" : sessionCompleted ? "completed" : "idle";
+      const idleMin = isPomodoro ? (isBreak ? 5 : 25) : selectedMin;
+      const session = readSession(sessionCompleted, idleMin);
+      const { active, running, remainingSec, lifecycle } = session;
+      const text = viewText(session, active ? s.focusDurationMin || idleMin : idleMin);
 
       timerRoot.dataset.focusState = lifecycle;
       timerRoot.dataset.focusMode = timerMode;
@@ -323,562 +309,357 @@
       document.body.classList.toggle("is-focus-running", lifecycle === "running");
       document.body.classList.toggle("is-focus-paused", lifecycle === "paused");
       document.body.classList.toggle("is-focus-completed", lifecycle === "completed");
-
-      if (lifecycle === "running") {
-        if (!document.body.classList.contains("ft-calm")) scheduleCalm();
-      } else {
-        clearTimeout(calmTimer);
-        calmPending = false;
-        document.body.classList.remove("ft-calm");
-      }
+      syncCalm(running);
 
       modeBtns.forEach((btn) => {
         const isCur = btn.dataset.timerModeBtn === timerMode;
         btn.classList.toggle("is-active", isCur);
         btn.setAttribute("aria-pressed", String(isCur));
-        btn.disabled = active;
       });
+      modeSwitch.hidden = active;
+      endBtn.hidden = !active;
+      skipBreakBtn.hidden = !(active && isBreak);
+      doneBox.hidden = lifecycle !== "completed";
 
-      const idleMin = isPomodoro ? (isBreak ? 5 : 25) : selectedMin;
-      const blockMin = active ? s.focusDurationMin || idleMin : idleMin;
-      const remainingSec = running
-        ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
-        : paused
-          ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
-          : sessionCompleted
-            ? 0
-            : idleMin * 60;
+      setText(displayEl, fmt(remainingSec));
+      drop.render(remainingSec / 60);
+      setText(modeEl, text.mode);
+      setText(subEl, text.sub);
+      setText(startLabelEl, text.label);
+      startBtn.setAttribute("aria-label", text.aria);
+      startBtn.setAttribute("aria-pressed", String(running));
+      if (text.lead) setText(doneLeadEl, text.lead);
+      document.title = text.title || originalDocTitle;
+    }
 
-      const displayTxt = fmt(remainingSec);
-      if (displayEl && displayTxt !== lastDisplay) {
-        lastDisplay = displayTxt;
-        displayEl.textContent = displayTxt;
-      }
-      if (dropCol) dropCol.classList.toggle("is-inert", active || isPomodoro);
-      if (durationInput) durationInput.disabled = active || isPomodoro;
-      dropSlider.setDrop(sessionCompleted && !active ? 0 : active ? remainingSec / 60 : idleMin);
-      if (sessionMeta) sessionMeta.hidden = !active;
-      if (endBtn) endBtn.hidden = !active;
-      if (skipBreakBtn) skipBreakBtn.hidden = !(active && isBreak);
-      if (doneBox) doneBox.hidden = active || !sessionCompleted;
-      if (startBtn) startBtn.setAttribute("aria-pressed", String(running));
-
-      if (sessionBlockEl) {
-        sessionBlockEl.textContent = isPomodoro
-          ? `${isBreak ? "Break" : "Focus"} · Cycle ${timerCycle} of 4`
-          : `${blockMin} min block`;
-      }
-      if (sessionRoomEl) sessionRoomEl.textContent = s.place.name;
-      ftRoomEls.forEach((el) => (el.textContent = s.place.name));
-      if (ftRoomDesc) ftRoomDesc.textContent = getSoundDescription(s.place);
-
-      syncStageArt(s.place.artId || s.place.id);
-      updateChoiceStates(s);
-      renderSounds(s);
-
-      if (lifecycle === "running") {
-        if (modeEl) {
-          modeEl.textContent = isBreak
-            ? "Break · 5 min"
-            : isPomodoro
-              ? s.loading
-                ? "Opening room…"
-                : `Focus · Cycle ${timerCycle} of 4`
-              : s.loading
-                ? "Opening room…"
-                : "Focusing";
-        }
-        if (subEl) {
-          subEl.textContent = isBreak
-            ? `Cycle ${timerCycle} of 4 · Quiet rest · ends ${fmtEndAt(remainingSec * 1000)}`
-            : `Ends at ${fmtEndAt(remainingSec * 1000)}`;
-        }
-        if (startLabelEl) startLabelEl.textContent = "Pause";
-        if (startBtn) startBtn.setAttribute("aria-label", isBreak ? "Pause break" : "Pause focus session");
-        document.title = `${fmt(remainingSec)} · ${isBreak ? "Break" : "Focus Timer"} · Hushfield`;
-      } else if (lifecycle === "paused") {
-        if (modeEl) modeEl.textContent = isPomodoro ? `Paused · Cycle ${timerCycle}/4` : "Paused";
-        if (subEl) subEl.textContent = isBreak ? "5 min break · paused" : `${blockMin} min block · paused`;
-        if (startLabelEl) startLabelEl.textContent = "Resume";
-        if (startBtn) startBtn.setAttribute("aria-label", isBreak ? "Resume break" : "Resume focus session");
-        document.title = `Paused ${fmt(remainingSec)} · Focus Timer · Hushfield`;
-      } else if (lifecycle === "completed") {
-        if (modeEl) modeEl.textContent = isPomodoro && pomodoroSetDone ? "4 cycles complete" : "Session complete";
-        if (subEl) subEl.textContent = isPomodoro && pomodoroSetDone ? "Pomodoro set finished" : `${blockMin} min focused`;
-        if (startLabelEl) startLabelEl.textContent = isPomodoro && pomodoroSetDone ? "Start new set" : "Start again";
-        if (startBtn) startBtn.setAttribute("aria-label", isPomodoro && pomodoroSetDone ? "Start new Pomodoro set" : `Start ${selectedMin} minute session again`);
-        if (doneLeadEl) {
-          doneLeadEl.textContent = isPomodoro && pomodoroSetDone
-            ? "Four Pomodoro cycles complete. Take a longer rest."
-            : `${blockMin} min focus block complete. Take a breath before your next block.`;
-        }
-        if (doneNextRoomEl) {
-          const pid = s.place?.id || "";
-          const catPlace = H.catalog.places.find((p) => p.id === pid);
-          if (pid === "fireside-rain-on-the-glass") {
-            doneNextRoomEl.href = "/for/sleep/";
-            doneNextRoomEl.textContent = "Explore Sleep Sounds →";
-          } else if (catPlace?.intent === "sleep" || catPlace?.intent === "relax") {
-            doneNextRoomEl.href = "/for/focus/";
-            doneNextRoomEl.textContent = "Explore Focus Places →";
-          } else {
-            doneNextRoomEl.href = "/places/fireside-rain-on-the-glass/";
-            doneNextRoomEl.textContent = "Wind down in Fireside, Rain on the Glass →";
-          }
-        }
-        document.title = originalDocTitle;
-      } else if (isPomodoro) {
-        if (modeEl) modeEl.textContent = "Focus · 25 min";
-        if (subEl) subEl.textContent = timerCycle > 1 ? `Cycle ${timerCycle} of 4 · Ready` : "Cycle 1 of 4 · 5m break next";
-        if (startLabelEl) startLabelEl.textContent = timerCycle > 1 ? "Resume focus" : "Start focus";
-        if (startBtn) startBtn.setAttribute("aria-label", `Start Pomodoro focus cycle ${timerCycle} of 4`);
-        document.title = originalDocTitle;
-      } else {
-        if (modeEl) modeEl.textContent = `Ready · ${selectedMin} min`;
-        if (subEl) subEl.textContent = `Ends ~${fmtEndAt(selectedMin * 60000)} · fades at 0:00`;
-        if (startLabelEl) startLabelEl.textContent = "Start";
-        if (startBtn) startBtn.setAttribute("aria-label", `Start ${selectedMin} minute focus session`);
-        document.title = originalDocTitle;
-      }
+    // ---- Place ----
+    const soundDescription = (place) => {
+      if (place.short) return place.short;
+      if (place.id.startsWith("sound-")) return H.getSoundMeta(place.id.slice(6)).short || "Individual ambient layer";
+      return H.catalog.places.find((p) => p.id === place.id)?.short || "Custom ambient room";
     };
 
+    const renderPlace = () => {
+      const { place } = H.state;
+      const artId = artIdOf(place);
+      const choice = place.id.startsWith("sound-") ? `sound:${place.id.slice(6)}` : `place:${place.id}`;
+      syncArt(artId);
+      setText(q("[data-ft-room]"), place.name);
+      setText(q("[data-mix-place]", soundsDialog), place.name);
+      setText(q("[data-ft-room-desc]"), soundDescription(place));
+      placeBtn.setAttribute("aria-label", `Choose a place, currently ${place.name}`);
+      qa("[data-ft-place-choice]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.ftPlaceChoice === choice));
+      });
+      qa("[data-ft-dialog-art]").forEach((img) => {
+        if (img.getAttribute("src") === artSrc(artId)) return;
+        img.src = artSrc(artId);
+        img.style.cssText = ART_STYLES[artId];
+      });
+      renderNextRoom();
+    };
+
+    const applySoundChoice = (val) => {
+      const autoplay = isLive();
+      if (val.startsWith("place:")) {
+        const place = H.catalog.places.find((p) => p.id === val.slice(6));
+        if (!place) return;
+        if (autoplay) H.play(place.id);
+        else H.setVirtualPlace(place.id, place.name, place.layers, place.id);
+      } else {
+        const sid = val.slice(6);
+        const meta = H.getSoundMeta(sid);
+        const layers = [[meta.synth || sid, 0.65]];
+        const matched = H.catalog.places.find((p) => p.layers.some(([lid]) => lid === sid));
+        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, layers, matched ? matched.id : "empty-office-rain-outside");
+        if (autoplay) H.play(null, H.state.mix);
+      }
+      window.HushTrack?.("focus_room_changed", { target: val });
+    };
+
+    placeBtn.addEventListener("click", () => placeDialog.showModal());
+    placeDialog.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ft-place-choice]");
+      if (!btn) return;
+      applySoundChoice(btn.dataset.ftPlaceChoice);
+      placeDialog.close();
+    });
+
+    // ---- Sounds: every layer row is in the page (levels.js binds it), the mix decides which show ----
+    const layerRows = new Map(qa("[data-ft-layer]", levelsEl).map((row) => [row.dataset.ftLayer, row]));
+    const addBtns = qa("[data-ft-add-sound]", soundsDialog);
+    let shownLayers = "";
+    const renderSounds = () => {
+      const ids = H.state.mix.map((l) => l.id);
+      const full = ids.length >= H.MAX_LAYERS;
+      if (ids.join() !== shownLayers) {
+        shownLayers = ids.join();
+        layerRows.forEach((row, id) => (row.hidden = !ids.includes(id)));
+        ids.forEach((id) => layerRows.has(id) && levelsEl.append(layerRows.get(id)));
+      }
+      qa("[data-ft-remove]", levelsEl).forEach((btn) => (btn.disabled = ids.length <= 1));
+      addBtns.forEach((btn) => {
+        btn.hidden = ids.includes(btn.dataset.ftAddSound);
+        btn.disabled = full;
+      });
+      setText(q("[data-count]", soundsDialog), `${ids.length} of ${H.MAX_LAYERS} layers`);
+      q("[data-full]", soundsDialog).hidden = !full;
+    };
+
+    const trackMixer = (action, id) => window.HushTrack?.("mixer_customized", { action, sound_id: id });
+    const usable = (btns) => btns.filter((b) => !b.disabled && !b.closest("[hidden]"));
+    const focusNear = (btns, index) => {
+      const left = usable(btns);
+      (left[Math.min(index, left.length - 1)] || q("[data-ft-layer]:not([hidden]) input", levelsEl))?.focus();
+    };
+
+    q("[data-ft-sounds-open]").addEventListener("click", () => soundsDialog.showModal());
+    soundsDialog.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ft-remove], [data-ft-add-sound]");
+      if (!btn) return;
+      const { ftRemove, ftAddSound } = btn.dataset;
+      const siblings = () => (ftRemove ? qa("[data-ft-remove]", levelsEl) : addBtns);
+      const index = usable(siblings()).indexOf(btn);
+      trackMixer(ftRemove ? "remove" : "add", ftRemove || ftAddSound);
+      if (ftRemove) H.removeLayer(ftRemove);
+      else H.addLayer(ftAddSound);
+      focusNear(siblings(), index);
+    });
+    soundsDialog.addEventListener("change", (e) => {
+      if (e.target.matches("[data-level-input]")) trackMixer("volume", e.target.dataset.levelInput);
+    });
+    // Dragging a name writes the level without a change event.
+    let draggedFrom = null;
+    const levelAt = (e) => e.target.closest(".level__text")?.closest("[data-level]");
+    soundsDialog.addEventListener("pointerdown", (e) => {
+      draggedFrom = levelAt(e)?.style.getPropertyValue("--v");
+    });
+    soundsDialog.addEventListener("pointerup", (e) => {
+      const level = levelAt(e);
+      if (level && level.style.getPropertyValue("--v") !== draggedFrom) trackMixer("volume", level.dataset.level);
+    });
+
+    // ---- Session controls ----
     modeBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (H.state.focusActive) return;
         const nextMode = btn.dataset.timerModeBtn === "pomodoro" ? "pomodoro" : "single";
-        if (nextMode === timerMode) return;
+        if (H.state.focusActive || nextMode === timerMode) return;
         timerMode = nextMode;
         timerPhase = "focus";
         timerCycle = 1;
         sessionCompleted = false;
         pomodoroSetDone = false;
         H.setFocusMode(timerMode);
-        if (timerMode === "pomodoro") {
-          setSelectedMin(25);
-        } else {
-          syncFtEmbedCode();
-          renderTimer();
-        }
+        setSelectedMin(timerMode === "pomodoro" ? 25 : selectedMin);
       });
     });
 
-    const playChime = () => {
-      if (typeof H.playChime === "function") {
-        H.playChime();
-        return;
+    startBtn.addEventListener("click", () => {
+      const s = H.state;
+      if (s.focusActive && (s.focusPaused || s.focusEndAt > Date.now())) {
+        if (s.focusPaused || (!s.playing && timerPhase !== "break")) H.resumeFocusSession();
+        else H.pauseFocusSession();
+      } else {
+        if (pomodoroSetDone) timerCycle = 1;
+        pomodoroSetDone = false;
+        sessionCompleted = false;
+        timerPhase = "focus";
+        const mins = timerMode === "pomodoro" ? 25 : selectedMin;
+        H.startFocusSession(mins, { mode: timerMode, cycle: timerCycle });
+        window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: mins, mode: timerMode });
       }
-      try {
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = "sine";
-        osc.frequency.value = 528;
-        g.gain.setValueAtTime(0.001, ac.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.4);
-        osc.connect(g).connect(ac.destination);
-        osc.onended = () => ac.close();
-        ac.resume?.();
-        osc.start();
-        osc.stop(ac.currentTime + 1.5);
-      } catch {}
-    };
-
-    const applySoundChoice = (val, autoplay, userTriggered = false) => {
-      if (!val) return;
-      if (val.startsWith("place:")) {
-        const pid = val.slice(6);
-        const placeObj = H.catalog.places.find((p) => p.id === pid);
-        if (placeObj) {
-          if (autoplay) H.play(pid);
-          else H.setVirtualPlace(placeObj.id, placeObj.name, placeObj.layers, placeObj.id);
-        }
-      } else if (val.startsWith("sound:")) {
-        const sid = val.slice(6);
-        const meta = H.getSoundMeta(sid);
-        const layerId = meta.synth || sid;
-        const matched = H.catalog.places.find((pl) => pl.layers.some(([lid]) => lid === sid));
-        const artId = matched ? matched.id : "empty-office-rain-outside";
-        H.setVirtualPlace(`sound-${sid}`, meta.name || sid, [[layerId, 0.65]], artId);
-        if (autoplay) H.play(null, [[layerId, 0.65]]);
-      }
-      if (userTriggered) {
-        window.HushTrack?.("focus_room_changed", { target: val });
-      }
-    };
-
-    qa("[data-ft-place-open]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        updateChoiceStates(H.state);
-        placeDialog?.showModal();
-      });
-    });
-    placeDialog?.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-ft-place-choice]");
-      if (!btn) return;
-      const livePlay = H.state.focusActive && !H.state.focusPaused;
-      applySoundChoice(btn.dataset.ftPlaceChoice, livePlay, true);
-      placeDialog.close();
       renderTimer();
     });
 
-    qa("[data-ft-sounds-open]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        renderSounds(H.state);
-        soundsDialog?.showModal();
-      });
+    const focusStart = () => startBtn.focus({ preventScroll: true });
+
+    // A finished or skipped break leads to the next cycle, or ends the set after the fourth.
+    const finishBreak = () => {
+      const setDone = timerCycle >= 4;
+      timerCycle = setDone ? 1 : timerCycle + 1;
+      timerPhase = "focus";
+      sessionCompleted = setDone;
+      pomodoroSetDone = setDone;
+    };
+    skipBreakBtn.addEventListener("click", () => {
+      H.endFocusSession();
+      finishBreak();
+      renderTimer();
+      (sessionCompleted ? doneRestartBtn : startBtn).focus({ preventScroll: true });
     });
 
-    if (soundsDialog) {
-      const writeLevel = (id, percent) => {
-        const inMix = H.state?.mix?.some((l) => l.id === id);
-        if (inMix) H.setVolume(id, percent / 100);
-        else if (H.addLayer) H.addLayer(id, percent / 100);
-      };
-      soundsDialog.addEventListener("input", (e) => {
-        const input = e.target.closest("[data-level-input]");
-        if (!input) return;
-        const row = input.closest("[data-level]");
-        const v = Math.max(0, Math.min(100, Math.round(+input.value)));
-        row?.style.setProperty("--v", v);
-        const num = row?.querySelector("[data-level-num]");
-        if (num) num.textContent = v;
-        writeLevel(input.dataset.levelInput, v);
-      });
-      let lvlDrag = null;
-      soundsDialog.addEventListener("pointerdown", (e) => {
-        const text = e.target.closest(".level__text");
-        if (!text || e.target.closest("a")) return;
-        const row = text.closest("[data-level]");
-        lvlDrag = {
-          id: e.pointerId,
-          row,
-          text,
-          x0: e.clientX,
-          y0: e.clientY,
-          vol: +(row?.style.getPropertyValue("--v") || 0),
-          touch: e.pointerType !== "mouse"
-        };
-        try {
-          text.setPointerCapture(e.pointerId);
-        } catch {}
-      });
-      soundsDialog.addEventListener("pointermove", (e) => {
-        if (!lvlDrag || e.pointerId !== lvlDrag.id || !lvlDrag.row) return;
-        const d = lvlDrag.touch ? e.clientX - lvlDrag.x0 : e.clientY - lvlDrag.y0;
-        const v = Math.max(0, Math.min(100, Math.round(lvlDrag.vol + d * 0.35)));
-        lvlDrag.row.style.setProperty("--v", v);
-        const num = lvlDrag.row.querySelector("[data-level-num]");
-        if (num) num.textContent = v;
-        const input = lvlDrag.row.querySelector("[data-level-input]");
-        if (input) input.value = v;
-        writeLevel(input?.dataset.levelInput, v);
-      });
-      const endLvlDrag = () => {
-        lvlDrag = null;
-      };
-      soundsDialog.addEventListener("pointerup", endLvlDrag);
-      soundsDialog.addEventListener("pointercancel", endLvlDrag);
-      soundsDialog.addEventListener("change", (e) => {
-        const input = e.target.closest("[data-level-input]");
-        if (input) window.HushTrack?.("mixer_customized", { action: "volume", sound_id: input.dataset.levelInput });
-      });
-      soundsDialog.addEventListener("click", (e) => {
-        const rem = e.target.closest("[data-ft-remove]");
-        if (rem) {
-          window.HushTrack?.("mixer_customized", { action: "remove", sound_id: rem.dataset.ftRemove });
-          H.removeLayer(rem.dataset.ftRemove);
-          renderSounds(H.state);
-          return;
-        }
-        const add = e.target.closest("[data-ft-add-sound]");
-        if (add) {
-          window.HushTrack?.("mixer_customized", { action: "add", sound_id: add.dataset.ftAddSound });
-          H.addLayer(add.dataset.ftAddSound);
-          renderSounds(H.state);
-        }
-      });
-    }
-
-    if (startBtn) {
-      startBtn.addEventListener("click", () => {
-        const s = H.state;
-        const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
-        if (active) {
-          if (s.focusPaused || (!s.playing && timerPhase !== "break")) H.resumeFocusSession();
-          else H.pauseFocusSession();
-        } else {
-          if (pomodoroSetDone) {
-            timerCycle = 1;
-            pomodoroSetDone = false;
-          }
-          sessionCompleted = false;
-          timerPhase = "focus";
-          const mins = timerMode === "pomodoro" ? 25 : selectedMin;
-          H.startFocusSession(mins, { mode: timerMode, cycle: timerCycle });
-          window.HushTrack?.("tool_used", { tool: "focus_timer_session", minutes: mins, mode: timerMode });
-        }
-        renderTimer();
-      });
-    }
-
-    if (skipBreakBtn) {
-      skipBreakBtn.addEventListener("click", () => {
-        H.endFocusSession();
-        if (timerCycle < 4) {
-          timerCycle += 1;
-          timerPhase = "focus";
-          sessionCompleted = false;
-        } else {
-          timerCycle = 1;
-          timerPhase = "focus";
-          sessionCompleted = true;
-          pomodoroSetDone = true;
-        }
-        renderTimer();
-      });
-    }
-
-    if (doneRestartBtn) {
-      doneRestartBtn.addEventListener("click", () => {
-        startBtn?.click();
-      });
-    }
-
-    if (doneStayBtn) {
-      doneStayBtn.addEventListener("click", () => {
-        sessionCompleted = false;
-        pomodoroSetDone = false;
-        timerPhase = "focus";
-        timerCycle = 1;
-        renderTimer();
-      });
-    }
-
-    if (endBtn) {
-      endBtn.addEventListener("click", () => {
-        sessionCompleted = false;
-        pomodoroSetDone = false;
-        timerPhase = "focus";
-        timerCycle = 1;
-        H.endFocusSession();
-        renderTimer();
-      });
-    }
-
-    const setFocusMode = (on) => {
-      const was = document.body.classList.contains("is-focus-mode");
-      document.body.classList.toggle("is-focus-mode", on);
-      if (focusToggleBtn) focusToggleBtn.setAttribute("aria-pressed", String(on));
-      if (focusModeLabel) focusModeLabel.textContent = on ? "Exit full view" : "Full view";
-      if (was !== Boolean(on)) {
-        window.HushTrack?.("focus_view_toggled", { active: Boolean(on) });
-      }
+    const clearSession = () => {
+      sessionCompleted = false;
+      pomodoroSetDone = false;
+      timerPhase = "focus";
+      timerCycle = 1;
     };
+    endBtn.addEventListener("click", () => {
+      clearSession();
+      H.endFocusSession();
+      renderTimer();
+      focusStart();
+    });
+    doneRestartBtn.addEventListener("click", () => {
+      startBtn.click();
+      focusStart();
+    });
+    q("[data-ft-stay]").addEventListener("click", () => {
+      clearSession();
+      renderTimer();
+      focusStart();
+    });
 
-    if (focusToggleBtn) {
-      focusToggleBtn.addEventListener("click", () => {
-        setFocusMode(!document.body.classList.contains("is-focus-mode"));
-      });
-    }
+    // ---- Full view and keyboard ----
+    const inFullView = () => document.body.classList.contains("is-focus-mode");
+    const setFullView = (on) => {
+      if (on === inFullView()) return;
+      document.body.classList.toggle("is-focus-mode", on);
+      focusToggleBtn.setAttribute("aria-pressed", String(on));
+      setText(focusModeLabel, on ? "Exit full view" : "Full view");
+      window.HushTrack?.("focus_view_toggled", { active: on });
+    };
+    focusToggleBtn.addEventListener("click", () => setFullView(!inFullView()));
 
     document.addEventListener("keydown", (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || q("dialog[open]")) return;
+      const onSlider = e.target.matches?.("[data-ft-duration]");
       const tag = e.target?.tagName;
-      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (!onSlider && ["INPUT", "SELECT", "TEXTAREA"].includes(tag)) return;
 
       if (e.code === "Space") {
-        if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY") return;
+        if (onSlider || ["BUTTON", "A", "SUMMARY"].includes(tag)) return;
         e.preventDefault();
-        startBtn?.click();
+        startBtn.click();
       } else if (e.code === "KeyR" && H.state.focusActive) {
         e.preventDefault();
-        endBtn?.click();
+        endBtn.click();
       } else if (e.code === "KeyF") {
         e.preventDefault();
-        setFocusMode(!document.body.classList.contains("is-focus-mode"));
-      } else if (e.key === "Escape" && document.body.classList.contains("is-focus-mode")) {
-        if (document.querySelector("dialog[open]")) return;
-        const navMenu = q("details.nav-menu");
-        if (!navMenu?.open) setFocusMode(false);
+        setFullView(!inFullView());
+      } else if (e.key === "Escape") {
+        setFullView(false);
       }
     });
 
-    document.addEventListener("hush:tick", renderTimer);
-    document.addEventListener("hush:change", () => {
+    // ---- Dock: shown once the stage is scrolled away ----
+    let stageVisible = true;
+    const renderDock = () => {
+      const { hasPlayed, capped } = H.state;
+      document.body.classList.toggle("show-mini", hasPlayed && !stageVisible && !capped);
+    };
+    new IntersectionObserver(
+      ([entry]) => {
+        stageVisible = entry.isIntersecting;
+        renderDock();
+      },
+      { threshold: 0.15 }
+    ).observe(stage);
+
+    // ---- Engine events ----
+    const renderAll = () => {
       renderTimer();
-      syncFtEmbedCode();
-    });
+      renderPlace();
+      renderSounds();
+      renderDock();
+      syncEmbedCode();
+    };
+    document.addEventListener("hush:tick", renderTimer);
+    document.addEventListener("hush:change", renderAll);
     document.addEventListener("hush:focus-end", (e) => {
-      playChime();
-      const d = e.detail || {};
-      if (timerMode === "pomodoro") {
-        if (d.focusPhase === "focus") {
-          timerPhase = "break";
-          sessionCompleted = false;
-          H.startBreakSession(5, timerCycle);
-        } else {
-          if (timerCycle < 4) {
-            timerCycle += 1;
-            timerPhase = "focus";
-            sessionCompleted = false;
-          } else {
-            timerCycle = 1;
-            timerPhase = "focus";
-            sessionCompleted = true;
-            pomodoroSetDone = true;
-          }
-        }
-      } else {
+      const hadFocus = document.activeElement === startBtn;
+      H.playChime();
+      if (timerMode !== "pomodoro") {
         sessionCompleted = true;
+      } else if (e.detail.focusPhase === "focus") {
+        timerPhase = "break";
+        sessionCompleted = false;
+        H.startBreakSession(5, timerCycle);
+      } else {
+        finishBreak();
       }
       renderTimer();
+      if (hadFocus && sessionCompleted) doneRestartBtn.focus({ preventScroll: true });
     });
     document.addEventListener("hush:focus-required", () => {
-      if (!startBtn) return;
       startBtn.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-      startBtn.focus({ preventScroll: true });
-      if (!reduce && startBtn.animate) {
-        startBtn.animate(
-          [
-            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(201,111,59,0.55)" },
-            { transform: "scale(1.04)", boxShadow: "0 0 0 10px rgba(201,111,59,0)" },
-            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(201,111,59,0)" }
-          ],
-          { duration: 650, easing: "ease-out" }
-        );
-      }
+      focusStart();
+      if (reduce) return;
+      startBtn.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], {
+        duration: 650,
+        easing: "ease-out"
+      });
     });
 
-    if (copyFtEmbedBtn && ftEmbedOut) {
-      copyFtEmbedBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(ftEmbedOut.value);
-          copyFtEmbedBtn.textContent = "Embed copied";
-          setTimeout(() => (copyFtEmbedBtn.textContent = "Copy embed code"), 2000);
-        } catch {}
-        window.HushTrack?.("mix_shared", { place_id: H.state.place.id, method: "focus_timer_embed" });
-      });
-    }
+    copyEmbedBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(embedOut.value);
+        copyEmbedBtn.textContent = "Embed copied";
+        setTimeout(() => (copyEmbedBtn.textContent = "Copy embed code"), 2000);
+      } catch {}
+      window.HushTrack?.("mix_shared", { place_id: H.state.place.id, method: "focus_timer_embed" });
+    });
 
-    // Seed the sounds signature from the server-rendered levels so the first
-    // hush:change does not rebuild (and rebind) them.
-    soundsSig = `${H.state.place.id}|${H.state.mix.map((l) => l.id).join(",")}`;
-    syncFtEmbedCode();
-    renderTimer();
+    drop.select(selectedMin);
+    renderAll();
   }
 
-  // 2b. Embeddable Focus Timer (/embed/focus-timer/)
-  const embedFtRoot = q("[data-embed-focus-timer]");
-  if (embedFtRoot) {
-    const params = new URLSearchParams(location.search);
-    const rawDur = Number(params.get("d"));
-    const embedMinInit = Number.isFinite(rawDur) && rawDur > 0 ? Math.max(5, Math.min(30, Math.round(rawDur))) : 25;
+  const embedRoot = q("[data-embed-focus-timer]");
+  if (embedRoot) {
+    const dispEl = q("[data-embed-ft-display]");
+    const statusEl = q("[data-embed-ft-status]");
+    const startBtn = q("[data-embed-ft-start]");
+    const startLabelEl = q("[data-embed-ft-start-label]");
+    const resetBtn = q("[data-embed-ft-reset]");
+    const muteBtn = q("[data-embed-ft-mute]");
+    const syncArt = setupArt(embedRoot);
+    const syncCalm = setupCalm(startBtn);
 
-    const dispEl = q("[data-embed-ft-display]", embedFtRoot);
-    const statusEl = q("[data-embed-ft-status]", embedFtRoot);
-    const startBtn = q("[data-embed-ft-start]", embedFtRoot);
-    const startLabelEl = q("[data-embed-ft-start-label]", embedFtRoot);
-    const resetBtn = q("[data-embed-ft-reset]", embedFtRoot);
-    const muteBtn = q("[data-embed-ft-mute]", embedFtRoot);
-    const muteLabelEl = q("[data-embed-ft-mute-label]", embedFtRoot);
-    const embedDropCol = q("[data-ft-dropcol]", embedFtRoot);
-    const embedSlider = q("[data-ft-duration]", embedFtRoot);
-    const embedPlaceEl = q("[data-mix-place]", embedFtRoot);
-    const syncEmbedArt = setupArt(embedFtRoot);
-
+    const rawDur = Number(new URLSearchParams(location.search).get("d"));
+    let embedMin = clampMin(rawDur > 0 ? rawDur : 25);
     let embedCompleted = false;
-    let embedMin = embedMinInit;
-    let lastEmbedDisplay = "";
 
-    const embedSliderCtl = bindDropSlider({
-      zone: embedDropCol,
-      slider: embedSlider,
+    const drop = setupDrop(embedRoot, {
       enabled: () => !H.state.focusActive,
-      onChange: (m) => {
-        embedMin = clampMin(m);
+      onChange: (min) => {
+        embedMin = min;
         embedCompleted = false;
-        renderEmbedFt();
+        drop.select(min);
+        renderEmbed();
       }
     });
-    embedSliderCtl.sync(embedMin);
 
-    const playEmbedChime = () => {
-      if (typeof H.playChime === "function") {
-        H.playChime();
-        return;
-      }
-      try {
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = "sine";
-        osc.frequency.value = 528;
-        g.gain.setValueAtTime(0.001, ac.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.4);
-        osc.connect(g).connect(ac.destination);
-        osc.onended = () => ac.close();
-        ac.resume?.();
-        osc.start();
-        osc.stop(ac.currentTime + 1.5);
-      } catch {}
-    };
-
-    const renderEmbedFt = () => {
+    function renderEmbed() {
       const s = H.state;
-      const active = Boolean(s.focusActive && (s.focusPaused || s.focusEndAt > Date.now()));
-      const paused = Boolean(active && s.focusPaused);
-      const running = Boolean(active && !paused);
-      const lifecycle = running ? "running" : paused ? "paused" : embedCompleted ? "completed" : "idle";
-      embedFtRoot.dataset.focusState = lifecycle;
+      const { active, running, remainingSec, lifecycle } = readSession(embedCompleted, embedMin);
+      const audio = s.muted ? "Muted" : "Audio on";
+      embedRoot.dataset.focusState = lifecycle;
+      syncCalm(running);
+      setText(dispEl, fmt(remainingSec));
+      drop.render(remainingSec / 60);
+      resetBtn.hidden = !active;
+      muteBtn.setAttribute("aria-pressed", String(s.muted));
+      setText(q("[data-embed-ft-mute-label]"), audio);
+      startBtn.setAttribute("aria-pressed", String(running));
+      const label = { running: "Pause", paused: "Resume", completed: "Start again", idle: "Start" }[lifecycle];
+      startBtn.setAttribute("aria-label", label);
+      setText(startLabelEl, label);
+      setText(q("[data-mix-place]"), s.place.name);
+      syncArt(artIdOf(s.place));
+      setText(
+        statusEl,
+        {
+          running: s.loading ? "Opening room…" : `Focusing · ${audio}`,
+          paused: "Paused",
+          completed: "Session complete",
+          idle: `Ready · ${embedMin}m`
+        }[lifecycle]
+      );
+    }
 
-      const remSec = running
-        ? Math.max(0, (s.focusEndAt - Date.now()) / 1000)
-        : paused
-          ? Math.max(0, (s.focusRemainingMs || Math.max(0, s.focusEndAt - Date.now())) / 1000)
-          : embedCompleted
-            ? 0
-            : embedMin * 60;
-
-      const displayTxt = fmt(remSec);
-      if (dispEl && displayTxt !== lastEmbedDisplay) {
-        lastEmbedDisplay = displayTxt;
-        dispEl.textContent = displayTxt;
-      }
-      embedSliderCtl.setDrop(embedCompleted && !active ? 0 : active ? remSec / 60 : embedMin);
-      if (embedSlider) embedSlider.disabled = active;
-      if (embedDropCol) embedDropCol.classList.toggle("is-inert", active);
-      if (resetBtn) resetBtn.hidden = !active;
-      if (muteBtn) {
-        muteBtn.setAttribute("aria-pressed", String(Boolean(s.muted)));
-        if (muteLabelEl) muteLabelEl.textContent = s.muted ? "Muted" : "Audio on";
-      }
-      if (startBtn) {
-        startBtn.setAttribute("aria-pressed", String(running));
-        const label = running ? "Pause" : paused ? "Resume" : embedCompleted ? "Start again" : "Start";
-        if (startLabelEl) startLabelEl.textContent = label;
-        else startBtn.textContent = label;
-      }
-      if (embedPlaceEl) embedPlaceEl.textContent = s.place.name;
-      syncEmbedArt(s.place.artId || s.place.id);
-      if (statusEl) {
-        statusEl.textContent = running
-          ? s.loading
-            ? "Opening room…"
-            : `Focusing · ${s.muted ? "Muted" : "Audio on"}`
-          : paused
-            ? "Paused"
-            : embedCompleted
-              ? "Session complete"
-              : `Ready · ${embedMin}m`;
-      }
-    };
-
-    startBtn?.addEventListener("click", () => {
+    startBtn.addEventListener("click", () => {
       const s = H.state;
-      const active = s.focusActive && (s.focusPaused || s.focusEndAt > Date.now());
-      if (active) {
+      if (s.focusActive && (s.focusPaused || s.focusEndAt > Date.now())) {
         if (s.focusPaused || !s.playing) H.resumeFocusSession();
         else H.pauseFocusSession();
       } else {
@@ -886,28 +667,25 @@
         H.startFocusSession(embedMin);
         window.HushTrack?.("tool_used", { tool: "embed_focus_timer", minutes: embedMin });
       }
-      renderEmbedFt();
+      renderEmbed();
     });
-
-    resetBtn?.addEventListener("click", () => {
+    resetBtn.addEventListener("click", () => {
       embedCompleted = false;
       H.endFocusSession();
-      renderEmbedFt();
+      renderEmbed();
+      startBtn.focus({ preventScroll: true });
     });
+    muteBtn.addEventListener("click", () => H.setMuted(!H.state.muted));
 
-    muteBtn?.addEventListener("click", () => {
-      H.setMuted(!H.state.muted);
-      renderEmbedFt();
-    });
-
-    document.addEventListener("hush:tick", renderEmbedFt);
-    document.addEventListener("hush:change", renderEmbedFt);
+    document.addEventListener("hush:tick", renderEmbed);
+    document.addEventListener("hush:change", renderEmbed);
     document.addEventListener("hush:focus-end", () => {
       embedCompleted = true;
-      playEmbedChime();
-      renderEmbedFt();
+      H.playChime();
+      renderEmbed();
     });
 
-    renderEmbedFt();
+    drop.select(embedMin);
+    renderEmbed();
   }
 })();
