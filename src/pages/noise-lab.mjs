@@ -2,7 +2,7 @@ import { SITE } from "../data/site.mjs";
 import { renderLayout } from "../templates/layout.mjs";
 import { breadcrumbSchema, graphSchema } from "../templates/schema.mjs";
 import { renderAbout, renderBed, renderPlay, renderScene } from "../templates/scene.mjs";
-import { FIRST_VIEW_MARK, renderAppCopy, renderFall, renderLinks, renderRoomMix, soundLayer } from "./quiet-view.mjs";
+import { FIRST_VIEW_MARK, renderFall, renderRoomMix, soundLayer } from "./quiet-view.mjs";
 
 const NOISES = [
   {
@@ -48,60 +48,41 @@ function buildNoiseGeneratorPage() {
       line: "M520 130 C536 230 506 320 504 400 S420 500 384 560 S330 620 420 654 S560 672 616 678",
       children: `${FIRST_VIEW_MARK}
       <div class="noiselab">
-        <div class="noiselab__noises" role="group" aria-label="Noise profile">${NOISES.map(renderNoise).join("")}</div>
         <h1 class="noiselab__h">Brown, Pink &amp; White Noise Generator</h1>
+        <div class="noiselab__noises" role="group" aria-label="Noise profile">${NOISES.map(renderNoise).join("")}</div>
         <div class="noiselab__play">${renderFall("scene__line--m")}${renderPlay({ label: "Play", attrs: "data-lab-play" })}</div>
         <p class="noiselab__status" data-lab-status>Ready · 30 min today</p>
         <div class="tone">
-          <label for="tone-input">Warmth (Low-pass filter)</label><span data-tone-val>Open</span>
-          <input id="tone-input" type="range" min="0" max="100" value="100" step="1" style="--v:100%" data-tone-slider aria-label="Tone warmth filter">
+          <label for="tone-input">Warmth<span class="sr"> (Low-pass filter)</span></label><span data-tone-val>Open</span>
+          <input id="tone-input" type="range" min="0" max="100" value="100" step="1" style="--v:100%" data-tone-slider>
         </div>
       </div>`
     })}
 
     ${renderRoomMix({
       heading: "Preview real recordings on top",
-      lede: "Blend up to three Hushfield stems, like Rain on the Window or Soft Wind, in this interactive demo, then save mixes on-device in the mobile app.",
+      lede: "Blend up to three stems, like Rain on the Window or Soft Wind, in this demo.",
       placeName: "Noise Lab",
       layers: [[FIRST_NOISE, 0.6]],
       sounds: [...NOISES.map(({ id, name }) => ({ id, name, noAdd: true })), ...RECORDINGS.map(soundLayer)],
       label: "Add a layer"
     })}
 
-    ${renderAbout({
-      heading: "Choose a noise profile to preview",
-      html: `<p>An interactive 30-minute daily ad-free browser generator for brown, pink, and white noise for sleep, focus, and masking background noise. Blend with rain, wind, or firelight stems, and play screen-off on iOS and Android.</p>
-        <p>30-minute daily browser allowance · <a href="#get">15m to 2h sleep timer in app →</a></p>`
-    })}
-
-    ${renderAbout({
-      heading: "Explore color noise & mood",
-      html: renderLinks([
-        { href: "/sounds/pink-noise/", label: "Pink Noise" },
-        { href: "/sounds/white-noise/", label: "White Noise" },
-        { href: "/sounds/deep-brown-noise/", label: "Deep Brown Noise" },
-        { href: "/for/sleep/", label: "For Sleep" },
-        { href: "/for/focus/", label: "For Focus" },
-        { href: "/for/noise-masking/", label: "For Noise Masking" },
-        { href: "/for/concentration/", label: "For Studying" }
-      ])
-    })}
-
-    ${renderAbout({
-      heading: "Explore more rooms and tools",
-      html: renderLinks([
-        { href: "/focus-timer/", label: "Focus Timer" },
-        { href: "/mix/", label: "Custom Sound Mixer" },
-        { href: "/places/", label: "Browse Places" },
-        { href: "/sounds/", label: "Browse Sounds" },
-        { href: "/", label: "Hushfield home" }
-      ])
-    })}
-
-    ${renderAppCopy({
-      lede: "Noise Lab includes 30 minutes of daily browser playback (separate from Places and Sounds) and stops when your phone locks. Keep brown noise and layered rain running ad-free and offline until morning in Hushfield."
-    })}
     ${renderBed({ heading: "Mask noise all night, screen off.", placement: "noise_lab_bottom" })}
+
+    ${renderAbout({
+      heading: "Brown, Pink & White Noise Generator",
+      html: `<p>An interactive 30-minute daily ad-free browser generator for brown, pink, and white noise. Blend with rain, wind, or firelight stems, or play screen-off on iOS and Android.</p>
+        <p class="about__links">${[
+          { href: "/sounds/pink-noise/", label: "Pink Noise" },
+          { href: "/sounds/white-noise/", label: "White Noise" },
+          { href: "/sounds/deep-brown-noise/", label: "Deep Brown Noise" },
+          { href: "/for/sleep/", label: "Sleep" },
+          { href: "/for/focus/", label: "Focus" }
+        ]
+          .map((l) => `<a href="${l.href}">${l.label}</a>`)
+          .join("")}</p>`
+    })}
   </main>`;
 
   const title = "Brown, Pink & White Noise Generator";
