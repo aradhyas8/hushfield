@@ -1,11 +1,6 @@
 /* Homepage only: hero stack, place positions, elsewhere, app screenshots. */
 
-/* ---- Falling line ---- */
-/* Dashes must be in scene units like the drop, or line and drop drift apart when --u is not 1px. */
-[data-scene="home"] .scene__line-path { vector-effect: none; }
-[data-scene="home"] .scene__line { transition: opacity var(--dur-long) var(--ease-out); }
-[data-scene="home"].is-resting .scene__line { opacity: 0; }
-
+/* ---- Falling drop (line hidden; the live drop and its ripples are drawn by scene.js) ---- */
 /* The painted end is a touch lighter than the page: melt it into the night. */
 [data-scene="home"] .scene__world { mask-image: linear-gradient(to top, transparent, #000 calc(var(--u) * 240)); }
 
@@ -21,14 +16,20 @@
   font: var(--weight-display) var(--text-hero) / var(--leading-display) var(--font-display);
   letter-spacing: var(--tracking-display);
   font-optical-sizing: auto;
+  animation: home-rise var(--dur-arrive) var(--ease-settle) both;
 }
+/* One short entrance that never hides the headline (no opacity), so the largest paint is not delayed. */
+@keyframes home-rise { from { transform: translateY(calc(var(--u) * 18)); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .home-h1 { animation: none; } }
 .home-hero__line { margin-top: var(--space-md); }
 .home-hero__play { margin-top: var(--space-lg); }
 .home-hero .acts { margin-top: var(--space-md); column-gap: var(--space-lg); }
 .home-stores .acts { margin-top: var(--space-xs); }
 .home-stores .act,
 .home-hero [data-intent=""] { color: var(--color-ink-2); }
-.home-hero .act:hover { color: var(--color-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .home-hero .act:hover, .home-place__name a:hover { color: var(--color-ink); }
+}
 .home-picked { margin-top: var(--space-xs); color: var(--color-ink-2); }
 .home-picked b { color: var(--color-ink); font-weight: 500; }
 .home-picked a { color: var(--color-gold); display: inline-flex; align-items: center; min-height: var(--touch); }
@@ -43,8 +44,8 @@
   font-optical-sizing: auto;
   text-wrap: balance;
 }
+.home-place__name a { transition: color var(--dur-answer) var(--ease-settle); }
 .home-place__name a { display: inline-block; padding-block: var(--space-2xs); }
-.home-place__name a:hover { color: var(--color-gold); }
 .home-place .quiet { margin-top: var(--space-xs); color: var(--color-ink); }
 /* Small words over bright water and glass: the shared shadow twice. */
 .home-place :is(.quiet, .act),

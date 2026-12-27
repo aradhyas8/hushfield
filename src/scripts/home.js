@@ -13,7 +13,7 @@
   const dot = $("#home-dot");
 
   // Start both lines exactly at the full stop. Runs before scene.js measures them.
-  function startLine(svg, fallFrom) {
+  function startLine(svg, mark, fallFrom) {
     const box = svg.getBoundingClientRect();
     if (!box.width) return;
     const unit = box.width / svg.viewBox.baseVal.width;
@@ -21,16 +21,19 @@
     const x = (r.left + r.width * 0.47 - box.left) / unit;
     const y = (r.top + r.height * 0.5 + parseFloat(getComputedStyle(dot).fontSize) * 0.33 - box.top) / unit;
     const path = svg.querySelector(".scene__line-path");
-    path.setAttribute("d", path.getAttribute("d").replace(/^.*?(?= S)/, fallFrom(x, y, unit)));
+    const d = path.getAttribute("data-d") || path.getAttribute("d");
+    if (!path.hasAttribute("data-d")) path.setAttribute("data-d", d);
+    path.setAttribute("d", d.replace(new RegExp(`^M[\\s\\S]*?${mark}`), fallFrom(x, y, unit)));
   }
-  const fallDesktop = (x, y) => `M${x} ${y} C${x} ${y + 90} 1000 ${y + 60} 1000 ${y + 240} L1000 700`;
+  const fallDesktop = (x, y) => `M${x} ${y} C${x + 12} ${y + 55} 1000 ${y + 65} 1000 ${y + 165} L1000 700`;
   function fallPhone(x, y, unit) {
     const edge = innerWidth / unit - 19;
-    return `M${x} ${y} C${x} ${y + 30} ${edge} ${y} ${edge} ${y + 150} L${edge} 900 C${edge} 1300 19 1160 19 1560`;
+    return `M${x} ${y} C${x + 46} ${y + 6} ${edge} ${y + 8} ${edge} ${y + 90} L${edge} 900 C${edge} 1300 19 1160 19 1560`;
   }
   function startLines() {
-    startLine(scene.querySelector(".scene__line--d"), fallDesktop);
-    startLine(scene.querySelector(".scene__line--m"), fallPhone);
+    startLine(scene.querySelector(".scene__line--d"), " L1000 700", fallDesktop);
+    startLine(scene.querySelector(".scene__line--m"), " 19 1560", fallPhone);
+    scene.dispatchEvent(new Event("hf:path"));
   }
   startLines();
   document.fonts.ready.then(startLines);

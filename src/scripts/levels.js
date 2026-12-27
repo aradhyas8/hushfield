@@ -1,8 +1,10 @@
 /* Volume levels: name size follows volume (--v), gold number, native range input.
    Drag the name (mouse: down is closer and louder, horizontal on touch via touch-action: pan-y),
-   arrow keys, or a screen reader — all write through window.Hush.setVolume. */
+   arrow keys, or a screen reader — all write through window.Hush.setVolume.
+   Dragging follows the pointer exactly; keys and the engine settle softly. */
 (() => {
   const H = window.Hush;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
 
   function write(id, percent) {
@@ -18,24 +20,43 @@
     const num = root.querySelector("[data-level-num]");
     const text = root.querySelector(".level__text");
     let dragging = false;
+    let target = +root.style.getPropertyValue("--v") || +(input?.value || 0);
+    let shown = target, raf = 0, last = 0;
 
-    const sync = (percent) => {
-      const v = clamp(percent);
-      root.style.setProperty("--v", v);
-      if (num) num.textContent = v;
-      if (input && document.activeElement !== input && !dragging) input.value = v;
+    // --v may be fractional so the name grows and shrinks without a jump.
+    const paint = () => {
+      root.style.setProperty("--v", shown.toFixed(2));
+      if (num) num.textContent = Math.round(shown);
+    };
+    const settle = () => {
+      if (reduce) { shown = target; paint(); return; }
+      if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    };
+    const frame = (t) => {
+      raf = 0;
+      const dt = last ? Math.min(64, t - last) : 16;
+      last = t;
+      shown += (target - shown) * (1 - Math.exp(-dt / 85));
+      if (Math.abs(target - shown) < 0.03) { shown = target; paint(); return; }
+      paint();
+      raf = requestAnimationFrame(frame);
+    };
+    const set = (percent, exact = false) => {
+      target = Math.max(0, Math.min(100, +percent));
+      if (exact) { shown = target; paint(); } else settle();
+      if (input && document.activeElement !== input && !dragging) input.value = Math.round(target);
     };
 
     const fromEngine = (state) => {
       const layer = state?.mix?.find((l) => l.id === id);
-      if (layer) sync(layer.vol * 100);
+      if (layer) set(layer.vol * 100);
     };
     if (H) fromEngine(H.state);
     document.addEventListener("hush:change", (e) => { if (!dragging) fromEngine(e.detail); });
 
     if (input) {
       input.addEventListener("input", () => {
-        sync(+input.value);
+        set(+input.value);
         write(id, +input.value);
       });
     }
@@ -43,24 +64,32 @@
     if (text) {
       let startX = 0, startY = 0, startVol = 0, touch = false;
       text.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("a")) return;
+        if (e.target.closest("a") || (e.pointerType === "mouse" && e.button !== 0)) return;
         dragging = true;
         touch = e.pointerType !== "mouse";
         startX = e.clientX; startY = e.clientY;
-        startVol = +root.style.getPropertyValue("--v") || +(input?.value || 0);
+        startVol = target;
+        root.classList.add("is-dragging");
         try { text.setPointerCapture(e.pointerId); } catch {}
       });
       text.addEventListener("pointermove", (e) => {
         if (!dragging) return;
         const d = touch ? e.clientX - startX : e.clientY - startY;
-        const v = clamp(startVol + d * 0.35);
-        sync(v);
-        if (input) input.value = v;
-        write(id, v);
+        const v = Math.max(0, Math.min(100, startVol + d * 0.35));
+        set(v, true);
+        if (input) input.value = Math.round(v);
+        write(id, clamp(v));
       });
-      const end = () => { dragging = false; };
+      const end = () => {
+        if (!dragging) return;
+        dragging = false;
+        root.classList.remove("is-dragging");
+        target = Math.round(target);
+        settle();
+      };
       text.addEventListener("pointerup", end);
       text.addEventListener("pointercancel", end);
+      text.addEventListener("lostpointercapture", end);
     }
   });
 })();

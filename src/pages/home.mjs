@@ -13,12 +13,13 @@ import {
   renderAbout
 } from "../templates/scene.mjs";
 
-// Everything before the first " S" is the fall from the headline's full stop; home.js replaces it.
+// Everything before " L1000 700" is the fall from the headline's full stop; home.js replaces it.
+// After that it falls almost plumb, drifting sideways only between the scenes, never across words.
 const LINE =
-  "M961 400 C961 490 1000 460 1000 640 L1000 700 S1012 860 990 960 S930 1130 938 1290 S972 1480 950 1640 S690 1790 676 1930 S700 2130 720 2300 S650 2560 664 2760 S700 2960 660 3110 S640 3260 650 3420 S706 3660 700 3900 S710 4120 745 4290 S776 4440 770 4600 S820 4860 830 5060 S790 5420 800 5640 S700 5900 690 6080 S800 6330 780 6540 S560 6780 600 6990 S700 7260 706 7440 S716 7560 716 7628";
-// Phone: units count from the left screen edge (home.css). Down the right edge past the hero, then along the left edge.
+  "M961 400 C973 455 1000 465 1000 565 L1000 700 C1000 940 706 1040 705 1520 C705 1900 705 2200 704 2600 C704 2700 676 2800 676 3080 C676 3400 676 3700 676 4080 C676 4200 770 4230 770 4460 C770 4700 770 5600 770 6120 C770 6500 770 7000 770 7628";
+// Phone: from the full stop down the right gutter of the hero, then down the left edge to the water.
 const LINE_M =
-  "M482 390 C482 450 602 420 602 560 L602 900 C602 1300 19 1160 19 1560 S22 2200 18 2800 S21 3400 17 4200 S22 5200 18 6100 S21 7000 19 7628";
+  "M480 365 C530 372 605 372 605 455 L605 900 C605 1300 19 1160 19 1560 S18 2200 15 2800 S17 3400 15 4200 S18 5200 15 6100 S18 7000 17 7628";
 
 const CORNER_TABLE = "corner-table-rain-outside";
 // Positions in scene units; --s is the name size, smaller the deeper you go.
@@ -223,6 +224,7 @@ export function buildHomePage() {
     path: "/",
     overlayHeader: true,
     hasPlayer: true,
+    bodyAttrs: "data-home",
     jsonLd,
     extraStyles: ["/styles/pages/home.css"],
     extraScripts: ["/scripts/home.js"],

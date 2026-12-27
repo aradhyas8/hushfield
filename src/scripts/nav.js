@@ -23,6 +23,17 @@
     });
   }
 
+  // Shared element for the cross-page dissolve: the place name you clicked becomes the title of its page.
+  const PLACE_LINK = ".names__name[href^='/places/'], .home-place__name a[href^='/places/'], a.card[href^='/places/']";
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.(PLACE_LINK);
+    if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target === "_blank") return;
+    const href = link.getAttribute("href");
+    if (!href || href === location.pathname) return;
+    document.querySelectorAll("#place-h, .place-hero__name").forEach((el) => { el.style.viewTransitionName = "none"; });
+    link.style.viewTransitionName = "place-name";
+  });
+
   // On mobile/tablet, "Get the app" (#get) scrolls directly to the store buttons
   const scrollToStores = (instant = false) => {
     if (window.innerWidth >= 832) return false;
